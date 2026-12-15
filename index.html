@@ -198,6 +198,11 @@ h2.sec{font-size:clamp(26px,4.5vw,38px);letter-spacing:-.03em;margin:18px 0 6px;
 .field label{display:block;font-weight:800;font-size:14px;margin-bottom:7px}
 .field input{width:100%;border:2px solid var(--line);border-radius:15px;padding:15px 16px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
 .field input:focus{outline:none;border-color:var(--green)}
+.field input.invalid{border-color:#000;background:#f2f2f2}
+.fielderror{display:none;margin:7px 2px 0;font-size:13.5px;font-weight:800;line-height:1.4}
+.fielderror.show{display:block}
+.formerror{display:none;border:2px solid #000;background:#f2f2f2;border-radius:16px;padding:14px 16px;line-height:1.5;font-size:14.5px;font-weight:700;margin:0 0 14px}
+.formerror.show{display:block}
 .proto-note{background:var(--amberbg);border:1.5px dashed #737373;color:#262626;border-radius:16px;padding:14px 16px;line-height:1.55;font-size:14px;margin:16px 0}
 .profilehead{display:flex;align-items:center;gap:16px;margin:18px 0 6px;flex-wrap:wrap}
 .profilehead .avatar{width:68px;height:68px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:27px;font-weight:800;flex:none}
@@ -279,7 +284,7 @@ h2.sec{font-size:clamp(26px,4.5vw,38px);letter-spacing:-.03em;margin:18px 0 6px;
 <div class="wrap">
   <div class="top">
     <div class="brand"><span class="mark" id="brandMark"></span><span>Easy Cook and Shop<small>even men can do it</small></span></div>
-    <div class="top-actions"><span class="pill">Prototype</span><button class="profilebtn" id="profileBtn" onclick="topProfileClick()" aria-label="Log in"></button></div>
+    <div class="top-actions"><span class="pill">Beta</span><button class="profilebtn" id="profileBtn" onclick="topProfileClick()" aria-label="Log in"></button></div>
   </div>
 
   <!-- WELCOME -->
@@ -426,7 +431,7 @@ h2.sec{font-size:clamp(26px,4.5vw,38px);letter-spacing:-.03em;margin:18px 0 6px;
   <section class="screen" id="s-auth"><div id="authBody"></div></section>
 
   <footer>
-    Easy Cook and Shop — prototype. Not affiliated with Walmart, Aldi, Kroger, or Instacart. Store names are used only to show where your list can be shopped. You always review and pay at the store yourself.
+    Easy Cook and Shop — beta. Not affiliated with Walmart, Aldi, Kroger, or Instacart. Store names are used only to show where your list can be shopped. You always review and pay at the store yourself.
   </footer>
 </div>
 
@@ -448,6 +453,7 @@ h2.sec{font-size:clamp(26px,4.5vw,38px);letter-spacing:-.03em;margin:18px 0 6px;
 <div class="toast" id="toast" role="status"></div>
 <nav class="tabbar" aria-label="Main"><div class="inner" id="tabbarInner"></div></nav>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script>
 /* ---------- ingredient catalog: prices are prototype estimates (Aldi cheapest, Kroger close, Walmart higher — Dec 13 basket test) ---------- */
 var ING = {
@@ -739,6 +745,7 @@ var pastPlans = [
  {label:"Week of Nov 30",example:true,people:4,dinners:["turkey-bean-chili","chicken-cheese-quesadillas","teriyaki-chicken-stir-fry","tortilla-pizzas"],breakfasts:["breakfast-burritos","cheese-omelettes","berry-banana-smoothies"]},
  {label:"Week of Nov 23",example:true,people:4,dinners:["bunless-burger-bowls","thai-red-curry-chicken","mediterranean-pasta","beef-bean-burrito-bowls"],breakfasts:["avocado-toast-egg","sausage-egg-cheese-biscuits","overnight-oats"]}
 ];
+var EXAMPLE_PAST=JSON.parse(JSON.stringify(pastPlans));
 
 function $(id){return document.getElementById(id)}
 function money(x){return "$"+x.toFixed(2)}
@@ -830,10 +837,12 @@ function archiveCurrent(label){
   if(pastPlans.length && pastPlans[0].dinners.join(",")+"|"+pastPlans[0].breakfasts.join(",")===key) return;
   pastPlans.unshift({label:label||("Week of "+new Date().toLocaleDateString("en-US",{month:"short",day:"numeric"})),
     people:state.people,dinners:state.pickedDinners.slice(),breakfasts:state.pickedBreakfasts.slice()});
+  queueSaveProfile();
 }
 function restart(){
   archiveCurrent();
   state.pickedDinners=[]; state.pickedBreakfasts=[]; state.checked={}; state.krogerStep=0; hasPlan=false;
+  queueSaveProfile();
   go("welcome");
 }
 
@@ -858,7 +867,7 @@ function renderQuestion(){
 }
 function pickOpt(v){
   var q = QUESTIONS[qIndex];
-  if(!q.multi){ state[q.key]=parseInt(v,10); renderQuestion(); return; }
+  if(!q.multi){ state[q.key]=parseInt(v,10); renderQuestion(); if(user) syncProfileFromState(); return; }
   var arr = state[q.key], i = arr.indexOf(v);
   if(v==="none"){ state[q.key] = i>-1?[]:["none"]; }
   else{
@@ -866,6 +875,7 @@ function pickOpt(v){
     if(i>-1) arr.splice(i,1); else arr.push(v);
   }
   renderQuestion();
+  if(user){ syncProfileFromState(); }
 }
 function nextQ(){
   if(qIndex<QUESTIONS.length-1) go("q"+(qIndex+2));
@@ -1272,6 +1282,7 @@ function swapMeal(meal,idx){
     next = pool.filter(function(r){return arr.indexOf(r.id)===-1})[0];
   }
   if(next) arr[idx]=next.id;
+  queueSaveProfile();
   renderRecipes(); updateSticky();
 }
 
@@ -1481,8 +1492,8 @@ function updateStoreTotals(list){
   }
   if(currentScreen==="store") renderHandoff(list);
 }
-function toggleCheck(id,box){ state.checked[id]=box.checked; refreshChecks(); }
-function markChecked(id){ state.checked[id]=true; refreshChecks(); }
+function toggleCheck(id,box){ state.checked[id]=box.checked; refreshChecks(); queueSaveProfile(); }
+function markChecked(id){ state.checked[id]=true; refreshChecks(); queueSaveProfile(); }
 
 function renderList(){
   $("listEmpty").innerHTML = hasPlan?"":emptyHTML("Your grocery list is empty","Pick your meals first and we’ll build one combined list — with prices at Aldi, Kroger, and Walmart.");
@@ -1516,7 +1527,7 @@ function copyList(btn,store){
 }
 
 /* ---------- one store per screen ---------- */
-function openStore(s){ state.store=s; if(user) user.store=s; go("store"); }
+function openStore(s){ state.store=s; if(user){ user.store=s; queueSaveProfile(); } go("store"); }
 function renderStore(){
   var list=buildList(), s=state.store;
   $("storeTitle").textContent=STORES[s].name+" — "+money(remainingTotal(list,s))+" est.";
@@ -1598,7 +1609,7 @@ function updateSticky(){
 function renderPast(){
   $("pastSub").innerHTML=(user?"Saved to <strong>"+esc(user.name)+"</strong>’s profile. ":"")+
     "Weeks you’ve already cooked. Tap <strong>Cook again</strong> and that whole week becomes your current meal plan."+
-    (pastPlans.some(function(p){return p.example})?" The weeks below are examples for this prototype.":"");
+    (pastPlans.some(function(p){return p.example})?" The weeks below are examples until your first saved week replaces them.":"");
   $("pastBody").innerHTML=pastPlans.map(function(p,i){
     var d=p.dinners.map(recipeById), b=p.breakfasts.map(recipeById);
     return '<article class="pastcard"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3>'+esc(p.label)+'</h3>'+
@@ -1615,6 +1626,7 @@ function cookAgain(i){
   state.pickedDinners=p.dinners.slice(); state.pickedBreakfasts=p.breakfasts.slice();
   state.swappedOutDinners={}; state.swappedOutBreakfasts={}; state.checked={}; state.krogerStep=0;
   hasPlan=true;
+  queueSaveProfile();
   showToast(p.label+" is now your meal plan");
   go("recipes");
 }
@@ -1658,6 +1670,7 @@ function toggleFavorite(id,ev){
   var i=user.favorites.indexOf(id), removed=i>-1;
   if(removed){ user.favorites.splice(i,1); showToast(r.name+" removed from favorites"); }
   else{ user.favorites.push(id); showToast("♥ Saved — find it in Recipes → Favorites"); }
+  queueSaveProfile();
   refreshHearts(id); updateFavCounts();
   /* A favorites-only list loses the recipe the moment it is un-hearted;
      Everything else updates in place, so an open recipe stays open. */
@@ -1671,7 +1684,7 @@ function applyPendingFav(){
   if(!user.favorites) user.favorites=[];
   var r=recipeById(pendingFav);
   if(r&&user.favorites.indexOf(r.id)===-1) user.favorites.push(r.id);
-  pendingFav=null; updateFavCounts();
+  pendingFav=null; updateFavCounts(); queueSaveProfile();
   if(r){ refreshHearts(r.id); showToast("♥ "+r.name+" saved to your favorites"); }
   if(currentScreen==="browse"&&browseView==="favorites") renderBrowseGrid();
 }
@@ -1789,7 +1802,7 @@ function choosePick(id){
     var out=meal==="dinner"?state.swappedOutDinners:state.swappedOutBreakfasts;
     out[arr[idx]]=true; arr[idx]=id;
   }else{ arr.push(id); hasPlan=true; }
-  closeSheet(); renderRecipes(); updateSticky(); renderTabs();
+  closeSheet(); queueSaveProfile(); renderRecipes(); updateSticky(); renderTabs();
   showToast((idx>-1?"Swapped in ":"Added ")+r.name+(isFav(id)?" ♥":""));
 }
 function surprisePick(){
@@ -1799,7 +1812,7 @@ function surprisePick(){
   if(idx>-1){ swapMeal(meal,idx); return; }
   var arr=meal==="dinner"?state.pickedDinners:state.pickedBreakfasts;
   var next=ranked(meal==="dinner"?RECIPES:BREAKFASTS,meal).filter(function(r){ return arr.indexOf(r.id)===-1; })[0];
-  if(next){ arr.push(next.id); hasPlan=true; renderRecipes(); updateSticky(); renderTabs(); showToast("Added "+next.name); }
+  if(next){ arr.push(next.id); hasPlan=true; queueSaveProfile(); renderRecipes(); updateSticky(); renderTabs(); showToast("Added "+next.name); }
 }
 
 /* ---------- browse all recipes ---------- */
@@ -1915,27 +1928,241 @@ function toggleInPlan(id){
   if(i>-1){ arr.splice(i,1); showToast(r.name+" removed from your plan"); }
   else{ arr.push(id); hasPlan=true; showToast(r.name+" added — see it in My Meal Plan"); }
   if(!state.pickedDinners.length&&!state.pickedBreakfasts.length) hasPlan=false;
+  queueSaveProfile();
   renderBrowse(); renderTabs();
 }
 
-/* ---------- profile + prototype sign-in ----------
-   Prototype only: the account lives in this session's memory. No password is
-   kept, sent, or stored. At launch this maps to Supabase Auth + a profiles
-   table (household size, allergies, dislikes, favorite types, store). */
+/* ---------- accounts (Supabase) + profile ----------
+   Real beta accounts: Supabase Auth for sign-up / log-in, and one row
+   per user in public.profiles (name, answers, favorites, meal_plan,
+   past_meals) guarded by row-level security, so each person only ever
+   sees their own row. The publishable key below is the public client
+   key — it is meant to ship in the frontend; RLS does the protecting.
+   Guest browsing keeps working without an account; anything that
+   changes answers, favorites, the meal plan, or past meals while
+   logged in upserts the profile row (debounced). If Supabase can't be
+   reached, the forms say so plainly and nothing crashes. */
+var SUPABASE_URL="https://ldlezwvkuxycgwmtikhn.supabase.co";
+var SUPABASE_KEY="sb_publishable_KS5H1ThxkCbU9sp9AkZdIA_0W2D4MV5";
+var sb=null, authBusy=false, profileLoadId=null, profileLoadPromise=null;
+var saveTimer=null, saveInFlight=false, saveQueued=false, lastSaveErrorAt=0;
+try{ if(window.supabase&&window.supabase.createClient) sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY); }catch(e){ sb=null; }
+
+/* Email must be name@domain.com — the ".com" ending is mandatory
+   (Kate's rule). Rejects a@b, a@b.org, a@.com, a@b..com, spaces,
+   double @, and anything without a name before the @. */
+function isValidEmailCom(email){
+  if(!email||/\s/.test(email)) return false;
+  var m=/^([A-Za-z0-9._%+-]+)@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)\.com$/i.exec(email);
+  if(!m) return false;
+  var local=m[1], labels=m[2].split(".");
+  if(local.charAt(0)==="."||local.charAt(local.length-1)==="."||local.indexOf("..")>-1) return false;
+  for(var i=0;i<labels.length;i++){
+    if(!labels[i]||labels[i].charAt(0)==="-"||labels[i].charAt(labels[i].length-1)==="-") return false;
+  }
+  return true;
+}
+var EMAIL_ERROR="Enter a valid email ending in .com — like you@example.com";
+function setFieldError(inputId,errorId,msg){
+  var input=$(inputId), err=$(errorId);
+  if(input){ input.classList.toggle("invalid",!!msg); input.setAttribute("aria-invalid",msg?"true":"false"); }
+  if(err){ err.textContent=msg||""; err.classList.toggle("show",!!msg); }
+  return !msg;
+}
+function validateEmailField(inputId,errorId,force){
+  var input=$(inputId); if(!input) return false;
+  var v=input.value.trim();
+  if(!v&&!force) return setFieldError(inputId,errorId,"");
+  return setFieldError(inputId,errorId,isValidEmailCom(v)?"":EMAIL_ERROR);
+}
+function emailFieldBlur(inputId,errorId){ var input=$(inputId); if(input&&input.value.trim()) validateEmailField(inputId,errorId,true); }
+function emailFieldInput(inputId,errorId){ var err=$(errorId); if(err&&err.classList.contains("show")) validateEmailField(inputId,errorId,true); }
+function setFormError(id,msg){
+  var el=$(id); if(!el) return;
+  el.textContent=msg||""; el.classList.toggle("show",!!msg);
+}
+function setBusy(btnId,busy,label){
+  var b=$(btnId); if(!b) return;
+  if(busy){ if(!b.getAttribute("data-label")) b.setAttribute("data-label",b.textContent); b.disabled=true; b.textContent=label; }
+  else{ b.disabled=false; var orig=b.getAttribute("data-label"); if(orig) b.textContent=orig; }
+}
+function friendlyAuthError(error,mode){
+  var msg=(error&&error.message)||"", low=msg.toLowerCase();
+  if(low.indexOf("already registered")>-1||low.indexOf("already exists")>-1||low.indexOf("user already")>-1)
+    return "That email already has an account — tap \u201CI already have an account\u201D below and log in instead.";
+  if(low.indexOf("invalid login")>-1||low.indexOf("invalid credentials")>-1)
+    return "That email and password don\u2019t match an account. Check both and try again.";
+  if(low.indexOf("email not confirmed")>-1)
+    return "Please confirm your email first — check your inbox for the confirmation link, then log in.";
+  if(low.indexOf("password")>-1&&(low.indexOf("6")>-1||low.indexOf("short")>-1||low.indexOf("weak")>-1))
+    return "Use a password with at least 6 characters.";
+  if(low.indexOf("rate limit")>-1||low.indexOf("too many")>-1)
+    return "Too many tries just now — wait a minute and try again.";
+  if(low.indexOf("fetch")>-1||low.indexOf("network")>-1||low.indexOf("failed to")>-1)
+    return "We couldn\u2019t reach the account service. Check your connection and try again — your answers are still here.";
+  return msg||(mode==="signup"?"We couldn\u2019t create your account just now. Please try again.":"We couldn\u2019t log you in just now. Please try again.");
+}
+function nameFromEmail(email){
+  var name=String(email||"").split("@")[0].replace(/[._-]+/g," ").trim();
+  name=name.replace(/\b\w/g,function(c){return c.toUpperCase()});
+  return name||"Cook";
+}
+function validIds(arr){
+  if(!Array.isArray(arr)) return [];
+  return arr.filter(function(id){ return !!recipeById(id); });
+}
+function answersFromState(){
+  return {people:state.people,dinners:state.dinners,breakfasts:state.breakfasts,
+    types:state.types.slice(),equipment:state.equipment.slice(),
+    allergies:state.allergies.slice(),dislikes:state.dislikes.slice(),
+    store:(user&&user.store)||""};
+}
+function profilePayload(){
+  return {id:user.id,name:user.name,answers:answersFromState(),
+    favorites:(user.favorites||[]).slice(),
+    meal_plan:{dinners:state.pickedDinners.slice(),breakfasts:state.pickedBreakfasts.slice(),
+      people:state.people,checked:state.checked,store:state.store,hasPlan:hasPlan},
+    past_meals:pastPlans.filter(function(p){return !p.example}).map(function(p){
+      return {label:p.label,people:p.people,dinners:p.dinners.slice(),breakfasts:p.breakfasts.slice()};
+    }),
+    updated_at:new Date().toISOString()};
+}
+function queueSaveProfile(){
+  if(!sb||!user||!user.id) return;
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(function(){ saveProfileNow(); },600);
+}
+function saveProfileNow(){
+  if(!sb||!user||!user.id) return Promise.resolve(false);
+  if(saveInFlight){ saveQueued=true; return Promise.resolve(false); }
+  saveInFlight=true;
+  var payload=profilePayload();
+  return sb.from("profiles").upsert(payload,{onConflict:"id"}).then(function(res){
+    if(res.error) throw res.error;
+    return true;
+  }).catch(function(err){
+    if(window.console&&console.warn) console.warn("Profile save failed",err);
+    var now=Date.now();
+    if(now-lastSaveErrorAt>20000){ lastSaveErrorAt=now; showToast("Couldn\u2019t save to your account — check your connection"); }
+    return false;
+  }).then(function(ok){
+    saveInFlight=false;
+    if(saveQueued){ saveQueued=false; queueSaveProfile(); }
+    return ok;
+  });
+}
+function hydrateProfile(authUser,row,opts){
+  opts=opts||{};
+  var answers=(row&&row.answers)||{}, plan=(row&&row.meal_plan)||{};
+  var guestPlan=hasPlan?{dinners:state.pickedDinners.slice(),breakfasts:state.pickedBreakfasts.slice()}:null;
+  var fresh=opts.keepFreshAnswers?answersFromState():null;
+  user={id:authUser.id,
+    name:(row&&row.name)||(authUser.user_metadata&&authUser.user_metadata.name)||nameFromEmail(authUser.email),
+    email:authUser.email||"",
+    people:answers.people||state.people,
+    dinners:answers.dinners||state.dinners,
+    breakfasts:(answers.breakfasts===0?0:(answers.breakfasts||state.breakfasts)),
+    types:Array.isArray(answers.types)?answers.types.slice():[],
+    equipment:Array.isArray(answers.equipment)?answers.equipment.slice():state.equipment.slice(),
+    allergies:Array.isArray(answers.allergies)?answers.allergies.slice():[],
+    dislikes:Array.isArray(answers.dislikes)?answers.dislikes.slice():[],
+    store:answers.store||"",
+    favorites:validIds(row&&row.favorites)};
+  if(fresh){
+    user.people=fresh.people; user.dinners=fresh.dinners; user.breakfasts=fresh.breakfasts;
+    user.types=fresh.types; user.equipment=fresh.equipment;
+    user.allergies=fresh.allergies; user.dislikes=fresh.dislikes;
+  }
+  applyProfileToState();
+  var planDinners=validIds(plan.dinners), planBreakfasts=validIds(plan.breakfasts);
+  var needsSave=!row||!!fresh;
+  if(!fresh&&(planDinners.length||planBreakfasts.length)){
+    state.pickedDinners=planDinners; state.pickedBreakfasts=planBreakfasts;
+    state.checked=(plan.checked&&typeof plan.checked==="object")?plan.checked:{};
+    if(plan.store) state.store=plan.store;
+    state.swappedOutDinners={}; state.swappedOutBreakfasts={}; state.krogerStep=0;
+    hasPlan=true;
+  }else if(guestPlan){
+    state.pickedDinners=guestPlan.dinners; state.pickedBreakfasts=guestPlan.breakfasts;
+    hasPlan=true; needsSave=true;
+  }else{
+    state.pickedDinners=[]; state.pickedBreakfasts=[]; state.checked={}; hasPlan=false;
+  }
+  var savedPast=(row&&Array.isArray(row.past_meals))?row.past_meals:[];
+  var cleanPast=savedPast.map(function(p){
+    return {label:p.label||"Saved week",people:p.people||state.people,
+      dinners:validIds(p.dinners),breakfasts:validIds(p.breakfasts)};
+  }).filter(function(p){ return p.dinners.length||p.breakfasts.length; });
+  if(cleanPast.length) pastPlans=cleanPast;
+  else if(pastPlans.some(function(p){return !p.example})) pastPlans=JSON.parse(JSON.stringify(EXAMPLE_PAST));
+  updateFavCounts(); renderProfileBtn(); renderWelcomeBack(); renderTabs();
+  if(needsSave) queueSaveProfile();
+  return user;
+}
+function loadProfile(authUser,opts){
+  if(!sb) return Promise.reject(new Error("Account service unavailable"));
+  if(profileLoadPromise&&profileLoadId===authUser.id) return profileLoadPromise;
+  profileLoadId=authUser.id;
+  profileLoadPromise=sb.from("profiles").select("*").eq("id",authUser.id).maybeSingle().then(function(res){
+    if(res.error) throw res.error;
+    return hydrateProfile(authUser,res.data,opts);
+  }).then(function(u){
+    if(profileLoadId===authUser.id){ profileLoadId=null; profileLoadPromise=null; }
+    return u;
+  },function(err){
+    if(profileLoadId===authUser.id){ profileLoadId=null; profileLoadPromise=null; }
+    throw err;
+  });
+  return profileLoadPromise;
+}
+function refreshAfterAuthRestore(){
+  renderProfileBtn(); renderWelcomeBack(); renderTabs(); updateFavCounts();
+  if(currentScreen==="profile") renderProfile();
+  else if(currentScreen==="browse") renderBrowse();
+  else if(currentScreen==="past") renderPast();
+  else if(currentScreen==="recipes") renderRecipes();
+}
+function clearLocalUser(){
+  user=null; pendingFav=null;
+  pastPlans=JSON.parse(JSON.stringify(EXAMPLE_PAST));
+  updateFavCounts();
+}
+function handleAuthEvent(event,session){
+  if(event==="SIGNED_OUT"){
+    if(user){ clearLocalUser(); refreshAfterAuthRestore(); }
+    return;
+  }
+  if((event==="SIGNED_IN"||event==="INITIAL_SESSION")&&session&&session.user){
+    if(authBusy) return; /* the form handler is already loading the profile */
+    if(user&&user.id===session.user.id) return;
+    loadProfile(session.user,{}).then(refreshAfterAuthRestore).catch(function(){});
+  }
+}
+function initAuth(){
+  if(!sb) return;
+  sb.auth.onAuthStateChange(function(event,session){
+    setTimeout(function(){ handleAuthEvent(event,session); },0);
+  });
+  sb.auth.getSession().then(function(res){
+    var session=res.data&&res.data.session;
+    if(session&&session.user&&!(user&&user.id===session.user.id))
+      return loadProfile(session.user,{}).then(refreshAfterAuthRestore);
+  }).catch(function(){ /* guest browsing still works offline */ });
+}
 function renderProfileBtn(){
   var b=$("profileBtn"); if(!b) return;
-  if(user){ b.innerHTML='<span class="avatar">'+esc(user.name.charAt(0).toUpperCase())+'</span>'+esc(user.name.split(" ")[0]); b.setAttribute("aria-label","Your profile"); }
+  if(user){ b.innerHTML='<span class="avatar">'+esc((user.name||"C").charAt(0).toUpperCase())+'</span>'+esc((user.name||"Cook").split(" ")[0]); b.setAttribute("aria-label","Your profile"); }
   else{ b.innerHTML='<span class="avatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.4-3.4 4.2-5 7.5-5s6.1 1.6 7.5 5"/></svg></span>Log in'; b.setAttribute("aria-label","Log in"); }
 }
 function topProfileClick(){ if(user) go("profile"); else openAuth(); }
 function renderWelcomeBack(){
   var box=$("welcomeBack"); if(!box) return;
   if(user){
-    box.innerHTML='<div class="welcomeback"><strong>Welcome back, '+esc(user.name.split(" ")[0])+' 👋</strong>'+
+    box.innerHTML='<div class="welcomeback"><strong>Welcome back, '+esc((user.name||"Cook").split(" ")[0])+' 👋</strong>'+
       '<p>Your answers are saved — '+user.people+(user.people===1?' person':' people')+
-      (user.types.length?', '+esc(user.types.map(function(t){return TYPE_LABEL[t]}).join(", ").toLowerCase()):'')+
+      ((user.types||[]).length?', '+esc(user.types.map(function(t){return TYPE_LABEL[t]}).join(", ").toLowerCase()):'')+
       ((user.equipment||[]).length?', kitchen: '+esc(user.equipment.map(equipShort).join(", ").toLowerCase()):'')+
-      (user.store?', usually '+STORES[user.store].name:'')+
+      (user.store&&STORES[user.store]?', usually '+STORES[user.store].name:'')+
       (favCount()?', ♥ '+favCount()+' favorite recipe'+(favCount()===1?'':'s')+' saved':'')+'. No need to answer again.</p>'+
       '<button class="btn" onclick="useSavedAnswers()">Pick my meals with my saved answers →</button></div>';
   }else{
@@ -1945,15 +2172,20 @@ function renderWelcomeBack(){
 function useSavedAnswers(){ applyProfileToState(); preselect(); go("recipes"); }
 function applyProfileToState(){
   if(!user) return;
-  state.people=user.people; state.types=user.types.slice();
+  state.people=user.people; state.types=(user.types||[]).slice();
+  if(user.dinners) state.dinners=user.dinners;
+  if(user.breakfasts||user.breakfasts===0) state.breakfasts=user.breakfasts;
   state.equipment=(user.equipment||[]).slice();
-  state.allergies=user.allergies.slice(); state.dislikes=user.dislikes.slice();
+  state.allergies=(user.allergies||[]).slice(); state.dislikes=(user.dislikes||[]).slice();
+  if(user.store) state.store=user.store;
 }
 function syncProfileFromState(){
   if(!user) return;
-  user.people=state.people; user.types=state.types.slice();
+  user.people=state.people; user.dinners=state.dinners; user.breakfasts=state.breakfasts;
+  user.types=state.types.slice();
   user.equipment=state.equipment.slice();
   user.allergies=state.allergies.slice(); user.dislikes=state.dislikes.slice();
+  queueSaveProfile();
 }
 /* Final step of Start: create the account, saving every answer just given
    into the profile, then show the meal plan. Already-logged-in users never
@@ -1967,6 +2199,14 @@ function answersSummaryHTML(){
     .concat(state.dislikes.map(function(d){return d==="vegetarian"?"Vegetarian":d==="dairy"?"Non-dairy":"No "+d}));
   return '<div class="summary" style="justify-content:center">'+chips.map(function(c){return "<span>"+esc(c)+"</span>"}).join("")+'</div>';
 }
+function emailFieldHTML(id,label){
+  return '<div class="field"><label for="'+id+'">'+label+'</label>'+
+    '<input id="'+id+'" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" required '+
+    'pattern="[^\\s@]+@[^\\s@]+\\.com" title="Enter a valid email ending in .com, like you@example.com" '+
+    'aria-describedby="'+id+'Error" onblur="emailFieldBlur(\''+id+'\',\''+id+'Error\')" '+
+    'oninput="emailFieldInput(\''+id+'\',\''+id+'Error\')">'+
+    '<p class="fielderror" id="'+id+'Error" role="alert"></p></div>';
+}
 function renderSignup(){
   var bars=QUESTIONS.map(function(){return '<i class="on"></i>'}).join("")+'<i class="on"></i>';
   $("signupBody").innerHTML='<div class="progress">'+bars+'</div>'+
@@ -1975,13 +2215,13 @@ function renderSignup(){
     '<h2 class="sec" style="text-align:center;margin-top:6px">Create your account</h2>'+
     '<p class="sub" style="text-align:center">Your meals are ready. Add your name and email and we\u2019ll save all your answers to your profile \u2014 so next time you never answer the questions twice.</p>'+
     answersSummaryHTML()+
-    '<form onsubmit="return submitSignup(event)" style="margin-top:18px">'+
-    '<div class="field"><label for="signupName">Your name</label><input id="signupName" autocomplete="name" placeholder="e.g. Kate" required></div>'+
-    '<div class="field"><label for="signupEmail">Email</label><input id="signupEmail" type="email" autocomplete="email" placeholder="you@example.com" required></div>'+
-    '<div class="field"><label for="signupPass">Password</label><input id="signupPass" type="password" autocomplete="new-password" placeholder="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" required></div>'+
-    '<button class="btn" style="width:100%" type="submit">Create my account &amp; show my meals 🍽️</button></form>'+
-    '<div class="proto-note"><strong>Prototype account:</strong> this doesn\u2019t create a real account yet \u2014 nothing is sent anywhere, and your password is not saved. '+
-    'It just shows how your profile will work. Real accounts will sync across the app and website at launch.</div>'+
+    '<form novalidate onsubmit="return submitSignup(event)" style="margin-top:18px">'+
+    '<div class="field"><label for="signupName">Your name</label><input id="signupName" autocomplete="name" placeholder="e.g. Kate" required aria-describedby="signupNameError"><p class="fielderror" id="signupNameError" role="alert"></p></div>'+
+    emailFieldHTML("signupEmail","Email")+
+    '<div class="field"><label for="signupPass">Password</label><input id="signupPass" type="password" autocomplete="new-password" placeholder="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" required aria-describedby="signupPassError"><p class="fielderror" id="signupPassError" role="alert"></p></div>'+
+    '<div class="formerror" id="signupError" role="alert"></div>'+
+    '<button class="btn" id="signupBtn" style="width:100%" type="submit">Create my account &amp; show my meals 🍽️</button></form>'+
+    '<div class="proto-note">Your account saves your answers, favorite recipes, meal plan, and past meals \u2014 log in on any device and they\u2019re waiting for you.</div>'+
     '<div class="navrow"><button class="btn ghost" onclick="go(\'q\'+QUESTIONS.length)">\u2190 Back</button>'+
     '<button class="btn ghost" onclick="openAuth(\'plan\')">I already have an account \u2014 log in</button></div></div>';
 }
@@ -1989,13 +2229,42 @@ function submitSignup(ev){
   ev.preventDefault();
   var name=$("signupName").value.trim();
   var email=$("signupEmail").value.trim();
-  $("signupPass").value=""; /* password is discarded, never stored */
-  user={name:name,email:email,people:state.people,types:state.types.slice(),equipment:state.equipment.slice(),
-    allergies:state.allergies.slice(),dislikes:state.dislikes.slice(),store:state.store||"",favorites:[]};
-  preselect(); /* builds the plan and syncs the answers into the new profile */
-  go("recipes");
-  if(pendingFav) applyPendingFav();
-  else showToast("Account created (prototype) \u2014 welcome, "+name.split(" ")[0]+"!");
+  var pass=$("signupPass").value;
+  var ok=true;
+  if(!setFieldError("signupName","signupNameError",name?"":"Enter your name")) ok=false;
+  if(!validateEmailField("signupEmail","signupEmailError",true)) ok=false;
+  if(!setFieldError("signupPass","signupPassError",pass.length>=6?"":"Use a password with at least 6 characters")) ok=false;
+  setFormError("signupError","");
+  if(!ok) return false;
+  if(!sb){
+    setFormError("signupError","We couldn\u2019t reach the account service. Check your connection and try again \u2014 your answers are still here.");
+    return false;
+  }
+  authBusy=true; setBusy("signupBtn",true,"Creating your account\u2026");
+  sb.auth.signUp({email:email,password:pass,options:{data:{name:name}}}).then(function(res){
+    if(res.error) throw res.error;
+    var authUser=res.data&&res.data.user, session=res.data&&res.data.session;
+    $("signupPass").value="";
+    if(!authUser) throw new Error("We couldn\u2019t create your account just now. Please try again.");
+    if(!session){
+      setFormError("signupError","Almost there \u2014 check "+email+" to confirm your account, then log in and your meals will be ready.");
+      return null;
+    }
+    user={id:authUser.id,name:name,email:email,people:state.people,dinners:state.dinners,breakfasts:state.breakfasts,
+      types:state.types.slice(),equipment:state.equipment.slice(),
+      allergies:state.allergies.slice(),dislikes:state.dislikes.slice(),store:"",favorites:[]};
+    var hadPending=!!pendingFav;
+    preselect(); /* builds the plan and syncs the answers into the new profile */
+    if(hadPending) applyPendingFav();
+    return saveProfileNow().then(function(){
+      go("recipes");
+      if(!hadPending) showToast("Welcome, "+name.split(" ")[0]+"! Your answers are saved.");
+    });
+  }).catch(function(err){
+    setFormError("signupError",friendlyAuthError(err,"signup"));
+  }).then(function(){
+    authBusy=false; setBusy("signupBtn",false);
+  });
   return false;
 }
 /* Log in is for returning users only (top-right button). New cooks create
@@ -2004,38 +2273,70 @@ function openAuth(returnTo){ authReturn=returnTo||"profile"; go("auth"); }
 function renderAuth(){
   $("authBody").innerHTML='<div class="authwrap">'+
     '<h2 class="sec" style="text-align:center">Welcome back</h2>'+
-    '<p class="sub" style="text-align:center">Log in to get your saved answers, meal plans, and past meals back.</p>'+
-    '<form onsubmit="return submitAuth(event)" style="margin-top:18px">'+
-    '<div class="field"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com" required></div>'+
-    '<div class="field"><label for="authPass">Password</label><input id="authPass" type="password" autocomplete="current-password" placeholder="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" required></div>'+
-    '<button class="btn" style="width:100%" type="submit">Log in \u2192</button></form>'+
-    '<div class="proto-note"><strong>Prototype sign-in:</strong> this doesn\u2019t check a real account yet \u2014 nothing is sent anywhere, and your password is not saved. '+
-    'It just shows how your profile will work. Real accounts will sync across the app and website at launch.</div>'+
+    '<p class="sub" style="text-align:center">Log in to get your saved answers, favorites, meal plans, and past meals back.</p>'+
+    '<form novalidate onsubmit="return submitAuth(event)" style="margin-top:18px">'+
+    emailFieldHTML("authEmail","Email")+
+    '<div class="field"><label for="authPass">Password</label><input id="authPass" type="password" autocomplete="current-password" placeholder="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" required aria-describedby="authPassError"><p class="fielderror" id="authPassError" role="alert"></p></div>'+
+    '<div class="formerror" id="authError" role="alert"></div>'+
+    '<button class="btn" id="authBtn" style="width:100%" type="submit">Log in \u2192</button></form>'+
+    '<div class="proto-note">Use the email and password you created your account with \u2014 your answers, favorites, and plans sync back automatically.</div>'+
     '<p class="sub" style="text-align:center">New here? Your account is created at the end of the Start steps.</p>'+
     '<button class="btn ghost" style="width:100%" onclick="go(\'q1\')">Start \u2014 it takes 30 seconds \u2192</button></div>';
 }
 function submitAuth(ev){
   ev.preventDefault();
   var email=$("authEmail").value.trim();
-  var name=email.split("@")[0].replace(/[._-]+/g," ").replace(/\b\w/g,function(c){return c.toUpperCase()});
-  $("authPass").value=""; /* password is discarded, never stored */
-  user={name:name,email:email,people:state.people,types:state.types.slice(),equipment:state.equipment.slice(),
-    allergies:state.allergies.slice(),dislikes:state.dislikes.slice(),store:state.store||"",favorites:[]};
-  if(authReturn==="fav"){
-    authReturn="profile";
-    go((favReturn==="recipes"||favReturn==="browse")?favReturn:"browse");
-    if(pendingFav) applyPendingFav();
-    else showToast("Welcome back, "+name.split(" ")[0]+"!");
+  var pass=$("authPass").value;
+  var ok=true;
+  if(!validateEmailField("authEmail","authEmailError",true)) ok=false;
+  if(!setFieldError("authPass","authPassError",pass?"":"Enter your password")) ok=false;
+  setFormError("authError","");
+  if(!ok) return false;
+  if(!sb){
+    setFormError("authError","We couldn\u2019t reach the account service. Check your connection and try again.");
+    return false;
   }
-  else if(authReturn==="plan"){ authReturn="profile"; showToast("Welcome back, "+name.split(" ")[0]+"!"); preselect(); go("recipes"); }
-  else{ showToast("Welcome back, "+name.split(" ")[0]+"!"); go("profile"); }
-  if(pendingFav) applyPendingFav();
+  authBusy=true; setBusy("authBtn",true,"Logging in\u2026");
+  sb.auth.signInWithPassword({email:email,password:pass}).then(function(res){
+    if(res.error) throw res.error;
+    var authUser=res.data&&res.data.user;
+    if(!authUser) throw new Error("We couldn\u2019t log you in just now. Please try again.");
+    $("authPass").value="";
+    return loadProfile(authUser,{keepFreshAnswers:authReturn==="plan"});
+  }).then(function(){
+    var first=(user.name||"Cook").split(" ")[0];
+    if(authReturn==="fav"){
+      authReturn="profile";
+      go((favReturn==="recipes"||favReturn==="browse")?favReturn:"browse");
+      if(pendingFav) applyPendingFav();
+      else showToast("Welcome back, "+first+"!");
+    }
+    else if(authReturn==="plan"){
+      authReturn="profile";
+      preselect(); go("recipes");
+      if(pendingFav) applyPendingFav();
+      else showToast("Welcome back, "+first+"!");
+    }
+    else{
+      showToast("Welcome back, "+first+"!");
+      go("profile");
+      if(pendingFav) applyPendingFav();
+    }
+  }).catch(function(err){
+    setFormError("authError",friendlyAuthError(err,"login"));
+  }).then(function(){
+    authBusy=false; setBusy("authBtn",false);
+  });
   return false;
 }
-function logOut(){ user=null; showToast("Logged out"); go("welcome"); }
+function logOut(){
+  var done=function(){ clearLocalUser(); showToast("Logged out"); go("welcome"); };
+  if(!sb){ done(); return; }
+  sb.auth.signOut().then(done).catch(done);
+}
 function prefChips(group,opts,selected,multi){
   return '<div class="chips">'+opts.map(function(o){
-    var on=multi?selected.indexOf(o[0])>-1:String(selected)===o[0];
+    var on=multi?(selected||[]).indexOf(o[0])>-1:String(selected)===o[0];
     return '<button class="chip'+(on?" sel":"")+'" onclick="togglePref(\''+group+'\',\''+o[0]+'\')" aria-pressed="'+on+'"><span class="chiptext">'+o[1]+(o[2]?'<small>'+o[2]+'</small>':'')+'</span></button>';
   }).join("")+'</div>';
 }
@@ -2050,6 +2351,7 @@ function togglePref(group,value){
     else{ var n=arr.indexOf("none"); if(n>-1) arr.splice(n,1); if(i>-1) arr.splice(i,1); else arr.push(value); }
   }
   applyProfileToState();
+  queueSaveProfile();
   renderProfile();
 }
 function renderProfile(){
@@ -2058,40 +2360,39 @@ function renderProfile(){
     box.innerHTML='<h2 class="sec">Your profile</h2>'+
       '<div class="empty"><div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.4-3.4 4.2-5 7.5-5s6.1 1.6 7.5 5"/></svg></div>'+
       '<h3>Save your answers, skip the questions</h3>'+
-      '<p>With an account, your household size, kitchen equipment, allergies, things you don’t eat, favorite dinner types, usual store, and favorite recipes are saved — and your meal plans and past meals live here.</p>'+
+      '<p>With an account, your household size, kitchen equipment, allergies, things you don\u2019t eat, favorite dinner types, usual store, and favorite recipes are saved \u2014 and your meal plans and past meals live here.</p>'+
       '<div class="navrow" style="justify-content:center;max-width:440px;margin:0 auto"><button class="btn" onclick="go(\'q1\')">Start \u2014 create my account</button>'+
-      '<button class="btn ghost" onclick="openAuth()">Log in</button></div></div>'+
-      '<div class="proto-note"><strong>Prototype:</strong> accounts here live only in this session — no real sign-up yet. Real accounts will sync across the app and website at launch.</div>';
+      '<button class="btn ghost" onclick="openAuth()">Log in</button></div></div>';
     return;
   }
   var q={}; QUESTIONS.forEach(function(x){q[x.key]=x});
   box.innerHTML=
-    '<div class="profilehead"><span class="avatar">'+esc(user.name.charAt(0).toUpperCase())+'</span>'+
-    '<div><h2>'+esc(user.name)+'</h2><p>'+esc(user.email)+'</p></div>'+
+    '<div class="profilehead"><span class="avatar">'+esc((user.name||"C").charAt(0).toUpperCase())+'</span>'+
+    '<div><h2>'+esc(user.name||"Cook")+'</h2><p>'+esc(user.email||"")+'</p></div>'+
     '<button class="btn ghost" style="margin-left:auto" onclick="logOut()">Log out</button></div>'+
-    '<div class="proto-note"><strong>Prototype profile:</strong> saved for this session only. Real accounts will sync across the app and website at launch.</div>'+
+    '<div class="proto-note">Saved to your account \u2014 your answers, favorites, meal plan, and past meals are here every time you log in.</div>'+
     '<div class="card"><strong style="font-size:17px">Your saved plans</strong>'+
     '<p class="sub" style="margin-top:6px">'+(hasPlan?"Current plan: "+state.pickedDinners.length+" dinners"+(state.pickedBreakfasts.length?" + "+state.pickedBreakfasts.length+" breakfasts":"")+".":"No current meal plan yet.")+
-    ' '+pastPlans.length+' past week'+(pastPlans.length===1?"":"s")+' saved. ♥ '+favCount()+' favorite recipe'+(favCount()===1?"":"s")+'.</p>'+
+    ' '+pastPlans.filter(function(p){return !p.example}).length+' past week'+(pastPlans.filter(function(p){return !p.example}).length===1?"":"s")+' saved. ♥ '+favCount()+' favorite recipe'+(favCount()===1?"":"s")+'.</p>'+
     '<div class="navrow"><button class="btn ghost" onclick="go(\'recipes\')">My Meal Plan</button>'+
     '<button class="btn ghost" onclick="go(\'past\')">Past Meals</button>'+
     '<button class="btn ghost" onclick="openFavorites()">♥ Favorites</button></div></div>'+
-    '<div class="prefsec"><h3>Household size</h3><p>How many people are eating — recipes and the list are sized to match.</p>'+
+    '<div class="prefsec"><h3>Household size</h3><p>How many people are eating \u2014 recipes and the list are sized to match.</p>'+
       prefChips("people",q.people.opts,user.people,false)+'</div>'+
-    '<div class="prefsec"><h3>Favorite dinner types</h3><p>We’ll lean toward these when picking your meals. Kosher and Halal also act as rules: pork (plus shellfish, and meat with dairy, for Kosher) is swapped or kept out, with the swap shown on each meal and bought on your list.</p>'+
+    '<div class="prefsec"><h3>Favorite dinner types</h3><p>We\u2019ll lean toward these when picking your meals. Kosher and Halal also act as rules: pork (plus shellfish, and meat with dairy, for Kosher) is swapped or kept out, with the swap shown on each meal and bought on your list.</p>'+
       prefChips("types",q.types.opts,user.types,true)+'</div>'+
-    '<div class="prefsec"><h3>Your kitchen equipment</h3><p>Meals are picked to match what you have — air fryer, slow cooker, rice maker, blender and all. Untap everything to see every recipe.</p>'+
+    '<div class="prefsec"><h3>Your kitchen equipment</h3><p>Meals are picked to match what you have \u2014 air fryer, slow cooker, rice maker, blender and all. Untap everything to see every recipe.</p>'+
       prefChips("equipment",q.equipment.opts,user.equipment||[],true)+'</div>'+
     '<div class="prefsec"><h3>Allergies</h3><p>Meals with these stay at the back of the line.</p>'+
       prefChips("allergies",q.allergies.opts,user.allergies,true)+'</div>'+
-    '<div class="prefsec"><h3>Things you don’t eat</h3><p>Kept off your list, no judgment. No sugar and Non-dairy swap those ingredients instead of dropping the meal — your list buys the swap.</p>'+
+    '<div class="prefsec"><h3>Things you don\u2019t eat</h3><p>Kept off your list, no judgment. No sugar and Non-dairy swap those ingredients instead of dropping the meal \u2014 your list buys the swap.</p>'+
       prefChips("dislikes",q.dislikes.opts,user.dislikes,true)+'</div>'+
     '<div class="prefsec"><h3>Preferred store</h3><p>Marked as your usual store on the grocery list. Prices still show for all three.</p>'+
       prefChips("store",[["aldi","Aldi"],["kroger","Kroger"],["walmart","Walmart"],["","No preference"]],user.store,false)+'</div>'+
     '<div class="navrow" style="margin-top:30px"><button class="btn" onclick="useSavedAnswers()">Pick meals with my saved answers →</button>'+
     '<button class="btn ghost" onclick="go(\'q1\')">Review the questions</button></div>';
 }
-renderTabs(); renderProfileBtn(); renderWelcomeBack();
+renderTabs(); renderProfileBtn(); renderWelcomeBack(); initAuth();
 </script>
 </body>
 </html>
