@@ -148,7 +148,11 @@ footer .legallinks .downloadbtn{border:2px solid #000;background:#fff;color:#000
 .steppic svg{width:26px;height:26px;display:block}
 .steptext{flex:1;min-width:0;padding-top:2px}
 .steptext::before{content:counter(step) ". ";font-weight:800;color:#111}
-.videobtn{display:inline-flex;align-items:center;gap:8px;background:#000;color:#fff;text-decoration:none;font-weight:800;font-size:15px;border-radius:999px;padding:11px 18px;margin:2px 0 10px}
+/* Watch on YouTube + Save to favorites: centered as a pair in the
+   middle of the card on mobile and desktop (wrapping to two centered
+   rows when the card is too narrow for both side by side). */
+.detailactions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin:2px 0 10px;text-align:center}
+.videobtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#000;color:#fff;text-decoration:none;font-weight:800;font-size:15px;border-radius:999px;padding:11px 18px;margin:0;min-height:44px}
 .videobtn:active{transform:translateY(1px)}
 
 .detail li{margin:5px 0}
@@ -294,7 +298,7 @@ h2.sec{font-size:clamp(26px,4.5vw,38px);letter-spacing:-.03em;margin:18px 0 6px;
 .favbtn.onphoto{position:absolute;top:10px;right:10px;z-index:2;width:44px;height:44px;min-height:44px;border-radius:50%;border:1.5px solid rgba(0,0,0,.16);background:rgba(255,255,255,.95);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .favbtn.onphoto svg{width:22px;height:22px}
 .favbtn.onphoto.left{right:auto;left:10px}
-.favdetail{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:9px 15px;font-weight:800;font-size:14px;margin:2px 0 8px;min-height:44px}
+.favdetail{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:9px 15px;font-weight:800;font-size:14px;margin:0;min-height:44px}
 .favdetail svg{width:19px;height:19px}
 .favdetail.on{border-color:#000;background:var(--mint)}
 .segtoggle{display:grid;grid-template-columns:1fr 1fr;background:var(--mint);border-radius:16px;padding:5px;margin:16px 0 12px;max-width:520px}
@@ -1841,7 +1845,7 @@ function videoBtnHTML(r){
   return '<a class="videobtn" href="'+esc(own?r.video:YOUTUBE_CHANNEL)+'" target="_blank" rel="noopener noreferrer">▶ '+(own?"Watch the video":"Watch on YouTube")+'</a>';
 }
 function recipeDetailInner(r,extraDiet){
-  return videoBtnHTML(r)+favDetailHTML(r)+dietSwapHTML(r,extraDiet)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r)+equipDetailHTML(r)+
+  return '<div class="detailactions">'+videoBtnHTML(r)+favDetailHTML(r)+'</div>'+dietSwapHTML(r,extraDiet)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r)+equipDetailHTML(r)+
     '<p><strong>Ingredients (for 4):</strong> '+esc(r.ingText||r.ing.map(function(p){return ING[p[0]].n}).join(", "))+'.</p>'+
     '<p><strong>Allergens:</strong> '+esc(r.algText||"none")+' · <strong>Flags:</strong> '+esc(r.flagText||"none")+'</p>'+
     (stepsFor(r).wayKey?'<p class="equipnote"><strong>Steps — the '+esc(equipShort(stepsFor(r).wayKey).toLowerCase())+' way:</strong></p>':'')+'<ol class="steplist">'+
