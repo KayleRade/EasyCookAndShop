@@ -31,7 +31,9 @@ figcaption,h2,h3,.chip,.fchip,.btn,.okbox,.warn,.daylabel,.equipnote,.welcomebac
 :focus-visible{outline:3px solid #000;outline-offset:2px}
 .wrap{max-width:1080px;margin:0 auto;padding:0 18px 170px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 8px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.02em}
+/* Logo/header is always a home button: logged out it lands on the
+   welcome screen, logged in on the Pick Meals tab (same screen). */
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.02em;background:none;border:0;padding:0;color:inherit;text-align:left;cursor:pointer;min-height:44px}
 .brand .mark{width:42px;height:42px;border-radius:13px;background:var(--green);color:#fff;display:grid;place-items:center;flex:none}
 .brand .mark svg{width:30px;height:30px;display:block}
 .brand small{display:block;font-size:11.5px;font-weight:600;color:var(--mut);letter-spacing:.02em}
@@ -366,7 +368,7 @@ footer .legallinks button{flex:none}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span class="mark" id="brandMark"></span><span>Easy Cook and Shop<small>even men can do it</small></span></div>
+    <button type="button" class="brand" id="brandHome" onclick="goHome()" aria-label="Easy Cook and Shop — home"><span class="mark" id="brandMark" aria-hidden="true"></span><span>Easy Cook and Shop<small>even men can do it</small></span></button>
     <div class="top-actions"><span class="pill">Beta</span><button class="profilebtn" id="profileBtn" onclick="topProfileClick()" aria-label="Log in"></button></div>
   </div>
 
@@ -995,6 +997,61 @@ var BREAKFASTS = [
   spread(RECIPES); spread(BREAKFASTS);
 })();
 
+/* ---------- healthy dinner types: Keto, Paleo, Plant-Based, Gluten-Free ----------
+   High-Protein already exists in the library tags, so it is not
+   repeated here. These four are tagged from the existing recipes:
+   - Keto: low-carb meat/egg/cheese/veg dinners — no pasta, rice,
+     potato, bread, tortillas, or sugar (9 dinners).
+   - Paleo: meat and veg with no grains or legumes and no cheese,
+     yogurt, or milk; the library is thin here, so condiment-level
+     butter, soy sauce, honey, and a parmesan sprinkle are allowed
+     rather than leaving the category short (8 dinners).
+   - Plant-Based: beans, chickpeas, tofu, and veg first; the three
+     fully plant dinners lead, then vegetarian egg/dairy dinners,
+     because the library has no other fully plant mains (8 dinners).
+     White Bean Soup is left out — its broth is chicken broth.
+   - Gluten-Free: derived below from the ingredient allergens —
+     naturally gluten-free recipes, plus soy-sauce / teriyaki recipes
+     whose only gluten is that sauce, with a tamari swap shown on the
+     card and bought on the shopping list.
+   Every category has at least 7 dinners that fit the usual kitchen
+   (stove top / oven / microwave), so each one fills a full week.
+   Breakfasts are tagged the same way so the mornings lean the same
+   direction as the dinners. */
+var HEALTHY_TAG_IDS={
+ keto:{
+  dinners:["garlic-butter-chicken","taco-lettuce-cups","egg-roll-in-a-bowl","cheesy-cauliflower-chicken-bake","sausage-peppers-skillet","turkey-meat-sauce-zucchini","bunless-burger-bowls","cottage-cheese-egg-bake","beef-broccoli-stir-fry"],
+  breakfasts:["cheese-omelettes","egg-muffin-cups","turkey-bacon-egg-muffins-dairy-free","turkey-bacon-cheese-omelette","miso-soup-breakfast-tofu-egg"]},
+ paleo:{
+  dinners:["garlic-butter-chicken","egg-roll-in-a-bowl","sausage-peppers-skillet","sheet-pan-chicken-potatoes","slow-simmer-beef-stew","beef-broccoli-stir-fry","honey-garlic-pork-chops","turkey-meat-sauce-zucchini"],
+  breakfasts:["turkey-bacon-egg-muffins-dairy-free","turkey-bacon-sweet-potato-skillet","bacon-potato-hash-eggs"]},
+ plantbased:{
+  dinners:["vegetable-lo-mein","veggie-sushi-rolls","miso-soup-rice-dinner","chickpea-cucumber-feta-salad","mediterranean-pasta","garlic-pasta-frozen-vegetables","egg-fried-rice","cottage-cheese-egg-bake"],
+  breakfasts:["banana-peanut-butter-oatmeal","overnight-oats","berry-banana-smoothies","avocado-toast-egg","miso-soup-breakfast-tofu-egg"]}
+};
+(function(){
+  Object.keys(HEALTHY_TAG_IDS).forEach(function(tag){
+    [["dinners",RECIPES],["breakfasts",BREAKFASTS]].forEach(function(pair){
+      HEALTHY_TAG_IDS[tag][pair[0]].forEach(function(id){
+        pair[1].forEach(function(r){
+          if(r.id===id&&r.types.indexOf(tag)===-1) r.types.push(tag);
+        });
+      });
+    });
+  });
+  /* Gluten-Free, derived: no gluten ingredient at all, or the only
+     gluten ingredients are soy sauce / teriyaki sauce (tamari swap).
+     Imitation crab, granola, dumplings, pasta, bread, tortillas and
+     the rest keep a recipe out, exactly as their allergens say. */
+  RECIPES.concat(BREAKFASTS).forEach(function(r){
+    var glutenIngs=r.ing.map(function(p){return p[0]}).filter(function(id){
+      return ING[id]&&(ING[id].al||[]).indexOf("gluten")>-1;
+    });
+    var swappable=glutenIngs.every(function(id){return id==="soySauce"||id==="teriyakiSauce"});
+    if(swappable&&r.types.indexOf("glutenfree")===-1) r.types.push("glutenfree");
+  });
+})();
+
 /* ---------- kitchen equipment ----------
    Each recipe lists equip as alternative "ways" to cook it; a way is the
    equipment that way needs all together. e.g. sheet-pan chicken:
@@ -1024,10 +1081,10 @@ var QUESTIONS = [
   opts:[["1","Just me"],["2","2 people"],["3","3 people"],["4","4 people"],["5","5 or more"]]},
  {key:"dinners",title:"How many dinners this week?",sub:"You’ll get exactly this many dinners — swap any you don’t like.",multi:false,
   opts:[["1","1 dinner"],["2","2 dinners"],["3","3 dinners"],["4","4 dinners"],["5","5 dinners"],["7+","7 or more"]]},
- {key:"breakfasts",title:"How many breakfasts?",sub:"Easy morning meals, added to the same shopping list. Or skip breakfasts entirely.",multi:false,
-  opts:[["0","No breakfasts"],["3","3 breakfasts"],["4","4 breakfasts"],["5","5 breakfasts"],["7","7 breakfasts","every morning"]]},
- {key:"types",title:"What kind of dinners?",sub:"Tap as many as you like — or skip and we’ll mix it up. Kosher and Halal work like rules, not just flavors: pork (plus shellfish, and meat with dairy, for Kosher) is swapped or kept out, with the swap shown on each meal.",multi:true,
-  opts:[["quick","⚡ Quick & easy"],["highprotein","💪 High protein"],["lowcarb","🥗 Low carb"],["mediterranean","🫒 Mediterranean"],["kosher","✡️ Kosher","no pork or shellfish"],["halal","☪️ Halal","no pork or alcohol"],["asian","🥢 Asian"],["comfort","🍝 Comfort food"]]},
+ {key:"breakfasts",title:"How many breakfasts?",sub:"You’ll get exactly this many breakfasts, added to the same shopping list — or skip breakfast entirely.",multi:false,
+  opts:[["0","No breakfast"],["1","1 breakfast"],["2","2 breakfasts"],["3","3 breakfasts"],["4","4 breakfasts"],["5","5 breakfasts"],["7","7 — every morning"]]},
+ {key:"types",title:"What kind of dinners?",sub:"Tap as many as you like — or skip and we’ll mix it up. Kosher and Halal work like rules, not just flavors: pork (plus shellfish, and meat with dairy, for Kosher) is swapped or kept out, with the swap shown on each meal. Keto, Paleo, Plant-Based, and Gluten-Free steer the whole plan the same way — gluten-free meals are naturally gluten-free, or show the swap (like tamari for soy sauce).",multi:true,
+  opts:[["quick","⚡ Quick & easy"],["highprotein","💪 High protein"],["keto","🥑 Keto"],["paleo","🥩 Paleo"],["plantbased","🌱 Plant-Based"],["glutenfree","🌾 Gluten-Free"],["lowcarb","🥗 Low carb"],["mediterranean","🫒 Mediterranean"],["kosher","✡️ Kosher","no pork or shellfish"],["halal","☪️ Halal","no pork or alcohol"],["asian","🥢 Asian"],["comfort","🍝 Comfort food"]]},
  {key:"equipment",title:"What equipment do you have?",sub:"Tap everything in your kitchen — we’ll only pick meals you can actually cook, and show each recipe the way your kitchen makes it. The usual three are already tapped; untap any you don’t have, or untap them all to see everything.",multi:true,
   opts:[["stovetop",equipIcon("stovetop")+"Stove top","pan & pots"],["oven",equipIcon("oven")+"Oven"],["airfryer",equipIcon("airfryer")+"Air fryer"],["slowcooker",equipIcon("slowcooker")+"Slow cooker","set & forget"],["ricemaker",equipIcon("ricemaker")+"Rice maker"],["microwave",equipIcon("microwave")+"Microwave","heat-ups count"],["blender",equipIcon("blender")+"Blender","smoothies & sauces"],["sushikit",equipIcon("sushikit")+"Sushi kit","rolling mat for sushi rolls"]]},
  {key:"allergies",title:"Any allergies?",sub:"We’ll keep dinners and breakfasts with these at the back of the line.",multi:true,
@@ -1085,8 +1142,8 @@ function renderTabs(){
     : (TAB_OF[currentScreen]||TAB_OF[currentScreen.replace(/[0-9]+$/,"")]||"pick");
   var html=TABS.map(function(t){
     var count="";
-    if(t.id==="plan"&&hasPlan) count='<span class="count">'+(state.pickedDinners.length+state.pickedBreakfasts.length)+'</span>';
-    if(t.id==="grocery"&&hasPlan){ var left=buildList().filter(function(it){return !state.checked[it.id]}).length; if(left) count='<span class="count">'+left+'</span>'; }
+    if(t.id==="plan"&&user&&hasPlan) count='<span class="count">'+(state.pickedDinners.length+state.pickedBreakfasts.length)+'</span>';
+    if(t.id==="grocery"&&user&&hasPlan){ var left=buildList().filter(function(it){return !state.checked[it.id]}).length; if(left) count='<span class="count">'+left+'</span>'; }
     return '<button class="tab'+(t.id===active?" active":"")+'" onclick="go(\''+t.screen+'\')" '+(t.id===active?'aria-current="page"':'')+'>'+count+
       '<span class="tabpill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+t.icon+'</svg></span>'+t.label+'</button>';
   }).join("");
@@ -1116,8 +1173,16 @@ function clearHeavyScreens(active){
     if(s==="store"){ lastHandoffHTML=""; lastSpecialtyHTML=""; }
   });
 }
+/* Logo/header home: the welcome screen is home logged out and the
+   Pick Meals tab logged in, so both land there — from the login and
+   signup screens, every tab and question step, and the legal pages. */
+function goHome(){ go("welcome"); }
 function go(screen){
   if($("overlay").classList.contains("open")) closeSheet();
+  /* The store screen is part of the grocery list, so it sits behind
+     the same log-in gate: logged out, it lands on the Grocery List
+     gate instead of showing a store checklist. */
+  if(screen==="store"&&!user) screen="list";
   /* A Recipes search doesn't linger after leaving the tab. */
   if(currentScreen==="browse"&&screen!=="browse"){ browseSearch=""; var bs=$("browseSearch"); if(bs) bs.value=""; }
   currentScreen = screen;
@@ -1515,6 +1580,24 @@ function dietTagsHTML(r,extra){
     return "<span>⚠ Not "+label+"</span>";
   }).join("");
 }
+/* Gluten-Free: naturally gluten-free meals need no note. The tagged
+   soy-sauce / teriyaki meals show their swap, and the shopping list
+   buys the gluten-free version (see listItemFor). Shown when
+   Gluten-Free is picked in the questions or the Recipes filter. */
+function glutenFreeSwapHTML(r){
+  var active=state.types.indexOf("glutenfree")>-1||
+    (typeof browseFilter!=="undefined"&&browseFilter==="glutenfree");
+  if(!active) return "";
+  var ids=r.ing.map(function(p){return p[0]}), lines=[];
+  if(ids.indexOf("soySauce")>-1)
+    lines.push("Soy sauce → gluten-free tamari — same amount, and your shopping list buys the tamari");
+  if(ids.indexOf("teriyakiSauce")>-1)
+    lines.push("Teriyaki sauce → gluten-free teriyaki sauce — same amount, and your shopping list buys the gluten-free bottle");
+  if(!lines.length) return "";
+  return '<div class="dietswap"><strong>Gluten-Free swap — this meal stays in your plan:</strong><ul>'+
+    lines.map(function(s){return "<li>"+esc(s)+"</li>"}).join("")+
+    '</ul><span class="dietnote">Always check labels — sauces, seasonings, and oats can pick up gluten in manufacturing.</span></div>';
+}
 /* ---------- Non-dairy: swap, don't exclude (same idea as No sugar) ----------
    Dairy recipes stay in the plan with the substitution shown on the
    card, and the shopping list buys the non-dairy version. List names
@@ -1617,10 +1700,30 @@ function dietScore(r){
   });
   return score;
 }
+/* Keto / Paleo / Plant-Based / Gluten-Free are dietary rules, not
+   flavors: a meal outside a picked category sinks like a "don't eat"
+   clash, so the plan fills from inside the category first (each one
+   has at least 7 dinners) and only reaches outside it when the
+   category runs out — never an empty or half-empty plan. */
+var HEALTHY_DIETS=["keto","paleo","plantbased","glutenfree"];
+function healthyDietPenalty(r){
+  var penalty=0;
+  HEALTHY_DIETS.forEach(function(d){
+    if(state.types.indexOf(d)>-1&&r.types.indexOf(d)===-1) penalty+=40;
+  });
+  /* Plant-Based prefers fully plant meals: vegetarian egg/dairy
+     dinners stay in the category but line up behind the fully
+     plant ones. */
+  if(state.types.indexOf("plantbased")>-1&&r.types.indexOf("plantbased")>-1&&
+     r.ing.some(function(p){return p[0]==="eggs"||!!NONDAIRY_SWAPS[p[0]]}))
+    penalty+=2;
+  return penalty;
+}
 function ranked(pool,meal){
   return pool.map(function(r,i){
     var c=conflicts(r);
     var penalty = (c.allergy.length?100:0) + (c.dislike.length?40:0) + (c.equipMissing.length?25:0)
+      + healthyDietPenalty(r)
       - typeScore(r,meal)*2 - (usesSpecialEquip(r)?1:0) + dietScore(r)
       - (isFav(r.id)?3:0) /* favorites lean to the front, never past an allergy/dislike/equipment clash */
       - (state.dislikes.indexOf("dairy")>-1&&isDairyFree(r)?2:0);
@@ -1652,7 +1755,7 @@ function swapMeal(meal,idx){
   renderRecipes(); updateSticky();
 }
 
-var TYPE_LABEL={quick:"Quick & easy",highprotein:"High protein",lowcarb:"Low carb",mediterranean:"Mediterranean",kosher:"Kosher",halal:"Halal",asian:"Asian",comfort:"Comfort food",nocook:"No-cook",makeahead:"Make-ahead"};
+var TYPE_LABEL={quick:"Quick & easy",highprotein:"High protein",keto:"Keto",paleo:"Paleo",plantbased:"Plant-Based",glutenfree:"Gluten-Free",lowcarb:"Low carb",mediterranean:"Mediterranean",kosher:"Kosher",halal:"Halal",asian:"Asian",comfort:"Comfort food",nocook:"No-cook",makeahead:"Make-ahead"};
 function costPerServing(r){
   if(r.cost) return r.cost;
   var total=0;
@@ -1738,7 +1841,7 @@ function videoBtnHTML(r){
   return '<a class="videobtn" href="'+esc(own?r.video:YOUTUBE_CHANNEL)+'" target="_blank" rel="noopener noreferrer">▶ '+(own?"Watch the video":"Watch on YouTube")+'</a>';
 }
 function recipeDetailInner(r,extraDiet){
-  return videoBtnHTML(r)+favDetailHTML(r)+dietSwapHTML(r,extraDiet)+dairySwapHTML(r)+sugarSwapHTML(r)+equipDetailHTML(r)+
+  return videoBtnHTML(r)+favDetailHTML(r)+dietSwapHTML(r,extraDiet)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r)+equipDetailHTML(r)+
     '<p><strong>Ingredients (for 4):</strong> '+esc(r.ingText||r.ing.map(function(p){return ING[p[0]].n}).join(", "))+'.</p>'+
     '<p><strong>Allergens:</strong> '+esc(r.algText||"none")+' · <strong>Flags:</strong> '+esc(r.flagText||"none")+'</p>'+
     (stepsFor(r).wayKey?'<p class="equipnote"><strong>Steps — the '+esc(equipShort(stepsFor(r).wayKey).toLowerCase())+' way:</strong></p>':'')+'<ol class="steplist">'+
@@ -1759,7 +1862,7 @@ function mealCard(meal,r,idx){
     '<h3>'+esc(r.name)+'</h3>'+
     '<div class="meta"><span>⏱ '+(r.time||(r.mins+' min'))+'</span><span><b>'+money(costPerServing(r))+'</b> / serving est.</span></div>'+
     equipBadgesHTML(r)+
-    '<div class="tags">'+r.types.map(function(t){return "<span>"+TYPE_LABEL[t]+"</span>"}).join("")+dairyFreeTagHTML(r)+dietTagsHTML(r)+'</div>'+warn+dietSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r)+
+    '<div class="tags">'+r.types.map(function(t){return "<span>"+TYPE_LABEL[t]+"</span>"}).join("")+dairyFreeTagHTML(r)+dietTagsHTML(r)+'</div>'+warn+dietSwapHTML(r)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r)+
     '<div class="rbtns"><button class="swap" onclick="openPicker(\''+meal+'\','+idx+')">↻ Swap this '+(meal==="dinner"?"dinner":"breakfast")+'</button>'+
     '<button class="view" onclick="toggleDetail(\''+r.id+'\',this)">Recipe</button></div></div></div>'+
     '<div class="detail" id="d-'+r.id+'">'+recipeDetailInner(r)+'</div></article>';
@@ -1783,7 +1886,43 @@ function emptyHTML(title,body){
     '<h3>'+title+'</h3><p>'+body+'</p>'+
     '<button class="btn" onclick="go(\'welcome\')">Pick my meals →</button></div>';
 }
+/* Log-in gate for My Meal Plan and Grocery List — the same card,
+   wording pattern, and buttons as the Favorites gate in Recipes
+   ("Log in to see your favorites"), adapted per tab. Logged out,
+   both tabs show this instead of the plan/list, even if a guest
+   already built a plan in this session (added a recipe, cooked a
+   past week again): the plan stays in state, and logging in from
+   here returns to the same tab with that plan intact. Creating an
+   account goes through the Start questions, exactly like Favorites,
+   and lands on the meal plan once the account is made. */
+function authGateHTML(screen){
+  var isPlan=screen==="recipes";
+  var icon=isPlan
+    ? '<rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M7.5 14.5h3M7.5 17.5h6"/>'
+    : '<path d="M3 4h2.4l2.2 11h10.6l2-8H6.2"/><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/>';
+  var title=isPlan?"Log in to see your meal plan":"Log in to see your grocery list";
+  var body=hasPlan
+    ? (isPlan
+      ? "Your meal plan is ready and waiting — log in or create your account and it will be right here, saved to your profile every time you come back."
+      : "Your grocery list is ready and waiting — log in or create your account and it will be right here, saved to your profile every time you come back.")
+    : (isPlan
+      ? "Your meal plan saves to your profile, so your dinners and breakfasts are here every time you come back — ready to swap into any week."
+      : "Your grocery list saves to your profile, so your one combined list — with prices at Aldi, Kroger, and Walmart — is here every time you come back.");
+  return '<h2 class="sec">'+(isPlan?"My Meal Plan":"Grocery List")+'</h2>'+
+    '<div class="empty"><div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg></div>'+
+    '<h3>'+title+'</h3><p>'+body+'</p>'+
+    '<div class="navrow" style="justify-content:center;max-width:440px;margin:0 auto">'+
+    '<button class="btn" onclick="gateLogin(\''+screen+'\')">Log in</button>'+
+    '<button class="btn ghost" onclick="go(\'q1\')">Create my account</button></div></div>';
+}
+function gateLogin(screen){ openAuth(screen); }
 function renderRecipes(){
+  if(!user){
+    $("planEmpty").innerHTML=authGateHTML("recipes");
+    $("planContent").style.display="none";
+    $("dinnerGrid").innerHTML=""; $("breakfastGrid").innerHTML="";
+    return;
+  }
   $("planEmpty").innerHTML = hasPlan?"":emptyHTML("No meal plan yet","Answer 7 little questions and your dinners and breakfasts will live here — swap anything, any time.");
   $("planContent").style.display = hasPlan?"block":"none";
   if(!hasPlan) return;
@@ -1859,6 +1998,19 @@ function listItemFor(r,ingId){
     var dvariant=Object.assign({},ING[ingId],{n:dswap.rename,p:dswap.pack||ING[ingId].p});
     delete dvariant.wid; applyVariantAvail(dvariant,dswap.code);
     return {key:ingId+"--"+dswap.code,ing:dvariant};
+  }
+  /* Gluten-Free: soy sauce and teriyaki are the only gluten in the
+     tagged recipes, so the list buys the gluten-free version. With
+     No sugar also picked, teriyaki is sugar-free and gluten-free. */
+  if(state.types.indexOf("glutenfree")>-1&&(ingId==="soySauce"||ingId==="teriyakiSauce")){
+    var gfName=ingId==="soySauce"?"Gluten-free tamari (soy sauce swap)"
+      :(state.dislikes.indexOf("sugar")>-1?"Sugar-free gluten-free teriyaki sauce":"Gluten-free teriyaki sauce");
+    var gfVariant=Object.assign({},ING[ingId],{n:gfName});
+    delete gfVariant.wid;
+    /* Tamari and gluten-free sauces are sporadic at Aldi. */
+    gfVariant.avail={aldi:"sporadic",kroger:true,walmart:true,publix:true};
+    if(gfVariant.pu==null&&gfVariant.w!=null) gfVariant.pu=Math.round(gfVariant.w*1.1*100)/100;
+    return {key:ingId+"--glutenfree",ing:gfVariant};
   }
   var ing=ING[ingId];
   /* No sugar: the list buys the swap, not the sweet original. */
@@ -2083,6 +2235,13 @@ function toggleCheck(id,box){ state.checked[id]=box.checked; refreshChecks(); qu
 function markChecked(id){ state.checked[id]=true; refreshChecks(); queueSaveProfile(); }
 
 function renderList(){
+  if(!user){
+    $("listEmpty").innerHTML=authGateHTML("list");
+    $("listContent").style.display="none";
+    $("listMeals").innerHTML=""; $("listBody").innerHTML=""; $("storeButtons").innerHTML="";
+    lastStoreButtonsHTML="";
+    return;
+  }
   $("listEmpty").innerHTML = hasPlan?"":emptyHTML("Your grocery list is empty","Pick your meals first and we’ll build one combined list — with prices at Aldi, Kroger, and Walmart.");
   $("listContent").style.display = hasPlan?"block":"none";
   if(!hasPlan) return;
@@ -2197,7 +2356,7 @@ function krogerNext(){ state.krogerStep++; renderHandoff(buildList()); }
 /* ---------- sticky bar ---------- */
 function updateSticky(){
   var bar=$("sticky");
-  if(currentScreen==="recipes"&&hasPlan){
+  if(currentScreen==="recipes"&&user&&hasPlan){
     bar.style.display="block";
     $("stickyInfo").textContent=dinnerWord(state.pickedDinners.length)+(state.pickedBreakfasts.length>0?" + "+breakfastWord(state.pickedBreakfasts.length):"")+" ready";
     $("stickySub").textContent="Swap any meal, then see one combined list";
@@ -2228,7 +2387,7 @@ function cookAgain(i){
   state.swappedOutDinners={}; state.swappedOutBreakfasts={}; state.checked={}; state.krogerStep=0;
   hasPlan=true;
   queueSaveProfile();
-  showToast(p.label+" is now your meal plan");
+  showToast(user?p.label+" is now your meal plan":p.label+" is ready — log in to see your meal plan");
   go("recipes");
 }
 
@@ -2439,7 +2598,7 @@ function surprisePick(){
 }
 
 /* ---------- browse all recipes ---------- */
-var BROWSE_FILTERS=[["all","All"],["dinner","Dinners"],["breakfast","Breakfasts"],["quick","⚡ Quick & easy"],["highprotein","💪 High protein"],["lowcarb","🥗 Low carb"],["mediterranean","🫒 Mediterranean"],["kosher","✡️ Kosher"],["halal","☪️ Halal"],["asian","🥢 Asian"],["comfort","🍝 Comfort food"],["nocook","No-cook"],["makeahead","Make-ahead"],["dairyfree","Dairy-free"]];
+var BROWSE_FILTERS=[["all","All"],["dinner","Dinners"],["breakfast","Breakfasts"],["quick","⚡ Quick & easy"],["highprotein","💪 High protein"],["keto","🥑 Keto"],["paleo","🥩 Paleo"],["plantbased","🌱 Plant-Based"],["glutenfree","🌾 Gluten-Free"],["lowcarb","🥗 Low carb"],["mediterranean","🫒 Mediterranean"],["kosher","✡️ Kosher"],["halal","☪️ Halal"],["asian","🥢 Asian"],["comfort","🍝 Comfort food"],["nocook","No-cook"],["makeahead","Make-ahead"],["dairyfree","Dairy-free"]];
 function setBrowseView(v){ browseView=v; renderBrowse(); }
 function setBrowseSearch(v){ browseSearch=v; renderBrowseGrid(); }
 function clearBrowseFilters(){ browseFilter="all"; browseEquip="all"; browseSearch=""; $("browseSearch").value=""; renderBrowse(); }
@@ -2539,7 +2698,7 @@ function browseCard(r,meal,dietFilter){
     '<div class="rbody"><div class="daylabel">'+(meal==="dinner"?"🍽️ Dinner":"☀️ Breakfast")+'</div><h3>'+esc(r.name)+'</h3>'+
     '<div class="meta"><span>⏱ '+(r.time||(r.mins+' min'))+'</span><span><b>'+money(costPerServing(r))+'</b> / serving est.</span></div>'+
     equipBadgesHTML(r)+
-    '<div class="tags">'+r.types.map(function(t){return "<span>"+TYPE_LABEL[t]+"</span>"}).join("")+dairyFreeTagHTML(r)+dietTagsHTML(r,dietFilter)+'</div>'+dietSwapHTML(r,dietFilter)+dairySwapHTML(r)+sugarSwapHTML(r)+
+    '<div class="tags">'+r.types.map(function(t){return "<span>"+TYPE_LABEL[t]+"</span>"}).join("")+dairyFreeTagHTML(r)+dietTagsHTML(r,dietFilter)+'</div>'+dietSwapHTML(r,dietFilter)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r)+
     '<div class="rbtns"><button class="addbtn'+(inPlan?" inplan":"")+'" onclick="toggleInPlan(\''+r.id+'\')">'+(inPlan?"✓ In your plan — tap to remove":"＋ Add to my plan")+'</button>'+
     '<button class="view" onclick="toggleDetail(\'browse-'+r.id+'\',this)">Recipe</button></div></div>'+
     '<div class="detail" id="d-browse-'+r.id+'">'+recipeDetailInner(r,dietFilter)+'</div></article>';
@@ -2549,7 +2708,7 @@ function toggleInPlan(id){
   var arr=isDinner?state.pickedDinners:state.pickedBreakfasts;
   var i=arr.indexOf(id), r=recipeById(id);
   if(i>-1){ arr.splice(i,1); showToast(r.name+" removed from your plan"); }
-  else{ arr.push(id); hasPlan=true; showToast(r.name+" added — see it in My Meal Plan"); }
+  else{ arr.push(id); hasPlan=true; showToast(user?r.name+" added — see it in My Meal Plan":r.name+" added — log in to see it in My Meal Plan"); }
   if(!state.pickedDinners.length&&!state.pickedBreakfasts.length) hasPlan=false;
   queueSaveProfile();
   renderBrowse(); renderTabs();
@@ -2677,7 +2836,10 @@ function saveProfileNow(){
 function hydrateProfile(authUser,row,opts){
   opts=opts||{};
   var answers=(row&&row.answers)||{}, plan=(row&&row.meal_plan)||{};
-  var guestPlan=hasPlan?{dinners:state.pickedDinners.slice(),breakfasts:state.pickedBreakfasts.slice()}:null;
+  var guestPlan=hasPlan?{dinners:state.pickedDinners.slice(),breakfasts:state.pickedBreakfasts.slice(),
+    checked:Object.assign({},state.checked),
+    swappedOutDinners:Object.assign({},state.swappedOutDinners),
+    swappedOutBreakfasts:Object.assign({},state.swappedOutBreakfasts)}:null;
   var fresh=opts.keepFreshAnswers?answersFromState():null;
   user={id:authUser.id,
     name:(row&&row.name)||(authUser.user_metadata&&authUser.user_metadata.name)||nameFromEmail(authUser.email),
@@ -2699,16 +2861,25 @@ function hydrateProfile(authUser,row,opts){
   applyProfileToState();
   var planDinners=validIds(plan.dinners), planBreakfasts=validIds(plan.breakfasts);
   var needsSave=!row||!!fresh;
-  if(!fresh&&(planDinners.length||planBreakfasts.length)){
+  /* A plan built as a guest in this session wins over the saved plan
+     when logging in from the Meal Plan / Grocery List gate
+     (keepGuestPlan) or with fresh Start answers — it is the plan
+     they were just looking at, check-offs included, and it is then
+     saved to the profile. A plain log-in with no guest plan loads
+     the saved plan as before. */
+  if(guestPlan&&(fresh||opts.keepGuestPlan||!(planDinners.length||planBreakfasts.length))){
+    state.pickedDinners=guestPlan.dinners; state.pickedBreakfasts=guestPlan.breakfasts;
+    state.checked=guestPlan.checked;
+    state.swappedOutDinners=guestPlan.swappedOutDinners;
+    state.swappedOutBreakfasts=guestPlan.swappedOutBreakfasts;
+    hasPlan=true; needsSave=true;
+  }else if(planDinners.length||planBreakfasts.length){
     state.pickedDinners=planDinners; state.pickedBreakfasts=planBreakfasts;
     state.checked=(plan.checked&&typeof plan.checked==="object")?plan.checked:{};
     if(plan.store&&STORES[plan.store]) state.store=plan.store;
     if(plan.secondStore&&ALL_STORES[plan.secondStore]) state.secondStore=plan.secondStore;
     state.swappedOutDinners={}; state.swappedOutBreakfasts={}; state.krogerStep=0;
     hasPlan=true;
-  }else if(guestPlan){
-    state.pickedDinners=guestPlan.dinners; state.pickedBreakfasts=guestPlan.breakfasts;
-    hasPlan=true; needsSave=true;
   }else{
     state.pickedDinners=[]; state.pickedBreakfasts=[]; state.checked={}; hasPlan=false;
   }
@@ -2745,6 +2916,12 @@ function refreshAfterAuthRestore(){
   else if(currentScreen==="browse") renderBrowse();
   else if(currentScreen==="past") renderPast();
   else if(currentScreen==="recipes") renderRecipes();
+  else if(currentScreen==="list") renderList();
+  else if(currentScreen==="store"){
+    if(user) renderStore();
+    else{ go("list"); return; } /* signed out on a store screen: back to the gate */
+  }
+  updateSticky();
 }
 function clearLocalUser(){
   user=null; pendingFav=null;
@@ -2803,7 +2980,14 @@ function applyProfileToState(){
     else if(state.dinners===6) state.dinners=7;
     else if(state.dinners>14) state.dinners=14;
   }
-  if(user.breakfasts||user.breakfasts===0) state.breakfasts=user.breakfasts;
+  if(user.breakfasts||user.breakfasts===0){
+    state.breakfasts=parseInt(user.breakfasts,10);
+    /* Breakfast options are exactly 0,1,2,3,4,5,7 — a saved 6 (or
+       anything past 7) lands on "7 — every morning" so the question
+       always shows a tapped box and the plan makes that many. */
+    if(isNaN(state.breakfasts)||state.breakfasts<0) state.breakfasts=4;
+    else if(state.breakfasts===6||state.breakfasts>7) state.breakfasts=7;
+  }
   state.equipment=(user.equipment||[]).slice();
   state.allergies=(user.allergies||[]).slice(); state.dislikes=(user.dislikes||[]).slice();
   if(user.store) state.store=user.store;
@@ -2821,7 +3005,7 @@ function syncProfileFromState(){
    see this screen (nextQ skips straight to their meals). */
 function answersSummaryHTML(){
   var chips=[state.people+(state.people===1?" person":" people"), dinnerWord(state.dinners)]
-    .concat(state.breakfasts>0?[breakfastWord(state.breakfasts)]:["No breakfasts"])
+    .concat(state.breakfasts>0?[breakfastWord(state.breakfasts)]:["No breakfast"])
     .concat(state.types.map(function(t){return TYPE_LABEL[t]}))
     .concat(state.equipment.length?["Kitchen: "+state.equipment.map(equipShort).join(", ")] : ["Kitchen: everything"])
     .concat(state.allergies.filter(function(a){return a!=="none"}).map(function(a){return "No "+a}))
@@ -2932,10 +3116,19 @@ function submitAuth(ev){
     var authUser=res.data&&res.data.user;
     if(!authUser) throw new Error("We couldn\u2019t log you in just now. Please try again.");
     $("authPass").value="";
-    return loadProfile(authUser,{keepFreshAnswers:authReturn==="plan"});
+    return loadProfile(authUser,{keepFreshAnswers:authReturn==="plan",
+      keepGuestPlan:authReturn==="recipes"||authReturn==="list"});
   }).then(function(){
     var first=(user.name||"Cook").split(" ")[0];
-    if(authReturn==="fav"){
+    if(authReturn==="recipes"||authReturn==="list"){
+      /* Logged in from the Meal Plan / Grocery List gate: back to
+         that same tab, guest plan (if any) intact and now saved. */
+      var dest=authReturn; authReturn="profile";
+      go(dest);
+      if(pendingFav) applyPendingFav();
+      else showToast("Welcome back, "+first+"!");
+    }
+    else if(authReturn==="fav"){
       authReturn="profile";
       go((favReturn==="recipes"||favReturn==="browse")?favReturn:"browse");
       if(pendingFav) applyPendingFav();
