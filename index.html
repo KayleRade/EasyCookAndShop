@@ -189,6 +189,22 @@ figcaption,h2,h3,.chip,.fchip,.btn,.okbox,.warn,.daylabel,.equipnote,.welcomebac
 @media(max-width:820px){.mealgroups{grid-template-columns:1fr}.mealcardmain{grid-template-columns:150px minmax(0,1fr)}.mealcardmain>img{min-height:150px}}
 @media(max-width:540px){.mealcardmain{grid-template-columns:104px minmax(0,1fr)}.mealcardmain>img{min-height:104px}.mealplanlist .rbody{padding:13px}.mealplanlist .rbody h3{font-size:17px}.mealplanlist .rbtns{flex-wrap:wrap}.mealplanlist .swap{flex:1 1 128px}.mealrow img{width:52px;height:52px}}
 .ext{margin-left:auto;font-weight:800;text-decoration:none;white-space:nowrap;padding:10px 4px}
+/* Split-store specialty items: things the main store doesn't reliably
+   carry (sushi nori at Aldi) get their own dashed card, a checklist,
+   and second-store buttons with the subtotal at each store. */
+.specialty{border:2px dashed #737373;border-radius:24px;padding:20px;background:#fafafa;margin-top:16px}
+.specialty h3{margin:0 0 6px;font-size:21px;letter-spacing:-.02em}
+.specnote{display:block;color:#262626;font-size:12.5px;font-weight:700;margin-top:2px}
+.secondbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 6px}
+.secondbtn{border:2px solid var(--line);background:#fff;border-radius:18px;padding:13px 8px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;min-height:72px}
+.secondbtn .s2name{font-size:16px;line-height:1.15}
+.secondbtn .s2price{font-size:19px;letter-spacing:-.02em}
+.secondbtn small{color:var(--mut);font-weight:700;font-size:11.5px;line-height:1.25}
+.secondbtn.sel{border-color:#000;background:#000;color:#fff}
+.secondbtn.sel small{color:#d9d9d9}
+.spectotal{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:17px;font-weight:800;padding-top:14px}
+.spectotal small{display:block;color:var(--mut);font-weight:700;font-size:13px}
+@media(max-width:540px){.specialty{padding:16px}.secondbtn .s2name{font-size:14.5px}.secondbtn .s2price{font-size:17px}}
 .progressline{height:10px;background:var(--mint2);border-radius:99px;overflow:hidden;margin:10px 0}
 .progressline i{display:block;height:100%;background:var(--green);width:0;transition:width .25s}
 footer{color:var(--mut);font-size:13px;line-height:1.6;padding:28px 0 10px;border-top:1px solid var(--line);margin-top:34px}
@@ -420,7 +436,7 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
     </div>
 
     <h3 class="mealhead" style="margin-top:34px">Pick your store 👇</h3>
-    <p class="mealsub">The price on each button is the estimated total for what’s still unchecked on your list at that store — check something off above and watch these drop. Tap a store to go there.</p>
+    <p class="mealsub">The price on each button is the estimated total for what’s still unchecked on your list at that store — check something off above and watch these drop. Tap a store to go there. Specialty items a store doesn’t reliably carry (like sushi nori at Aldi) split out automatically, with options to get just those at another store.</p>
     <div class="storebtns" id="storeButtons"></div>
     <p class="sub" style="font-size:13px">Estimated prices for this prototype. At launch: real store prices, checked at your store.</p>
     <div class="navrow">
@@ -436,6 +452,7 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
     <h2 class="sec" id="storeTitle"></h2>
     <p class="sub" id="storeSub"></p>
     <div id="handoff"></div>
+    <div id="specialtyBox"></div>
     <div class="card" style="margin-top:16px">
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
         <strong id="storeListTitle" style="font-size:18px"></strong>
@@ -513,7 +530,7 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
       <p><strong>Prices are estimates only.</strong> Estimated prices and totals are not guaranteed. The price you actually pay is the price shown by the store at checkout, which can differ because of your location, store, package sizes, substitutions, sales, taxes, fees, and price changes. Product availability also varies by store and by day, and an item on your list may be out of stock or replaced with a substitute by the store. Always review your cart, quantities, and total at the store before you pay.</p>
 
       <h3>3. No affiliation with stores</h3>
-      <p>Easy Cook and Shop is <strong>not affiliated with, endorsed by, or sponsored by Walmart, Aldi, Kroger, Instacart, or any other store</strong> named in the service. Store names and logos belong to their owners and are used only to show you where your list can be shopped.</p>
+      <p>Easy Cook and Shop is <strong>not affiliated with, endorsed by, or sponsored by Walmart, Aldi, Kroger, Publix, Instacart, or any other store</strong> named in the service. Store names and logos belong to their owners and are used only to show you where your list can be shopped.</p>
 
       <h3>4. Your account</h3>
       <ul>
@@ -671,7 +688,7 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
   </section>
 
   <footer>
-    Easy Cook and Shop — beta. Not affiliated with Walmart, Aldi, Kroger, or Instacart. Store names are used only to show where your list can be shopped. You always review and pay at the store yourself.
+    Easy Cook and Shop — beta. Not affiliated with Walmart, Aldi, Kroger, Publix, or Instacart. Store names are used only to show where your list can be shopped. You always review and pay at the store yourself.
     <div class="legallinks">
       <button type="button" onclick="openLegal('terms')">Terms of Service</button>
       <button type="button" onclick="openLegal('privacy')">Privacy Policy</button>
@@ -699,21 +716,35 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script>
-/* ---------- ingredient catalog: prices are prototype estimates (Aldi cheapest, Kroger close, Walmart higher — Dec 13 basket test) ---------- */
+/* ---------- ingredient catalog: prices are prototype estimates (Aldi cheapest, Kroger close, Walmart higher — Dec 13 basket test) ----------
+   Specialty items also carry per-store availability (avail) and a Publix
+   price (pu), checked Dec 16, 2026 against the whole recipe library.
+   avail values: true = reliably stocked, "sporadic" = sometimes there
+   (seasonal / regional / Asian-week finds), false = not stocked.
+   Anything not reliably stocked at the chosen store splits out to the
+   "get at another store" section. Aldi examples: imitation crab, tofu,
+   coconut milk, and feta ARE regular Aldi buys; nori, sushi rice, wasabi,
+   pickled ginger, miso, fish sauce, curry paste, and rice noodles are
+   not; rice vinegar, sesame oil, frozen dumplings/wontons, lo mein
+   noodles, teriyaki, bean sprouts, pita/naan, turkey bacon, and grits
+   (also sporadic at northern Kroger) come and go. Walmart, Publix, and
+   Kroger carry the specialty items. Swap variants (tahini, dairy-free
+   cheese, monk fruit, turkey pepperoni…) get their availability from
+   VARIANT_AVAIL below. To add a specialty item, give it avail + pu. */
 var ING = {
  groundBeef:{n:"Ground beef 80/20",p:"1 lb pack",s:"Meat",a:4.49,k:4.79,w:5.97},
  chickenBreast:{n:"Chicken breast",p:"about 1.5 lb pack",s:"Meat",a:5.99,k:6.29,w:7.48},
  chickenThigh:{n:"Chicken thighs",p:"about 2 lb pack",s:"Meat",a:4.29,k:4.59,w:5.47},
  salmon:{n:"Salmon fillets",p:"1 lb pack",s:"Meat & seafood",a:7.99,k:8.49,w:9.98,ex:["seafood"]},
  bacon:{n:"Bacon",p:"12 oz pack",s:"Meat",a:3.49,k:3.79,w:4.48,ex:["pork"]},
- turkeyBacon:{n:"Turkey bacon",p:"12 oz pack",s:"Meat",a:3.29,k:3.59,w:4.28},
+ turkeyBacon:{n:"Turkey bacon",p:"12 oz pack",s:"Meat",a:3.29,k:3.59,w:4.28,pu:4.79,avail:{aldi:"sporadic",kroger:true,walmart:true,publix:true}},
  sausage:{n:"Breakfast sausage",p:"12 oz pack",s:"Meat",a:2.85,k:3.19,w:3.98,ex:["pork"]},
  spaghetti:{n:"Spaghetti",p:"16 oz box",s:"Pantry",a:0.95,k:1.09,w:1.36,wid:10534115,al:["gluten"]},
  penne:{n:"Penne pasta",p:"16 oz box",s:"Pantry",a:0.95,k:1.09,w:1.36,wid:10534084,al:["gluten"]},
  rice:{n:"Long-grain white rice",p:"32 oz bag",s:"Pantry",a:1.29,k:1.49,w:1.82,wid:10315394},
  tortillas:{n:"Flour tortillas",p:"10 count",s:"Bread",a:1.35,k:1.59,w:1.98,wid:953466267,al:["gluten"]},
  burgerBuns:{n:"Burger buns",p:"8 count",s:"Bread",a:1.25,k:1.49,w:1.88,al:["gluten"]},
- flatbread:{n:"Flatbreads / naan",p:"4 count",s:"Bread",a:2.29,k:2.59,w:3.28,al:["gluten"]},
+ flatbread:{n:"Flatbreads / naan",p:"4 count",s:"Bread",a:2.29,k:2.59,w:3.28,pu:3.79,avail:{aldi:"sporadic",kroger:true,walmart:true,publix:true},al:["gluten"]},
  bread:{n:"Sliced bread",p:"1 loaf",s:"Bread",a:1.45,k:1.69,w:1.98,al:["gluten"]},
  englishMuffins:{n:"English muffins",p:"6 count",s:"Bread",a:1.85,k:2.09,w:2.68,al:["gluten"]},
  marinara:{n:"Marinara sauce",p:"24 oz jar",s:"Pantry",a:1.45,k:1.69,w:2.14},
@@ -723,13 +754,13 @@ var ING = {
  corn:{n:"Sweet corn",p:"15 oz can",s:"Pantry",a:0.65,k:0.79,w:0.98},
  salsa:{n:"Salsa",p:"16 oz jar",s:"Pantry",a:1.85,k:2.09,w:2.68},
  tacoSeason:{n:"Taco seasoning",p:"1 oz packet",s:"Pantry",a:0.45,k:0.59,w:0.78},
- curryPaste:{n:"Curry paste / sauce",p:"jar",s:"Pantry",a:2.49,k:2.79,w:3.48},
- coconutMilk:{n:"Coconut milk",p:"13.5 oz can",s:"Pantry",a:1.35,k:1.59,w:1.98},
+ curryPaste:{n:"Curry paste / sauce",p:"jar",s:"Pantry",a:2.49,k:2.79,w:3.48,pu:3.99,avail:{aldi:false,kroger:true,walmart:true,publix:true}},
+ coconutMilk:{n:"Coconut milk",p:"13.5 oz can",s:"Pantry",a:1.35,k:1.59,w:1.98,avail:{aldi:true,kroger:true,walmart:true,publix:true}},
  soySauce:{n:"Soy sauce",p:"10 oz bottle",s:"Pantry",a:1.15,k:1.39,w:1.78,al:["soy","gluten"]},
  oats:{n:"Rolled oats",p:"42 oz canister",s:"Pantry",a:2.85,k:3.19,w:3.98},
  granola:{n:"Granola",p:"12 oz bag",s:"Pantry",a:2.65,k:2.99,w:3.68,al:["gluten"]},
  pancakeMix:{n:"Pancake mix",p:"32 oz box",s:"Pantry",a:1.95,k:2.19,w:2.78,al:["gluten"]},
- grits:{n:"Instant grits",p:"12 oz box",s:"Pantry",a:1.65,k:1.89,w:2.28},
+ grits:{n:"Instant grits",p:"12 oz box",s:"Pantry",a:1.65,k:1.89,w:2.28,pu:2.79,avail:{aldi:"sporadic",kroger:"sporadic",walmart:true,publix:true},availNote:"Regional — sometimes at Aldi and northern Kroger, reliable at Walmart and Publix (FL)"},
  mapleSyrup:{n:"Maple syrup",p:"12 oz bottle",s:"Pantry",a:3.95,k:4.29,w:5.48},
  peanutButter:{n:"Peanut butter",p:"16 oz jar",s:"Pantry",a:1.85,k:2.09,w:2.68,al:["peanut"]},
  mozzarella:{n:"Shredded mozzarella",p:"16 oz bag",s:"Dairy & eggs",a:2.85,k:3.19,w:3.58,wid:10452490,al:["dairy"]},
@@ -757,24 +788,26 @@ var ING = {
  frozenVeg:{n:"Frozen stir-fry vegetables",p:"16 oz bag",s:"Frozen",a:1.45,k:1.69,w:2.18},
  frozenPeas:{n:"Frozen peas & carrots",p:"12 oz bag",s:"Frozen",a:0.95,k:1.09,w:1.38},
  breadcrumbs:{n:"Breadcrumbs",p:"15 oz canister",s:"Pantry",a:1.35,k:1.59,w:1.98,al:["gluten"]},
- sushiRice:{n:"Sushi rice (short-grain)",p:"2 lb bag",s:"Pantry",a:2.45,k:2.79,w:3.48},
- nori:{n:"Nori seaweed sheets",p:"10 sheets",s:"Pantry",a:2.25,k:2.59,w:3.28},
- riceVinegar:{n:"Rice vinegar",p:"12 oz bottle",s:"Pantry",a:1.65,k:1.89,w:2.48},
- imitationCrab:{n:"Imitation crab sticks",p:"8 oz pack",s:"Meat & seafood",a:2.45,k:2.79,w:3.48,ex:["seafood"],al:["shellfish","gluten"]},
+ sushiRice:{n:"Sushi rice (short-grain)",p:"2 lb bag",s:"Pantry",a:2.45,k:2.79,w:3.48,pu:3.99,avail:{aldi:false,kroger:true,walmart:true,publix:true},availNote:"Not reliably stocked at Aldi"},
+ nori:{n:"Nori seaweed sheets",p:"10 sheets",s:"Pantry",a:2.25,k:2.59,w:3.32,pu:3.79,avail:{aldi:false,kroger:true,walmart:true,publix:true},availNote:"Aldi only has snack seaweed reliably — sushi nori is seasonal there"},
+ riceVinegar:{n:"Rice vinegar",p:"12 oz bottle",s:"Pantry",a:1.65,k:1.89,w:2.48,pu:2.79,avail:{aldi:"sporadic",kroger:true,walmart:true,publix:true}},
+ wasabi:{n:"Wasabi paste",p:"1.5 oz tube",s:"Pantry",a:1.85,k:2.49,w:2.98,pu:3.29,avail:{aldi:false,kroger:true,walmart:true,publix:true},availNote:"Not reliably stocked at Aldi"},
+ pickledGinger:{n:"Pickled ginger",p:"6 oz jar",s:"Pantry",a:2.25,k:2.79,w:3.28,pu:3.59,avail:{aldi:false,kroger:true,walmart:true,publix:true},availNote:"Not reliably stocked at Aldi"},
+ imitationCrab:{n:"Imitation crab sticks",p:"8 oz pack",s:"Meat & seafood",a:2.45,k:2.79,w:3.48,pu:3.79,avail:{aldi:true,kroger:true,walmart:true,publix:true},ex:["seafood"],al:["shellfish","gluten"]},
  cannedTuna:{n:"Canned tuna",p:"5 oz can",s:"Pantry",a:0.95,k:1.09,w:1.38,ex:["seafood"]},
  shrimp:{n:"Frozen shrimp, peeled",p:"12 oz bag",s:"Meat & seafood",a:5.45,k:5.99,w:6.98,ex:["seafood"],al:["shellfish"]},
  cucumber:{n:"Cucumber",p:"1 large",s:"Produce",a:0.75,k:0.89,w:1.18},
  greenOnions:{n:"Green onions",p:"1 bunch",s:"Produce",a:0.65,k:0.79,w:0.98},
  ginger:{n:"Fresh ginger",p:"1 small knob",s:"Produce",a:0.85,k:0.99,w:1.28},
  edamame:{n:"Frozen shelled edamame",p:"12 oz bag",s:"Frozen",a:1.85,k:2.09,w:2.68,al:["soy"]},
- tofu:{n:"Firm tofu",p:"14 oz block",s:"Produce",a:1.65,k:1.89,w:2.28,al:["soy"]},
+ tofu:{n:"Firm tofu",p:"14 oz block",s:"Produce",a:1.65,k:1.89,w:2.28,avail:{aldi:true,kroger:true,walmart:true,publix:true},al:["soy"]},
  mayo:{n:"Mayonnaise",p:"15 oz jar",s:"Pantry",a:2.25,k:2.59,w:3.28,al:["egg"]},
  sriracha:{n:"Sriracha hot sauce",p:"17 oz bottle",s:"Pantry",a:2.45,k:2.79,w:3.48},
- teriyakiSauce:{n:"Teriyaki sauce",p:"10 oz bottle",s:"Pantry",a:1.85,k:2.09,w:2.68,al:["soy","gluten"]},
- noodles:{n:"Lo mein / chow mein noodles",p:"12 oz pack",s:"Pantry",a:1.65,k:1.89,w:2.48,al:["gluten","egg"]},
- riceNoodles:{n:"Rice noodles",p:"8 oz pack",s:"Pantry",a:1.45,k:1.69,w:2.18},
- misoPaste:{n:"Miso paste",p:"13 oz tub",s:"Pantry",a:3.25,k:3.59,w:4.48,al:["soy"]},
- frozenDumplings:{n:"Frozen pork dumplings",p:"24 count bag",s:"Frozen",a:4.45,k:4.99,w:5.98,ex:["pork"],al:["gluten","soy"]},
+ teriyakiSauce:{n:"Teriyaki sauce",p:"10 oz bottle",s:"Pantry",a:1.85,k:2.09,w:2.68,pu:3.19,avail:{aldi:"sporadic",kroger:true,walmart:true,publix:true},al:["soy","gluten"]},
+ noodles:{n:"Lo mein / chow mein noodles",p:"12 oz pack",s:"Pantry",a:1.65,k:1.89,w:2.48,pu:2.99,avail:{aldi:"sporadic",kroger:true,walmart:true,publix:true},al:["gluten","egg"]},
+ riceNoodles:{n:"Rice noodles",p:"8 oz pack",s:"Pantry",a:1.45,k:1.69,w:2.18,pu:2.49,avail:{aldi:false,kroger:true,walmart:true,publix:true}},
+ misoPaste:{n:"Miso paste",p:"13 oz tub",s:"Pantry",a:3.25,k:3.59,w:4.48,pu:4.99,avail:{aldi:false,kroger:true,walmart:true,publix:true},al:["soy"]},
+ frozenDumplings:{n:"Frozen pork dumplings / wontons",p:"24 count bag",s:"Frozen",a:4.45,k:4.99,w:5.98,pu:6.49,avail:{aldi:"sporadic",kroger:true,walmart:true,publix:true},ex:["pork"],al:["gluten","soy"]},
  instantRamen:{n:"Instant ramen noodles",p:"4 pack",s:"Pantry",a:1.25,k:1.49,w:1.98,al:["gluten"]},
  groundTurkey:{n:"Ground turkey",p:"1 lb pack",s:"Meat",a:3.49,k:3.79,w:4.48},
  groundPork:{n:"Ground pork",p:"1 lb pack",s:"Meat",a:3.29,k:3.59,w:4.28,ex:["pork"]},
@@ -787,7 +820,7 @@ var ING = {
  porkChops:{n:"Boneless pork chops",p:"4 count pack",s:"Meat",a:5.49,k:5.99,w:6.97,ex:["pork"]},
  tilapia:{n:"Tilapia fillets (frozen)",p:"1.5 lb bag",s:"Meat & seafood",a:6.49,k:6.99,w:7.98,ex:["seafood"],al:["seafood"]},
  creamCheese:{n:"Cream cheese",p:"8 oz block",s:"Dairy & eggs",a:1.45,k:1.69,w:1.98,al:["dairy"]},
- feta:{n:"Feta crumbles",p:"6 oz tub",s:"Dairy & eggs",a:2.45,k:2.69,w:3.28,al:["dairy"]},
+ feta:{n:"Feta crumbles",p:"6 oz tub",s:"Dairy & eggs",a:2.45,k:2.69,w:3.28,avail:{aldi:true,kroger:true,walmart:true,publix:true},al:["dairy"]},
  parmesan:{n:"Grated parmesan",p:"8 oz tub",s:"Dairy & eggs",a:2.65,k:2.89,w:3.48,al:["dairy"]},
  cottageCheese:{n:"Cottage cheese",p:"24 oz tub",s:"Dairy & eggs",a:2.85,k:3.09,w:3.68,al:["dairy"]},
  slicedCheese:{n:"Sliced cheese",p:"12 count pack",s:"Dairy & eggs",a:1.85,k:2.09,w:2.48,al:["dairy"]},
@@ -798,7 +831,7 @@ var ING = {
  babyPotatoes:{n:"Baby potatoes",p:"1.5 lb bag",s:"Produce",a:2.45,k:2.79,w:3.28},
  cherryTomatoes:{n:"Cherry tomatoes",p:"1 pint",s:"Produce",a:2.45,k:2.69,w:3.28},
  lemons:{n:"Lemons",p:"2 count",s:"Produce",a:1.1,k:1.3,w:1.58},
- beanSprouts:{n:"Bean sprouts",p:"12 oz bag",s:"Produce",a:1.45,k:1.69,w:1.98},
+ beanSprouts:{n:"Bean sprouts",p:"12 oz bag",s:"Produce",a:1.45,k:1.69,w:1.98,pu:2.49,avail:{aldi:"sporadic",kroger:true,walmart:true,publix:true}},
  frozenCauliflower:{n:"Frozen cauliflower florets",p:"12 oz bag",s:"Frozen",a:1.25,k:1.45,w:1.78},
  frozenSpinach:{n:"Frozen spinach",p:"10 oz bag",s:"Frozen",a:1.15,k:1.35,w:1.68},
  frozenMixedVeg:{n:"Frozen mixed vegetables",p:"12 oz bag",s:"Frozen",a:1.15,k:1.35,w:1.68},
@@ -811,7 +844,7 @@ var ING = {
  chiliSeason:{n:"Chili seasoning",p:"1 oz packet",s:"Pantry",a:0.45,k:0.59,w:0.78},
  whiteBeans:{n:"White beans (cannellini)",p:"15 oz can",s:"Pantry",a:0.79,k:0.89,w:1.08},
  chickpeas:{n:"Chickpeas",p:"15 oz can",s:"Pantry",a:0.79,k:0.89,w:1.08},
- pita:{n:"Pita bread",p:"4 count pack",s:"Bread",a:1.85,k:2.09,w:2.58,al:["gluten"]},
+ pita:{n:"Pita bread",p:"4 count pack",s:"Bread",a:1.85,k:2.09,w:2.58,pu:3.09,avail:{aldi:"sporadic",kroger:true,walmart:true,publix:true},al:["gluten"]},
  chickenBroth:{n:"Chicken broth",p:"32 oz carton",s:"Pantry",a:1.65,k:1.89,w:2.28},
  beefBroth:{n:"Beef broth",p:"32 oz carton",s:"Pantry",a:1.65,k:1.89,w:2.28},
  tomatoPaste:{n:"Tomato paste",p:"6 oz can",s:"Pantry",a:0.65,k:0.79,w:0.98},
@@ -825,7 +858,8 @@ var ING = {
  cannedFruit:{n:"Canned pineapple or peaches",p:"15 oz can",s:"Pantry",a:1.15,k:1.35,w:1.68},
  flour:{n:"All-purpose flour",p:"5 lb bag",s:"Pantry",a:1.85,k:2.09,w:2.48,al:["gluten"]},
  panko:{n:"Panko breadcrumbs",p:"8 oz bag",s:"Pantry",a:1.65,k:1.89,w:2.28,al:["gluten"]},
- fishSauce:{n:"Fish sauce",p:"10 oz bottle",s:"Pantry",a:2.25,k:2.49,w:2.98,ex:["seafood"],al:["seafood"]},
+ fishSauce:{n:"Fish sauce",p:"10 oz bottle",s:"Pantry",a:2.25,k:2.49,w:2.98,pu:3.49,avail:{aldi:false,kroger:true,walmart:true,publix:true},ex:["seafood"],al:["seafood"]},
+ sesameOil:{n:"Sesame oil",p:"5 oz bottle",s:"Pantry",a:2.45,k:2.79,w:3.48,pu:3.79,avail:{aldi:"sporadic",kroger:true,walmart:true,publix:true}},
  peanuts:{n:"Peanuts",p:"12 oz jar",s:"Pantry",a:2.25,k:2.49,w:2.98,al:["peanut"]}
 };
 
@@ -866,9 +900,9 @@ var RECIPES = [
  {"id": "breakfast-for-dinner", "name": "Breakfast for Dinner", "img": "sweethash", "video": "", "mins": 20, "time": "20 min", "cost": 1.5, "types": ["quick", "highprotein"], "equip": [["stovetop"]], "equipText": "Stove top (skillet)", "ing": [["eggs", 0.67], ["hashBrowns", 1], ["bacon", 0.5], ["bread", 0.5], ["butter", 0.25]], "ingText": "eggs 8 · frozen hash browns 4 cups · bacon or sausage links 8 · bread 4 slices · butter, salt, pepper", "steps": ["Cook bacon/sausage in skillet, set aside.", "Fry hash browns in same pan 8 min until crisp.", "Scramble eggs low and slow with butter.", "Toast bread.", "Plate it all."], "al": ["dairy", "gluten", "egg"], "ex": ["pork"], "spicy": false, "algText": "dairy, egg, gluten", "flagText": "pork (turkey bacon swaps)", "why": "Everyone already knows how to make it; zero learning curve."},
  {"id": "teriyaki-chicken-stir-fry", "name": "Teriyaki Chicken Stir-Fry", "img": "stirfry", "video": "", "mins": 25, "time": "25 min", "cost": 2.0, "types": ["quick", "highprotein"], "equip": [["stovetop"], ["stovetop", "ricemaker"]], "equipText": "Stove top (skillet) + rice maker (or stove top pot for the rice)", "ing": [["chickenBreast", 1], ["frozenVeg", 1], ["teriyakiSauce", 0.5], ["rice", 0.5]], "ingText": "chicken breast 1½ lb, cubed · frozen stir-fry vegetables 16 oz · teriyaki sauce ½ cup · rice 1½ cups uncooked", "steps": ["Cook rice.", "Cook chicken cubes in big skillet 6–8 min.", "Add frozen veggies, cook 5 min.", "Pour sauce over, stir 2 min until glossy.", "Serve over rice."], "al": ["gluten", "soy"], "ex": [], "spicy": false, "algText": "soy, gluten (most teriyaki)", "flagText": "none", "why": "Frozen veg bag + bottled sauce; takeout at home."},
  {"id": "tortilla-pizzas", "name": "Tortilla Pizzas", "img": "pizza", "video": "", "mins": 15, "time": "15 min", "cost": 1.5, "types": ["quick", "comfort"], "equip": [["oven"], ["airfryer"]], "equipText": "Oven — or air fryer", "ing": [["tortillas", 0.4], ["marinara", 0.5], ["mozzarella", 1], ["pepperoni", 0.5]], "ingText": "flour tortillas 4 (large) · pizza or marinara sauce 1 cup · shredded mozzarella 2 cups · pepperoni 24 slices (or any topping) · Italian seasoning", "steps": ["Heat oven 425°F.", "Tortillas on sheet pan, thin layer of sauce.", "Cheese + pepperoni + seasoning.", "Bake 8–10 min until cheese bubbles and edges crisp."], "al": ["dairy", "gluten"], "ex": ["pork"], "spicy": false, "algText": "dairy, gluten", "flagText": "pork (pepperoni; skip = vegetarian)", "why": "Personal pizzas, no dough to make or wait for."},
- {"id": "california-rolls", "name": "California Rolls (Beginner Sushi)", "img": "californiaroll", "video": "", "mins": 40, "time": "40 min", "cost": 2.2, "types": ["asian", "quick"], "equip": [["sushikit", "ricemaker"], ["sushikit", "stovetop"]], "equipText": "Sushi kit (rolling mat) + rice maker (or stove top pot for the rice)", "ing": [["sushiRice", 0.5], ["riceVinegar", 0.2], ["nori", 0.5], ["imitationCrab", 1], ["cucumber", 1], ["avocado", 0.5], ["mayo", 0.15], ["soySauce", 0.2]], "ingText": "sushi rice 2 cups uncooked · rice vinegar ¼ cup · sugar 1 tbsp · nori seaweed sheets 8 · imitation crab sticks 8 oz · cucumber 1, cut in thin sticks · avocado 1, sliced · mayonnaise 2 tbsp · soy sauce for dipping", "steps": ["Cook rice, stir vinegar + sugar in while warm, let cool until just warm.", "Lay nori shiny-side down on the mat, spread a thin layer of rice over it with wet fingers, leaving 1 inch bare at the top.", "Flip it over so rice faces down (plastic wrap on the mat helps).", "Line crab, cucumber, avocado, and a stripe of mayo across the middle.", "Roll away from you with the mat, squeezing gently.", "Wet a sharp knife, cut each roll into 8 pieces.", "Dip in soy sauce."], "al": ["egg", "seafood", "soy", "shellfish"], "ex": ["seafood"], "spicy": false, "algText": "seafood, egg (mayo), soy", "flagText": "seafood", "why": "Imitation crab is cooked, cheap, and forgiving — real sushi night, no raw fish."},
- {"id": "salmon-sushi-rolls", "name": "Salmon Sushi Rolls (Easy)", "img": "salmonroll", "video": "", "mins": 40, "time": "40 min", "cost": 2.8, "types": ["asian", "highprotein"], "equip": [["sushikit", "ricemaker"], ["sushikit", "stovetop"]], "equipText": "Sushi kit (rolling mat) + rice maker (or stove top pot for the rice)", "ing": [["sushiRice", 0.5], ["riceVinegar", 0.2], ["nori", 0.5], ["salmon", 0.5], ["cucumber", 1], ["soySauce", 0.2]], "ingText": "sushi rice 2 cups uncooked · rice vinegar ¼ cup · sugar 1 tbsp · nori seaweed sheets 8 · salmon 8 oz, sushi-grade raw OR cooked salmon fillet, flaked · cucumber 1, cut in thin sticks · cream cheese 4 oz, cut in thin strips (optional) · soy sauce for dipping", "steps": ["Cook and season rice like California rolls; cool until just warm.", "Cut salmon into long finger-thick strips (cooked salmon: flake into chunky pieces).", "Nori on mat, thin rice layer, leave 1 inch bare at top.", "Line salmon, cucumber, and cream cheese across the middle.", "Roll tight with the mat.", "Cut into 8 pieces with a wet knife.", "Serve right away with soy sauce."], "al": ["seafood", "soy"], "ex": ["seafood"], "spicy": false, "algText": "seafood, dairy, soy", "flagText": "seafood", "why": "Two fillings, one roll — cooked salmon version is just as tasty and budget-safe."},
- {"id": "spicy-tuna-rolls", "name": "Spicy Tuna Rolls (Canned Tuna)", "img": "spicytunaroll", "video": "", "mins": 35, "time": "35 min", "cost": 1.9, "types": ["asian", "quick", "highprotein"], "equip": [["sushikit", "ricemaker"], ["sushikit", "stovetop"]], "equipText": "Sushi kit (rolling mat) + rice maker (or stove top pot for the rice)", "ing": [["sushiRice", 0.5], ["riceVinegar", 0.2], ["nori", 0.5], ["cannedTuna", 2], ["mayo", 0.2], ["sriracha", 0.1], ["cucumber", 1], ["soySauce", 0.2]], "ingText": "sushi rice 2 cups uncooked · rice vinegar ¼ cup · sugar 1 tbsp · nori seaweed sheets 8 · canned tuna 2 cans, drained · mayonnaise 3 tbsp · hot sauce 1–2 tsp · cucumber 1, cut in thin sticks · soy sauce for dipping", "steps": ["Cook and season rice; cool until just warm.", "Mash tuna with mayo and hot sauce.", "Nori on mat, thin rice layer, 1 inch bare at top.", "Spoon a line of spicy tuna and cucumber sticks across the middle.", "Roll with the mat, squeeze gently.", "Cut into 8 pieces with a wet knife."], "al": ["egg", "seafood", "soy"], "ex": ["seafood"], "spicy": true, "algText": "seafood, egg, soy", "flagText": "seafood, spicy (less hot sauce to skip)", "why": "Pantry tuna, sushi flavor — the cheapest roll you can make."},
+ {"id": "california-rolls", "name": "California Rolls (Beginner Sushi)", "img": "californiaroll", "video": "", "mins": 40, "time": "40 min", "cost": 2.2, "types": ["asian", "quick"], "equip": [["sushikit", "ricemaker"], ["sushikit", "stovetop"]], "equipText": "Sushi kit (rolling mat) + rice maker (or stove top pot for the rice)", "ing": [["sushiRice", 0.5], ["riceVinegar", 0.2], ["nori", 0.5], ["imitationCrab", 1], ["cucumber", 1], ["avocado", 0.5], ["mayo", 0.15], ["soySauce", 0.2], ["wasabi", 0.2], ["pickledGinger", 0.25]], "ingText": "sushi rice 2 cups uncooked · rice vinegar ¼ cup · sugar 1 tbsp · nori seaweed sheets 8 · imitation crab sticks 8 oz · cucumber 1, cut in thin sticks · avocado 1, sliced · mayonnaise 2 tbsp · soy sauce for dipping · wasabi & pickled ginger for serving", "steps": ["Cook rice, stir vinegar + sugar in while warm, let cool until just warm.", "Lay nori shiny-side down on the mat, spread a thin layer of rice over it with wet fingers, leaving 1 inch bare at the top.", "Flip it over so rice faces down (plastic wrap on the mat helps).", "Line crab, cucumber, avocado, and a stripe of mayo across the middle.", "Roll away from you with the mat, squeezing gently.", "Wet a sharp knife, cut each roll into 8 pieces.", "Dip in soy sauce."], "al": ["egg", "seafood", "soy", "shellfish"], "ex": ["seafood"], "spicy": false, "algText": "seafood, egg (mayo), soy", "flagText": "seafood", "why": "Imitation crab is cooked, cheap, and forgiving — real sushi night, no raw fish."},
+ {"id": "salmon-sushi-rolls", "name": "Salmon Sushi Rolls (Easy)", "img": "salmonroll", "video": "", "mins": 40, "time": "40 min", "cost": 2.8, "types": ["asian", "highprotein"], "equip": [["sushikit", "ricemaker"], ["sushikit", "stovetop"]], "equipText": "Sushi kit (rolling mat) + rice maker (or stove top pot for the rice)", "ing": [["sushiRice", 0.5], ["riceVinegar", 0.2], ["nori", 0.5], ["salmon", 0.5], ["cucumber", 1], ["soySauce", 0.2], ["wasabi", 0.2], ["pickledGinger", 0.25]], "ingText": "sushi rice 2 cups uncooked · rice vinegar ¼ cup · sugar 1 tbsp · nori seaweed sheets 8 · salmon 8 oz, sushi-grade raw OR cooked salmon fillet, flaked · cucumber 1, cut in thin sticks · cream cheese 4 oz, cut in thin strips (optional) · soy sauce for dipping · wasabi & pickled ginger for serving", "steps": ["Cook and season rice like California rolls; cool until just warm.", "Cut salmon into long finger-thick strips (cooked salmon: flake into chunky pieces).", "Nori on mat, thin rice layer, leave 1 inch bare at top.", "Line salmon, cucumber, and cream cheese across the middle.", "Roll tight with the mat.", "Cut into 8 pieces with a wet knife.", "Serve right away with soy sauce."], "al": ["seafood", "soy"], "ex": ["seafood"], "spicy": false, "algText": "seafood, dairy, soy", "flagText": "seafood", "why": "Two fillings, one roll — cooked salmon version is just as tasty and budget-safe."},
+ {"id": "spicy-tuna-rolls", "name": "Spicy Tuna Rolls (Canned Tuna)", "img": "spicytunaroll", "video": "", "mins": 35, "time": "35 min", "cost": 1.9, "types": ["asian", "quick", "highprotein"], "equip": [["sushikit", "ricemaker"], ["sushikit", "stovetop"]], "equipText": "Sushi kit (rolling mat) + rice maker (or stove top pot for the rice)", "ing": [["sushiRice", 0.5], ["riceVinegar", 0.2], ["nori", 0.5], ["cannedTuna", 2], ["mayo", 0.2], ["sriracha", 0.1], ["cucumber", 1], ["soySauce", 0.2], ["wasabi", 0.2], ["pickledGinger", 0.25]], "ingText": "sushi rice 2 cups uncooked · rice vinegar ¼ cup · sugar 1 tbsp · nori seaweed sheets 8 · canned tuna 2 cans, drained · mayonnaise 3 tbsp · hot sauce 1–2 tsp · cucumber 1, cut in thin sticks · soy sauce for dipping · wasabi & pickled ginger for serving", "steps": ["Cook and season rice; cool until just warm.", "Mash tuna with mayo and hot sauce.", "Nori on mat, thin rice layer, 1 inch bare at top.", "Spoon a line of spicy tuna and cucumber sticks across the middle.", "Roll with the mat, squeeze gently.", "Cut into 8 pieces with a wet knife."], "al": ["egg", "seafood", "soy"], "ex": ["seafood"], "spicy": true, "algText": "seafood, egg, soy", "flagText": "seafood, spicy (less hot sauce to skip)", "why": "Pantry tuna, sushi flavor — the cheapest roll you can make."},
  {"id": "chicken-teriyaki-bowls", "name": "Chicken Teriyaki Bowls", "img": "teriyaki", "video": "", "mins": 30, "time": "30 min", "cost": 2.1, "types": ["asian", "highprotein"], "equip": [["stovetop"], ["stovetop", "ricemaker"]], "equipText": "Stove top (skillet) + rice maker (or stove top pot)", "ing": [["chickenThigh", 1], ["soySauce", 0.3], ["broccoli", 1], ["rice", 0.5]], "ingText": "chicken thighs boneless 1½ lb, cubed · soy sauce ⅓ cup · brown sugar 3 tbsp · garlic powder 1 tsp · frozen broccoli 12 oz · white rice 2 cups uncooked · cornstarch 1 tsp (optional)", "steps": ["Start rice.", "Brown chicken in skillet 8–10 min.", "Stir soy sauce, sugar, garlic, and ¼ cup water; pour over chicken.", "Simmer 3 min until shiny (stir cornstarch + 1 tbsp water in for thicker sauce).", "Microwave broccoli.", "Serve chicken and broccoli over rice, spoon sauce on top."], "al": ["soy"], "ex": [], "spicy": false, "algText": "soy", "flagText": "none", "why": "Three-ingredient sauce that tastes like takeout."},
  {"id": "beef-broccoli-stir-fry", "name": "Beef & Broccoli Stir-Fry", "img": "beefbroccoli", "video": "", "mins": 25, "time": "25 min", "cost": 2.4, "types": ["asian", "highprotein", "lowcarb"], "equip": [["stovetop"]], "equipText": "Stove top (big skillet)", "ing": [["flankSteak", 1], ["broccoli", 1], ["soySauce", 0.2]], "ingText": "flank steak or sirloin 1 lb, sliced thin · frozen broccoli 1 lb · soy sauce ¼ cup · brown sugar 1 tbsp · garlic powder 1 tsp · cornstarch 1 tbsp · oil 1 tbsp", "steps": ["Toss beef with cornstarch.", "Sear beef in hot oil 3–4 min, set aside.", "Cook broccoli in same pan 5 min with a splash of water.", "Stir soy sauce, sugar, garlic; pour in.", "Return beef, toss 1 min until glossy.", "Serve over rice or cauliflower rice."], "al": ["soy"], "ex": ["beef"], "spicy": false, "algText": "soy", "flagText": "beef", "why": "Cornstarch on the beef is the whole restaurant trick."},
  {"id": "chicken-fried-rice", "name": "Chicken Fried Rice", "img": "chickenfriedrice", "video": "", "mins": 20, "time": "20 min", "cost": 1.5, "types": ["asian", "quick"], "equip": [["stovetop"]], "equipText": "Stove top (big skillet)", "ing": [["rice", 0.5], ["chickenBreast", 0.7], ["frozenPeas", 1], ["eggs", 0.25], ["soySauce", 0.2], ["greenOnions", 0.5]], "ingText": "cooked rice 4 cups (day-old best) · chicken breast 1 lb, small cubes · frozen peas & carrots 2 cups · eggs 3 · soy sauce 3 tbsp · oil 2 tbsp · green onions 2 (optional)", "steps": ["Cook chicken in oil 6 min, push to one side.", "Scramble eggs on the empty side.", "Add rice and frozen veggies.", "Pour soy sauce over, stir-fry 4 min.", "Top with green onions."], "al": ["egg", "soy"], "ex": [], "spicy": false, "algText": "egg, soy", "flagText": "none", "why": "Leftover rice becomes dinner; frozen veggies do the chopping."},
@@ -885,8 +919,8 @@ var RECIPES = [
  {"id": "chicken-katsu-rice", "name": "Chicken Katsu with Rice", "img": "katsu", "video": "", "mins": 35, "time": "35 min", "cost": 2.2, "types": ["asian", "comfort"], "equip": [["airfryer", "ricemaker"], ["airfryer", "stovetop"], ["oven", "ricemaker"], ["oven", "stovetop"]], "equipText": "Air fryer (or oven) + rice maker (or stove top pot)", "ing": [["chickenBreast", 1], ["flour", 0.3], ["eggs", 0.17], ["panko", 0.5], ["rice", 0.5], ["ketchup", 0.2], ["coleslawMix", 0.5]], "ingText": "chicken breast 1½ lb, sliced thin · flour ½ cup · eggs 2, beaten · panko breadcrumbs 1½ cups · white rice 2 cups uncooked · ketchup ¼ cup + Worcestershire sauce 1 tbsp (quick tonkatsu-style sauce) · shredded cabbage 2 cups", "steps": ["Start rice.", "Coat chicken: flour, then egg, then panko, pressing crumbs on.", "Air fry 400°F for 12 min, flipping halfway (oven 425°F, 18 min).", "Stir ketchup + Worcestershire for sauce.", "Slice chicken, serve over rice with cabbage and sauce."], "al": ["gluten", "egg"], "ex": [], "spicy": false, "algText": "gluten, egg", "flagText": "none", "why": "Crispy fried chicken cutlet, no deep frying."},
  {"id": "pad-thai-with-chicken", "name": "Pad Thai with Chicken", "img": "padthai", "video": "", "mins": 30, "time": "30 min", "cost": 2.3, "types": ["asian", "quick"], "equip": [["stovetop"]], "equipText": "Stove top (big skillet or wok)", "ing": [["riceNoodles", 1.5], ["chickenBreast", 0.7], ["eggs", 0.25], ["beanSprouts", 1], ["greenOnions", 1], ["peanuts", 0.5], ["soySauce", 0.2], ["lime", 0.5], ["ketchup", 0.2]], "ingText": "rice noodles 12 oz · chicken breast 1 lb, sliced thin · eggs 3 · bean sprouts 2 cups (or shredded cabbage) · green onions 4, sliced · peanuts ½ cup, chopped · oil 3 tbsp · sauce: soy sauce ¼ cup, brown sugar 3 tbsp, lime juice 2 tbsp (or rice vinegar), ketchup 1 tbsp, garlic powder 1 tsp, red pepper flakes ½ tsp (optional)", "steps": ["Soak noodles in hot tap water 10 min until bendy, drain.", "Stir sauce ingredients in a mug.", "Cook chicken in oil 5 min, push to the side.", "Scramble eggs in the empty side.", "Add noodles and sauce, toss 3 min until noodles are tender.", "Toss in sprouts and green onions, cook 1 min.", "Top with peanuts, serve with lime wedges if you have them."], "al": ["egg", "peanut", "soy"], "ex": [], "spicy": false, "algText": "egg, nut, soy", "flagText": "spicy (optional)", "why": "Takeout favorite from pantry sauce — no specialty paste needed."},
  {"id": "upgraded-ramen-bowls", "name": "Upgraded Ramen Bowls", "img": "ramen", "video": "", "mins": 20, "time": "20 min", "cost": 1.4, "types": ["asian", "comfort", "quick"], "equip": [["stovetop"]], "equipText": "Stove top (pot)", "ing": [["instantRamen", 1], ["eggs", 0.34], ["frozenMixedVeg", 1], ["groundPork", 1], ["soySauce", 0.2], ["greenOnions", 1]], "ingText": "instant ramen noodle packs 4 (any flavor) · eggs 4 · frozen mixed vegetables 2 cups · ground pork or turkey 1 lb (or leftover chicken, shredded) · soy sauce 2 tbsp · garlic powder 1 tsp · green onions 3, sliced · hot sauce (optional)", "steps": ["Brown the meat in the pot with garlic powder, drain fat.", "Add 8 cups water and the ramen seasoning packets (use 2–3, not all 4, if you want less salt), bring to a boil.", "Add frozen vegetables, simmer 3 min.", "Add noodle blocks, cook 3 min, stirring apart.", "Crack eggs into the broth, cover, cook 3 min for jammy yolks.", "Stir in soy sauce, ladle into bowls, top with green onions."], "al": ["gluten", "egg", "soy"], "ex": ["pork"], "spicy": false, "algText": "gluten, egg, soy", "flagText": "pork (if using pork)", "why": "30-cent noodles turned into a real dinner with egg, meat, and veg."},
- {"id": "wonton-soup", "name": "Wonton Soup", "img": "wontonsoup", "video": "", "mins": 20, "time": "20 min", "cost": 1.9, "types": ["asian", "quick", "lowcarb"], "equip": [["stovetop"]], "equipText": "Stove top (pot)", "ing": [["frozenDumplings", 1], ["chickenBroth", 2], ["spinach", 1], ["soySauce", 0.2], ["greenOnions", 1]], "ingText": "frozen wontons or mini dumplings 24 (about 1½ lb) · chicken broth 8 cups · baby spinach or bok choy 4 cups · soy sauce 2 tbsp · ground ginger 1 tsp · garlic powder ½ tsp · green onions 3, sliced · sesame oil 1 tsp (optional)", "steps": ["Bring broth, soy sauce, ginger, and garlic to a boil.", "Add frozen wontons, simmer 5 min until they float and are heated through.", "Stir in spinach or bok choy, cook 1 min until wilted.", "Ladle into bowls, top with green onions and a drop of sesame oil."], "al": ["gluten", "egg", "seafood", "soy"], "ex": ["pork"], "spicy": false, "algText": "gluten, soy (check wonton package for egg/seafood)", "flagText": "pork (most wontons — check package)", "why": "Freezer wontons + broth = restaurant soup in one pot."},
- {"id": "veggie-sushi-rolls", "name": "Veggie Sushi Rolls", "img": "veggieroll", "video": "", "mins": 40, "time": "40 min", "cost": 1.6, "types": ["asian", "quick"], "equip": [["sushikit", "ricemaker"], ["sushikit", "stovetop"]], "equipText": "Sushi kit (rolling mat) + rice maker (or stove top pot)", "ing": [["sushiRice", 0.5], ["nori", 0.5], ["cucumber", 1], ["carrots", 0.5], ["avocado", 1], ["riceVinegar", 0.2], ["soySauce", 0.2]], "ingText": "sushi rice or short-grain white rice 2 cups uncooked · nori seaweed sheets 8 · cucumber 1, cut in matchsticks · carrots 2, cut in matchsticks · avocado 2, sliced · cream cheese 4 oz, cut in strips (optional) · rice vinegar 3 tbsp · sugar 1 tbsp · salt 1 tsp · soy sauce for dipping", "steps": ["Cook rice; while hot, stir in vinegar, sugar, and salt. Let cool until just warm.", "Lay a nori sheet shiny-side down on the rolling mat.", "Spread a thin layer of rice over it, leaving 1 inch bare at the far edge.", "Lay cucumber, carrot, avocado (and cream cheese) in a line near you.", "Roll away from you with the mat, squeezing gently; wet the bare edge to seal.", "Rest rolls 5 min, slice each into 8 pieces with a wet sharp knife.", "Serve with soy sauce for dipping."], "al": ["soy"], "ex": [], "spicy": false, "algText": "soy, dairy (optional)", "flagText": "vegetarian-friendly", "why": "All the sushi fun, no raw fish, cheapest rolls you can make."}
+ {"id": "wonton-soup", "name": "Wonton Soup", "img": "wontonsoup", "video": "", "mins": 20, "time": "20 min", "cost": 1.9, "types": ["asian", "quick", "lowcarb"], "equip": [["stovetop"]], "equipText": "Stove top (pot)", "ing": [["frozenDumplings", 1], ["chickenBroth", 2], ["spinach", 1], ["soySauce", 0.2], ["greenOnions", 1], ["sesameOil", 0.15]], "ingText": "frozen wontons or mini dumplings 24 (about 1½ lb) · chicken broth 8 cups · baby spinach or bok choy 4 cups · soy sauce 2 tbsp · ground ginger 1 tsp · garlic powder ½ tsp · green onions 3, sliced · sesame oil 1 tsp", "steps": ["Bring broth, soy sauce, ginger, and garlic to a boil.", "Add frozen wontons, simmer 5 min until they float and are heated through.", "Stir in spinach or bok choy, cook 1 min until wilted.", "Ladle into bowls, top with green onions and a drop of sesame oil."], "al": ["gluten", "egg", "seafood", "soy"], "ex": ["pork"], "spicy": false, "algText": "gluten, soy (check wonton package for egg/seafood)", "flagText": "pork (most wontons — check package)", "why": "Freezer wontons + broth = restaurant soup in one pot."},
+ {"id": "veggie-sushi-rolls", "name": "Veggie Sushi Rolls", "img": "veggieroll", "video": "", "mins": 40, "time": "40 min", "cost": 1.6, "types": ["asian", "quick"], "equip": [["sushikit", "ricemaker"], ["sushikit", "stovetop"]], "equipText": "Sushi kit (rolling mat) + rice maker (or stove top pot)", "ing": [["sushiRice", 0.5], ["nori", 0.5], ["cucumber", 1], ["carrots", 0.5], ["avocado", 1], ["riceVinegar", 0.2], ["soySauce", 0.2], ["wasabi", 0.2], ["pickledGinger", 0.25]], "ingText": "sushi rice or short-grain white rice 2 cups uncooked · nori seaweed sheets 8 · cucumber 1, cut in matchsticks · carrots 2, cut in matchsticks · avocado 2, sliced · cream cheese 4 oz, cut in strips (optional) · rice vinegar 3 tbsp · sugar 1 tbsp · salt 1 tsp · soy sauce for dipping · wasabi & pickled ginger for serving", "steps": ["Cook rice; while hot, stir in vinegar, sugar, and salt. Let cool until just warm.", "Lay a nori sheet shiny-side down on the rolling mat.", "Spread a thin layer of rice over it, leaving 1 inch bare at the far edge.", "Lay cucumber, carrot, avocado (and cream cheese) in a line near you.", "Roll away from you with the mat, squeezing gently; wet the bare edge to seal.", "Rest rolls 5 min, slice each into 8 pieces with a wet sharp knife.", "Serve with soy sauce for dipping."], "al": ["soy"], "ex": [], "spicy": false, "algText": "soy, dairy (optional)", "flagText": "vegetarian-friendly", "why": "All the sushi fun, no raw fish, cheapest rolls you can make."}
 ];
 
 var BREAKFASTS = [
@@ -979,7 +1013,7 @@ var QUESTIONS = [
 
 var state = {people:4,dinners:4,breakfasts:4,types:[],equipment:["stovetop","oven","microwave"],allergies:[],dislikes:[],
   pickedDinners:[],pickedBreakfasts:[],swappedOutDinners:{},swappedOutBreakfasts:{},
-  store:"aldi",aldiMode:"store",checked:{},krogerStep:0};
+  store:"aldi",secondStore:"walmart",aldiMode:"store",checked:{},krogerStep:0};
 var qIndex = 0, currentScreen = "welcome";
 var hasPlan = false, user = null, authReturn = "profile", browseFilter = "all", browseEquip = "all";
 var browseView = "all", browseSearch = "", pendingFav = null, favReturn = "browse", picker = null;
@@ -1049,12 +1083,12 @@ function showToast(msg){
 var lastStoreButtonsHTML="", lastHandoffHTML="";
 function clearHeavyScreens(active){
   var heavy={recipes:["dinnerGrid","breakfastGrid"],list:["listMeals","listBody","storeButtons"],
-    store:["storeListBody","handoff"],past:["pastBody"],browse:["browseGrid"]};
+    store:["storeListBody","handoff","specialtyBox"],past:["pastBody"],browse:["browseGrid"]};
   Object.keys(heavy).forEach(function(s){
     if(s===active) return;
     heavy[s].forEach(function(id){ var el=$(id); if(el&&el.innerHTML) el.innerHTML=""; });
     if(s==="list") lastStoreButtonsHTML="";
-    if(s==="store") lastHandoffHTML="";
+    if(s==="store"){ lastHandoffHTML=""; lastSpecialtyHTML=""; }
   });
 }
 function go(screen){
@@ -1757,6 +1791,26 @@ function toggleDetail(id,btn){ var d=$("d-"+id); d.classList.toggle("open"); btn
    tahini…), or nothing at all when the swap is "skip it". Variants get
    their own list line, so plain cheddar for a dairy meal and dairy-free
    cheddar for a meat meal can sit side by side in the same week. */
+/* Availability for renamed swap variants: tahini, dairy-free cheese and
+   butter, monk fruit and sugar-free sauces, turkey sausage/pepperoni are
+   sporadic at Aldi; oat milk is a regular Aldi buy. Codes not listed
+   keep the base ingredient's availability. */
+var VARIANT_AVAIL={
+ tahini:"sporadic",dfspread:"sporadic",dfcheddar:"sporadic",dfmozzarella:"sporadic",
+ dfcreamcheese:"sporadic",dfslicedcheese:"sporadic",dfsourcream:"sporadic",
+ dffeta:"sporadic",dfcottage:"sporadic",dfparmesan:"sporadic",dfyogurt:"sporadic",
+ dfcreamchicken:"sporadic",dfcreammushroom:"sporadic",dfbiscuits:"sporadic",
+ dficecream:"sporadic",coconutcream:"sporadic",poultrysausage:"sporadic",
+ smokedturkey:"sporadic",turkeypepperoni:"sporadic",oatmilk:true
+};
+function applyVariantAvail(variant,code){
+  if(code&&VARIANT_AVAIL[code]!==undefined){
+    var v=VARIANT_AVAIL[code];
+    variant.avail={aldi:v,kroger:true,walmart:true,publix:true};
+    if(variant.pu==null&&variant.w!=null) variant.pu=Math.round(variant.w*1.1*100)/100;
+  }
+  return variant;
+}
 function listItemFor(r,ingId){
   var action=null;
   /* Halal first, Kosher second, so the stricter Kosher swap wins when
@@ -1769,7 +1823,7 @@ function listItemFor(r,ingId){
   if(action&&action.replace) return {key:action.replace,ing:ING[action.replace]};
   if(action&&action.rename){
     var variant=Object.assign({},ING[ingId],{n:action.rename,p:action.pack||ING[ingId].p});
-    delete variant.wid;
+    delete variant.wid; applyVariantAvail(variant,action.code);
     return {key:ingId+"--"+action.code,ing:variant};
   }
   /* Non-dairy: the list buys the swap. A Kosher/Halal action above
@@ -1778,7 +1832,7 @@ function listItemFor(r,ingId){
   if(state.dislikes.indexOf("dairy")>-1 && NONDAIRY_SWAPS[ingId]){
     var dswap=NONDAIRY_SWAPS[ingId].list;
     var dvariant=Object.assign({},ING[ingId],{n:dswap.rename,p:dswap.pack||ING[ingId].p});
-    delete dvariant.wid;
+    delete dvariant.wid; applyVariantAvail(dvariant,dswap.code);
     return {key:ingId+"--"+dswap.code,ing:dvariant};
   }
   var ing=ING[ingId];
@@ -1786,6 +1840,9 @@ function listItemFor(r,ingId){
   if(state.dislikes.indexOf("sugar")>-1 && SUGAR_SWAPS[ingId]){
     ing=Object.assign({},ing,{n:SUGAR_SWAPS[ingId].listName,p:SUGAR_SWAPS[ingId].listPack||ing.p});
     delete ing.wid;
+    /* Monk fruit sweetener and sugar-free sauces are sporadic at Aldi. */
+    ing.avail={aldi:"sporadic",kroger:true,walmart:true,publix:true};
+    if(ing.pu==null&&ing.w!=null) ing.pu=Math.round(ing.w*1.1*100)/100;
   }
   return {key:ingId,ing:ing};
 }
@@ -1804,28 +1861,75 @@ function buildList(){
     return {id:key, ing:agg[key].ing, packs:Math.max(1,Math.ceil(agg[key].qty-0.001))};
   }).sort(function(a,b){ return a.ing.s<b.ing.s?-1:a.ing.s>b.ing.s?1:a.ing.n<b.ing.n?-1:1; });
 }
-function storeTotal(list,store){ var k={aldi:"a",kroger:"k",walmart:"w"}[store]; return list.reduce(function(t,it){return t+it.ing[k]*it.packs},0); }
+/* Per-store availability: an ingredient with avail flags is only sold
+   where avail[store] isn't false; everything else is sold everywhere.
+   A main store's total counts only the items it actually carries —
+   specialty items it doesn't have split out to a second store below. */
+var PRICE_KEY={aldi:"a",kroger:"k",walmart:"w",publix:"pu"};
+function itemPrice(it,store){ var v=it.ing[PRICE_KEY[store]]; return (v==null?it.ing.w:v)*it.packs; }
+function availableAt(it,store){ return !it.ing.avail||it.ing.avail[store]===undefined||it.ing.avail[store]===true; }
+function carriesAt(it,store){ return !it.ing.avail||it.ing.avail[store]!==false; }
+function availState(it,store){ return it.ing.avail?it.ing.avail[store]:undefined; }
+function storeItems(list,store){ return list.filter(function(it){return availableAt(it,store)}); }
+function specialtyItems(list,store){ return list.filter(function(it){return !availableAt(it,store)}); }
+function storeTotal(list,store){ return storeItems(list,store).reduce(function(t,it){return t+itemPrice(it,store)},0); }
+function specialtyTotal(list,mainStore,secondStore){
+  return specialtyItems(list,mainStore).filter(function(it){return !state.checked[it.id]})
+    .reduce(function(t,it){return t+itemPrice(it,secondStore)},0);
+}
+/* Second-store options for the split items: every store that carries
+   all of them, cheapest first. */
+function secondStoreOptions(list,mainStore){
+  var spec=specialtyItems(list,mainStore);
+  if(!spec.length) return [];
+  return Object.keys(ALL_STORES).filter(function(st){
+    return st!==mainStore&&spec.every(function(it){return carriesAt(it,st)});
+  }).map(function(st){ return {store:st,total:specialtyTotal(list,mainStore,st),
+    sporadic:spec.some(function(it){return availState(it,st)==="sporadic"})}; })
+    .sort(function(x,y){return x.total-y.total});
+}
 /* Checked-off items (already have it / just bought it) come off every
    store total; unchecking puts them back. Totals everywhere — store
    buttons, store page, copied list, cart handoffs — are for what's
    still unchecked. */
 function remainingList(list){ return list.filter(function(it){return !state.checked[it.id]}); }
 function remainingTotal(list,store){ return storeTotal(remainingList(list),store); }
+var ALL_STORES={
+ aldi:{name:"Aldi"},
+ kroger:{name:"Kroger"},
+ walmart:{name:"Walmart"},
+ publix:{name:"Publix"}
+};
+/* The three main stores you can pick for the whole list. Publix joins
+   in as a second store for specialty items the main store lacks. */
 var STORES={
  aldi:{name:"Aldi",how:"Check off in the store, or add it all via Instacart",go:"Shop at Aldi →"},
  kroger:{name:"Kroger",how:"Online cart for pickup or delivery",go:"Shop at Kroger →"},
  walmart:{name:"Walmart",how:"One tap fills your whole Walmart cart",go:"Fill my Walmart cart →"}
 };
-function checklistHTML(list,store){
-  var k=store?{aldi:"a",kroger:"k",walmart:"w"}[store]:null;
+function checklistHTML(list,store,mainStore){
   var html="", lastSec="";
   list.forEach(function(it){
     if(it.ing.s!==lastSec){ lastSec=it.ing.s; html+='<div class="listgroup"><h4>'+lastSec+'</h4></div>'; }
     var on=!!state.checked[it.id];
+    /* Flag specialty items: on the combined list (no store picked yet)
+       so the split at Aldi is no surprise, and in the split section
+       with why the item is there. */
+    var specTag="";
+    if(!store&&it.ing.avail&&it.ing.avail.aldi!==true){
+      specTag='<span class="specnote">'+(it.ing.avail.aldi==="sporadic"
+        ?'Sometimes at Aldi — safer at Walmart, Publix, or Kroger'
+        :'Specialty item — not stocked at Aldi; get it at Walmart, Publix, or Kroger')+'</span>';
+    }else if(mainStore&&!availableAt(it,mainStore)){
+      var note=it.ing.availNote||(availState(it,mainStore)==="sporadic"
+        ?'Sometimes at '+ALL_STORES[mainStore].name+' — safer at another store'
+        :'Not stocked at '+ALL_STORES[mainStore].name);
+      specTag='<span class="specnote">'+esc(note)+'</span>';
+    }
     html+='<label class="checkitem'+(on?" done":"")+'"><input type="checkbox" data-check="'+it.id+'" '+(on?"checked":"")+' onchange="toggleCheck(\''+it.id+'\',this)">'+
       '<span class="qty">×'+it.packs+'</span>'+
-      '<span><span class="nm">'+esc(it.ing.n)+'</span><br><span class="pk">'+esc(it.ing.p)+'</span></span>'+
-      (k?'<span class="pr">'+money(it.ing[k]*it.packs)+'</span>':'')+'</label>';
+      '<span><span class="nm">'+esc(it.ing.n)+'</span><br><span class="pk">'+esc(it.ing.p)+'</span>'+specTag+'</span>'+
+      (store?'<span class="pr">'+money(itemPrice(it,store))+'</span>':'')+'</label>';
   });
   return html;
 }
@@ -1851,31 +1955,104 @@ function updateStoreTotals(list){
   if(!hasPlan) return;
   var checkedCount=list.length-remainingList(list).length;
   var totals={aldi:remainingTotal(list,"aldi"),kroger:remainingTotal(list,"kroger"),walmart:remainingTotal(list,"walmart")};
-  var min=Math.min(totals.aldi,totals.kroger,totals.walmart);
-  var cheapest=Object.keys(totals).sort(function(a,b){return totals[a]-totals[b]})[0];
+  /* A store that lacks specialty items shows its own total without
+     them, plus what those items add at the cheapest second store —
+     and "cheapest" compares the true combined cost. */
+  var split={}, combined={};
+  Object.keys(STORES).forEach(function(st){
+    var opts=secondStoreOptions(list,st);
+    var left=specialtyItems(remainingList(list),st).length;
+    split[st]=(left&&opts.length)?{count:left,best:opts[0]}:null;
+    combined[st]=totals[st]+(split[st]?split[st].best.total:0);
+  });
+  var min=Math.min(combined.aldi,combined.kroger,combined.walmart);
+  var cheapest=Object.keys(combined).sort(function(a,b){return combined[a]-combined[b]})[0];
   var nothingLeft=remainingList(list).length===0;
   if($("storeButtons")){
     var buttonsHTML=Object.keys(STORES).map(function(s){
-      var isCheapest=!nothingLeft&&totals[s]-min<0.005;
+      var isCheapest=!nothingLeft&&combined[s]-min<0.005;
       var badge=nothingLeft?'<span class="badge">✓ Nothing left to buy</span>'
         :isCheapest?'<span class="badge">★ Cheapest</span>'
-        :'<span class="badge soft">+'+money(totals[s]-min)+' vs '+STORES[cheapest].name+'</span>';
+        :'<span class="badge soft">+'+money(combined[s]-min)+' vs '+STORES[cheapest].name+'</span>';
+      var splitNote=split[s]?'<br><strong>+ '+split[s].count+' specialty '+(split[s].count===1?'item':'items')+' not reliably at '+STORES[s].name+' — about '+money(split[s].best.total)+' at '+ALL_STORES[split[s].best.store].name+'</strong>':'';
       return '<button class="storebtn'+(isCheapest?" cheapest":"")+'" onclick="openStore(\''+s+'\')">'+
         '<span style="display:flex;gap:6px;flex-wrap:wrap">'+badge+
         (user&&user.store===s?'<span class="badge soft">Your usual store</span>':'')+'</span>'+
         '<span class="sname">'+STORES[s].name+'</span>'+
-        '<span class="stotal">'+money(totals[s])+' <small>'+(checkedCount?'still to buy':'estimated total')+'</small></span>'+
-        '<p>'+STORES[s].how+(checkedCount?'<br><strong>'+checkedCount+(checkedCount===1?' item':' items')+' checked off — already removed</strong>':'')+'</p>'+
+        '<span class="stotal">'+money(totals[s])+' <small>'+(split[s]?'at '+STORES[s].name:(checkedCount?'still to buy':'estimated total'))+'</small></span>'+
+        '<p>'+STORES[s].how+splitNote+(checkedCount?'<br><strong>'+checkedCount+(checkedCount===1?' item':' items')+' checked off — already removed</strong>':'')+'</p>'+
         '<span class="go">'+STORES[s].go+'</span></button>';
     }).join("");
     if(buttonsHTML!==lastStoreButtonsHTML){ lastStoreButtonsHTML=buttonsHTML; $("storeButtons").innerHTML=buttonsHTML; }
   }
   if($("storeTotal")){
     $("storeTotal").textContent=money(totals[state.store]);
-    $("storeTotalLabel").textContent=checkedCount?"Still to buy":"Estimated total";
+    $("storeTotalLabel").textContent=specialtyItems(list,state.store).length
+      ?"At "+STORES[state.store].name+" (specialty items separate)"
+      :(checkedCount?"Still to buy":"Estimated total");
     $("storeTitle").textContent=STORES[state.store].name+" — "+money(totals[state.store])+(checkedCount?" still to buy":" est.");
   }
-  if(currentScreen==="store") renderHandoff(list);
+  if(currentScreen==="store"){ renderHandoff(list); renderSpecialty(list); }
+}
+/* Split-store section on a store screen: items this store doesn't
+   reliably carry, a checklist for just those, and a button per store
+   that has them — each with its own subtotal. The chosen store gets
+   the action links (Walmart cart/search, Publix via Instacart, Kroger
+   search). Checking an item off drops it from every subtotal. */
+var lastSpecialtyHTML="";
+function setSecondStore(st){ state.secondStore=st; renderSpecialty(buildList()); queueSaveProfile(); }
+function renderSpecialty(list){
+  var box=$("specialtyBox"); if(!box) return;
+  var main=state.store, spec=specialtyItems(list,main), html="";
+  if(spec.length){
+    var opts=secondStoreOptions(list,main);
+    if(!opts.some(function(o){return o.store===state.secondStore})&&opts.length) state.secondStore=opts[0].store;
+    var chosen=state.secondStore, left=spec.filter(function(it){return !state.checked[it.id]});
+    var subTotal=specialtyTotal(list,main,chosen);
+    var mainTotal=remainingTotal(list,main);
+    var how={walmart:"One tap adds the matched items to your Walmart cart; the rest open with one tap each.",
+             publix:"Publix carries these — add them one tap at a time through Instacart, or grab them in the store.",
+             kroger:"Kroger carries these — open each one on Kroger, or grab them in the store.",
+             aldi:"Aldi sometimes has these — add them one tap at a time through Instacart, or check the shelf in the store."}[chosen]||"";
+    var action="";
+    if(!left.length){
+      action='<p class="sub"><strong>All checked off</strong> — nothing left to get at '+ALL_STORES[chosen].name+'.</p>';
+    }else if(chosen==="walmart"){
+      var inCart=left.filter(function(it){return it.ing.wid});
+      var search=left.filter(function(it){return !it.ing.wid});
+      if(inCart.length) action+='<a class="biglink" href="https://affil.walmart.com/cart/addToCart?items='+inCart.map(function(it){return it.ing.wid+"|"+it.packs}).join(",")+'" target="_blank" rel="noopener">Add these to my Walmart cart ('+inCart.length+(inCart.length===1?' item':' items')+') →</a>';
+      action+=search.map(function(it){
+        return '<div class="item"><span class="qty">×'+it.packs+'</span><span class="nm">'+esc(it.ing.n)+'</span><a class="ext" target="_blank" rel="noopener" onclick="markChecked(\''+it.id+'\')" href="https://www.walmart.com/search?q='+encodeURIComponent(it.ing.n)+'">Find at Walmart →</a></div>';
+      }).join("");
+    }else if(chosen==="publix"){
+      action=left.map(function(it){
+        return '<div class="item"><span class="qty">×'+it.packs+'</span><span class="nm">'+esc(it.ing.n)+'</span><a class="ext" target="_blank" rel="noopener" onclick="markChecked(\''+it.id+'\')" href="https://www.instacart.com/store/publix/s?k='+encodeURIComponent(it.ing.n)+'">Add via Instacart →</a></div>';
+      }).join("");
+    }else if(chosen==="aldi"){
+      action=left.map(function(it){
+        return '<div class="item"><span class="qty">×'+it.packs+'</span><span class="nm">'+esc(it.ing.n)+'</span><a class="ext" target="_blank" rel="noopener" onclick="markChecked(\''+it.id+'\')" href="https://www.instacart.com/store/aldi/s?k='+encodeURIComponent(it.ing.n)+'">Add via Instacart →</a></div>';
+      }).join("");
+    }else{
+      action=left.map(function(it){
+        return '<div class="item"><span class="qty">×'+it.packs+'</span><span class="nm">'+esc(it.ing.n)+'</span><a class="ext" target="_blank" rel="noopener" onclick="markChecked(\''+it.id+'\')" href="https://www.kroger.com/search?query='+encodeURIComponent(it.ing.n)+'">Find at Kroger →</a></div>';
+      }).join("");
+    }
+    var anySporadic=spec.some(function(it){return availState(it,main)==="sporadic"});
+    html='<div class="specialty"><h3>These items aren’t '+(anySporadic?'reliably ':'')+'at '+STORES[main].name+' — get them at another store</h3>'+
+      '<p class="sub">'+spec.length+' specialty '+(spec.length===1?'item':'items')+' on your list '+(spec.length===1?'isn’t':'aren’t')+' reliably stocked at '+STORES[main].name+', so '+(spec.length===1?'it’s':'they’re')+' not in the '+STORES[main].name+' total. Pick where to get '+(spec.length===1?'it':'them')+':</p>'+
+      '<div class="secondbtns" role="group" aria-label="Second store for specialty items">'+
+      opts.map(function(o){
+        return '<button class="secondbtn'+(o.store===chosen?" sel":"")+'" onclick="setSecondStore(\''+o.store+'\')" aria-pressed="'+(o.store===chosen)+'">'+
+          '<span class="s2name">'+ALL_STORES[o.store].name+'</span>'+
+          '<span class="s2price">'+money(o.total)+'</span>'+
+          '<small>'+(o.sporadic?"sometimes there too":o.store==="publix"?"via Instacart or in store":"estimated subtotal")+'</small></button>';
+      }).join("")+'</div>'+
+      checklistHTML(spec,chosen,main)+
+      '<p class="sub" style="margin-top:12px">'+how+'</p>'+action+
+      '<div class="spectotal"><span>'+STORES[main].name+' '+money(mainTotal)+' + '+ALL_STORES[chosen].name+' '+money(subTotal)+'<small>Availability checked Dec 2026 — stores vary, prices are estimates.</small></span><span>'+money(mainTotal+subTotal)+' total</span></div>'+
+      '</div>';
+  }
+  if(html!==lastSpecialtyHTML){ lastSpecialtyHTML=html; box.innerHTML=html; }
 }
 function toggleCheck(id,box){ state.checked[id]=box.checked; refreshChecks(); queueSaveProfile(); }
 function markChecked(id){ state.checked[id]=true; refreshChecks(); queueSaveProfile(); }
@@ -1896,14 +2073,23 @@ function copyList(btn,store){
   var list=buildList();
   var lines;
   if(store){
-    var k={aldi:"a",kroger:"k",walmart:"w"}[store];
+    var spec=specialtyItems(list,store);
     lines=["Easy Cook and Shop — "+STORES[store].name+" list"]
-      .concat(list.map(function(it){return (state.checked[it.id]?"☑ ":"☐ ")+it.packs+" × "+it.ing.n+" ("+it.ing.p+") — "+money(it.ing[k]*it.packs)}))
-      .concat([(remainingList(list).length<list.length?"Still to buy: ":"Estimated total: ")+money(remainingTotal(list,store))]);
+      .concat(storeItems(list,store).map(function(it){return (state.checked[it.id]?"☑ ":"☐ ")+it.packs+" × "+it.ing.n+" ("+it.ing.p+") — "+money(itemPrice(it,store))}))
+      .concat([(remainingList(list).length<list.length?"Still to buy at ":"Estimated total at ")+STORES[store].name+": "+money(remainingTotal(list,store))]);
+    if(spec.length){
+      var second=state.secondStore;
+      lines=lines.concat(["","Not reliably at "+STORES[store].name+" — get at "+ALL_STORES[second].name+":"]
+        .concat(spec.map(function(it){return (state.checked[it.id]?"☑ ":"☐ ")+it.packs+" × "+it.ing.n+" ("+it.ing.p+") — "+money(itemPrice(it,second))}))
+        .concat([ALL_STORES[second].name+" subtotal: "+money(specialtyTotal(list,store,second))+" · Combined: "+money(remainingTotal(list,store)+specialtyTotal(list,store,second))]));
+    }
   }else{
+    var aldiOpts=secondStoreOptions(list,"aldi");
+    var aldiNote=specialtyItems(remainingList(list),"aldi").length&&aldiOpts.length
+      ?" + "+money(aldiOpts[0].total)+" specialty at "+ALL_STORES[aldiOpts[0].store].name:"";
     lines=["Easy Cook and Shop — shopping list"]
-      .concat(list.map(function(it){return (state.checked[it.id]?"☑ ":"☐ ")+it.packs+" × "+it.ing.n+" ("+it.ing.p+")"}))
-      .concat([(remainingList(list).length<list.length?"Still to buy":"Estimated totals")+" — Aldi "+money(remainingTotal(list,"aldi"))+" · Kroger "+money(remainingTotal(list,"kroger"))+" · Walmart "+money(remainingTotal(list,"walmart"))]);
+      .concat(list.map(function(it){return (state.checked[it.id]?"☑ ":"☐ ")+it.packs+" × "+it.ing.n+" ("+it.ing.p+")"+(it.ing.avail&&it.ing.avail.aldi!==true?(it.ing.avail.aldi==="sporadic"?" (sometimes at Aldi — safer elsewhere)":" (specialty — not stocked at Aldi)"):"")}))
+      .concat([(remainingList(list).length<list.length?"Still to buy":"Estimated totals")+" — Aldi "+money(remainingTotal(list,"aldi"))+aldiNote+" · Kroger "+money(remainingTotal(list,"kroger"))+" · Walmart "+money(remainingTotal(list,"walmart"))]);
   }
   var text=lines.join("\n");
   function done(){ btn.textContent="Copied ✓"; setTimeout(function(){btn.textContent="Copy list"},1800); }
@@ -1916,16 +2102,18 @@ function openStore(s){ state.store=s; if(user){ user.store=s; queueSaveProfile()
 function renderStore(){
   var list=buildList(), s=state.store;
   $("storeTitle").textContent=STORES[s].name+" — "+money(remainingTotal(list,s))+" est.";
+  var specCount=specialtyItems(list,s).length;
   $("storeSub").textContent={
-    aldi:"Walk the store with the check-off list below, or add everything through Instacart.",
+    aldi:"Walk the store with the check-off list below, or add it through Instacart."+(specCount?" The specialty items "+STORES[s].name+" doesn’t reliably carry are split out right below — pick another store for just those.":""),
     kroger:"Your list, ready for a Kroger online cart — pickup or delivery.",
     walmart:"One tap fills your Walmart cart. Then check items off below as you review."
   }[s];
   $("storeListTitle").textContent=STORES[s].name+" checklist";
   $("storeCopyBtn").onclick=function(){ copyList(this,s); };
-  $("storeListBody").innerHTML=checklistHTML(list,s);
+  $("storeListBody").innerHTML=checklistHTML(storeItems(list,s),s);
   $("storeTotal").textContent=money(remainingTotal(list,s));
   renderHandoff(list);
+  renderSpecialty(list);
   refreshChecks();
 }
 function renderHandoff(list){
@@ -1948,11 +2136,14 @@ function renderHandoff(list){
     var head='<div class="card"><h3 style="margin:0 0 6px;font-size:21px">Two ways to shop at Aldi</h3>'+
       '<div class="modebtns"><button class="'+(mode==="store"?"sel":"")+'" onclick="setAldiMode(\'store\')">🏬 I’m going to the store</button>'+
       '<button class="'+(mode==="instacart"?"sel":"")+'" onclick="setAldiMode(\'instacart\')">🚗 Add via Instacart</button></div>';
+    var specLeft=specialtyItems(remainingList(list),"aldi").length;
+    var splitLine=specLeft?'<p class="sub"><strong>'+specLeft+' specialty '+(specLeft===1?'item isn’t':'items aren’t')+' reliably at Aldi</strong> — see the section right below to get '+(specLeft===1?'it':'them')+' at Walmart, Publix, or Kroger.</p>':'';
     if(mode==="store"){
-      html=head+'<p class="sub">Use the <strong>Aldi checklist</strong> right below — big checkboxes, grouped by section, so you can tick things off as they land in your cart.</p></div>';
+      html=head+'<p class="sub">Use the <strong>Aldi checklist</strong> right below — big checkboxes, grouped by section, so you can tick things off as they land in your cart.</p>'+splitLine+'</div>';
     }else{
-      html=head+'<p class="sub">Tap an item, tap <strong>Add</strong> in Instacart, come back for the next one — it checks itself off below. (One-tap whole-list Instacart links arrive when Instacart reopens its developer program.)</p>'+
-        (remainingList(list).length?remainingList(list).map(function(it){
+      var aldiLeft=storeItems(remainingList(list),"aldi");
+      html=head+'<p class="sub">Tap an item, tap <strong>Add</strong> in Instacart, come back for the next one — it checks itself off below. (One-tap whole-list Instacart links arrive when Instacart reopens its developer program.)</p>'+splitLine+
+        (aldiLeft.length?aldiLeft.map(function(it){
           return '<div class="item"><span class="qty">×'+it.packs+'</span><span><span class="nm">'+esc(it.ing.n)+'</span><br><span class="pk">'+esc(it.ing.p)+'</span></span>'+
           '<a class="ext" target="_blank" rel="noopener" onclick="markChecked(\''+it.id+'\')" href="https://www.instacart.com/store/aldi/s?k='+encodeURIComponent(it.ing.n)+'">Add on Instacart →</a></div>';
         }).join(""):'<p class="sub"><strong>Everything’s checked off</strong> — nothing left to add.</p>')+'</div>';
@@ -2406,7 +2597,7 @@ function profilePayload(){
   return {id:user.id,name:user.name,answers:answersFromState(),
     favorites:(user.favorites||[]).slice(),
     meal_plan:{dinners:state.pickedDinners.slice(),breakfasts:state.pickedBreakfasts.slice(),
-      people:state.people,checked:state.checked,store:state.store,hasPlan:hasPlan},
+      people:state.people,checked:state.checked,store:state.store,secondStore:state.secondStore,hasPlan:hasPlan},
     past_meals:pastPlans.filter(function(p){return !p.example}).map(function(p){
       return {label:p.label,people:p.people,dinners:p.dinners.slice(),breakfasts:p.breakfasts.slice()};
     }),
@@ -2464,7 +2655,8 @@ function hydrateProfile(authUser,row,opts){
   if(!fresh&&(planDinners.length||planBreakfasts.length)){
     state.pickedDinners=planDinners; state.pickedBreakfasts=planBreakfasts;
     state.checked=(plan.checked&&typeof plan.checked==="object")?plan.checked:{};
-    if(plan.store) state.store=plan.store;
+    if(plan.store&&STORES[plan.store]) state.store=plan.store;
+    if(plan.secondStore&&ALL_STORES[plan.secondStore]) state.secondStore=plan.secondStore;
     state.swappedOutDinners={}; state.swappedOutBreakfasts={}; state.krogerStep=0;
     hasPlan=true;
   }else if(guestPlan){
