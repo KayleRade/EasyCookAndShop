@@ -311,6 +311,25 @@ h2.sec{font-size:clamp(26px,4.5vw,38px);letter-spacing:-.03em;margin:18px 0 6px;
 @media(prefers-reduced-motion:reduce){.sheet{animation:none}.favbtn:active{transform:none}}
 @media(max-width:820px){.grid{grid-template-columns:repeat(2,1fr)}.duet img{height:240px}.storebtns{grid-template-columns:1fr}}
 @media(max-width:540px){.grid{grid-template-columns:1fr}.recipe img{height:190px}.chips{gap:9px}.chips .chip{height:78px;min-height:78px;padding:8px;font-size:15px;gap:6px}.chips .chip::before{width:16px;left:10px;top:8px}.chip small{font-size:12px}.prefsec .chips .chip{height:70px;min-height:70px}.wrap{padding:0 14px 170px}.tab{font-size:10.5px}.pill{display:none}.profilebtn{padding-right:11px}.storebtn .stotal{font-size:30px}.duet{gap:9px}.duet img{height:190px;border-radius:20px}.duet figcaption{left:9px;top:9px;font-size:12px;padding:5px 10px}.startbtn{font-size:18px;padding:17px 28px;width:min(100%,360px)}}
+/* ---------- Terms of Service + Privacy Policy ---------- */
+.legal{max-width:760px;margin:0 auto}
+.legal .legaldate{font-weight:800;color:var(--mut);font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin:18px 0 0}
+.legal h2.sec{margin-top:6px}
+.legal .legalintro{font-size:16.5px;line-height:1.65;color:#262626}
+.legal h3{font-size:19px;letter-spacing:-.02em;margin:30px 0 8px;line-height:1.25}
+.legal p,.legal li{font-size:15.5px;line-height:1.65;color:#262626}
+.legal p{margin:0 0 12px}
+.legal ul{margin:0 0 12px;padding-left:22px}
+.legal li{margin:6px 0}
+.legal .legalbox{background:var(--mint);border:1.5px solid var(--mint2);border-radius:18px;padding:16px 18px;margin:18px 0}
+.legal .legalbox p:last-child{margin-bottom:0}
+.legal .legalnav{display:flex;gap:10px;flex-wrap:wrap;margin:26px 0 6px}
+.legal .legalnav .btn{flex:1;min-width:150px;padding:14px 12px;font-size:15px}
+.legallinks{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.legallinks button{flex:1;min-width:150px;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:11px 16px;font-weight:800;font-size:14px;color:var(--dark)}
+footer .legallinks button{flex:none}
+.agreenote{font-size:13.5px;line-height:1.6;color:var(--mut);text-align:center;margin:0 0 14px}
+.agreenote a{font-weight:800;white-space:nowrap;padding:6px 2px}
 </style>
 </head>
 <body>
@@ -470,8 +489,193 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
   <!-- LOG IN (returning users, top-right button) -->
   <section class="screen" id="s-auth"><div id="authBody"></div></section>
 
+  <!-- TERMS OF SERVICE -->
+  <section class="screen" id="s-terms">
+    <div class="legal">
+      <button class="btn ghost backbtn" onclick="closeLegal()">← Back</button>
+      <p class="legaldate">Effective December 16, 2026</p>
+      <h2 class="sec">Terms of Service</h2>
+      <p class="legalintro">Welcome to <strong>Easy Cook and Shop</strong> (“Easy Cook and Shop,” “we,” “us,” or “our”). These Terms of Service (“Terms”) are an agreement between you and Easy Cook and Shop. By using the app or website, creating an account, or tapping a store link from your shopping list, you agree to these Terms and to our <a href="#" onclick="openLegal('privacy');return false">Privacy Policy</a>. If you do not agree, please do not use the service.</p>
+      <div class="legalbox"><p><strong>The short version:</strong> we help you pick dinners and breakfasts, build one shopping list, estimate what it may cost, and hand your list off to a store. You always review your cart and check out and pay at the store yourself. Prices are estimates, not promises. Always check food labels for allergens and dietary rules.</p></div>
+
+      <h3>1. Beta service</h3>
+      <p>Easy Cook and Shop is currently offered as a <strong>beta</strong>. Features, recipes, prices, and store options may change, break, or be removed while we test and improve the service. We may add, change, or discontinue any part of the service at any time. Beta access is provided “as is,” and we do not promise that the service will always be available or error-free.</p>
+
+      <h3>2. What the service does</h3>
+      <p>Easy Cook and Shop lets you answer a few questions — such as how many people are eating, how many dinners and breakfasts you want, what kitchen equipment you have, and what you do not eat — and then:</p>
+      <ul>
+        <li>suggests meal plans and recipes you can swap, add to, and save as favorites;</li>
+        <li>combines the ingredients into one shopping list you can check off;</li>
+        <li>shows <strong>estimated</strong> prices and estimated totals for stores such as Aldi, Kroger, and Walmart; and</li>
+        <li>hands your list off to a store (for example, a cart or search link) so you can finish shopping there.</li>
+      </ul>
+      <p><strong>You check out at the store, not with us.</strong> We do not sell groceries, take payment for groceries, pack orders, or deliver food. Your purchase, pickup, or delivery is between you and the store (or its delivery partner), under that store’s own terms.</p>
+      <p><strong>Prices are estimates only.</strong> Estimated prices and totals are not guaranteed. The price you actually pay is the price shown by the store at checkout, which can differ because of your location, store, package sizes, substitutions, sales, taxes, fees, and price changes. Product availability also varies by store and by day, and an item on your list may be out of stock or replaced with a substitute by the store. Always review your cart, quantities, and total at the store before you pay.</p>
+
+      <h3>3. No affiliation with stores</h3>
+      <p>Easy Cook and Shop is <strong>not affiliated with, endorsed by, or sponsored by Walmart, Aldi, Kroger, Instacart, or any other store</strong> named in the service. Store names and logos belong to their owners and are used only to show you where your list can be shopped.</p>
+
+      <h3>4. Your account</h3>
+      <ul>
+        <li>You must be at least 13 years old to use Easy Cook and Shop. If you are under 18, you may use it only with a parent or guardian’s permission.</li>
+        <li>Provide accurate information when you create your account, and keep it up to date. Accounts currently require an email address ending in <strong>.com</strong>.</li>
+        <li>You are responsible for your password and for everything that happens under your account. Keep your password private, use a password you do not reuse elsewhere, and tell us right away at <a href="mailto:easycookandshop@gmail.com">easycookandshop@gmail.com</a> if you think someone else has used your account.</li>
+        <li>Your account is for you (and your household’s meal planning). Do not sell, transfer, or share your login with people outside your household.</li>
+      </ul>
+
+      <h3>5. Paid plans and subscriptions (when offered)</h3>
+      <p>The beta is currently free. If we later offer paid plans or subscriptions, the price, billing period, and what is included will be shown before you buy, and these rules will apply:</p>
+      <ul>
+        <li><strong>Auto-renewal:</strong> subscriptions renew automatically at the end of each billing period (for example, monthly or yearly) at the then-current price, unless you cancel before the renewal date.</li>
+        <li><strong>Cancelling:</strong> you can cancel at any time. If you subscribed through the Apple App Store or Google Play, you must cancel in that store’s subscription settings; deleting the app does not cancel a subscription. Cancellation takes effect at the end of the current paid period, and you keep access until then.</li>
+        <li><strong>App-store billing:</strong> purchases made through Apple or Google are billed by Apple or Google under their rules, and refunds for those purchases are handled under the store’s refund policy and applicable law.</li>
+        <li><strong>Free trials:</strong> if a free trial is offered, it converts to a paid subscription at the end of the trial unless you cancel before the trial ends. Trial terms will be shown before you start.</li>
+        <li><strong>Price changes:</strong> if a subscription price changes, we (or the app store) will give notice as required by the store’s rules and the law, and the new price will apply from the next renewal.</li>
+      </ul>
+      <p>Grocery purchases are never billed by us — you always pay the store directly.</p>
+
+      <h3>6. Affiliate disclosure</h3>
+      <p>Some store links in Easy Cook and Shop may be <strong>affiliate links</strong>. That means if you tap a link and buy from that store, we may earn a commission or referral fee from the store. <strong>This does not change the price you pay.</strong> Affiliate relationships do not change which meals we suggest for you, and you are always free to shop your list anywhere, with or without our links.</p>
+
+      <h3>7. Food safety, allergies, and dietary needs — please read</h3>
+      <p>Recipes, swaps, and shopping lists are general guidance, not medical, nutrition, or food-safety advice for your specific situation. You are responsible for the food you buy, prepare, and serve.</p>
+      <ul>
+        <li><strong>Always check labels.</strong> Ingredients, allergens, and manufacturing practices change. Read the label of every product you buy, every time — especially for allergies. If a label and our list disagree, trust the label.</li>
+        <li><strong>Allergen and “don’t eat” swaps are guidance, not a guarantee.</strong> When you tell us about allergies or foods you avoid (including no sugar, non-dairy, or vegetarian), we try to keep those ingredients out or show a swap and put the swap on your list. We cannot guarantee that a suggested meal, swap, or store product is free of any allergen, or free of cross-contact during manufacturing, packing, or delivery. If you have a serious allergy, verify every ingredient yourself and ask the store or manufacturer when in doubt.</li>
+        <li><strong>Kosher and Halal:</strong> if you choose Kosher or Halal, we swap or keep out ingredients that do not fit those rules as we understand them (for example, pork, and for Kosher also shellfish and meat with dairy). Easy Cook and Shop is <strong>not a certifying authority</strong>. A meal or product is only certified Kosher or Halal if its label carries a certification you trust — check labels for the certification mark that meets your standard.</li>
+        <li><strong>Raw fish and seafood:</strong> recipes such as sushi rolls and poke-style bowls may call for raw fish. Only use fish that is sold and labeled as <strong>sushi-grade / safe to eat raw</strong> from a reputable seller, keep it cold, and use it the same day. When in doubt, cook the fish instead. Children, pregnant people, older adults, and anyone with a weakened immune system should avoid raw or undercooked seafood, meat, and eggs.</li>
+        <li><strong>Cook to safe temperatures.</strong> Use a food thermometer. As general guidance: poultry to 165°F, ground beef to 160°F, fish to 145°F (or until it flakes and is opaque), and reheat leftovers to 165°F. Refrigerate perishable food promptly, wash hands, surfaces, and produce, and keep raw meat and seafood away from ready-to-eat foods.</li>
+        <li><strong>Nutrition:</strong> any nutrition information shown is an estimate and is not a substitute for advice from your doctor or dietitian.</li>
+      </ul>
+
+      <h3>8. Our content and your license to use it</h3>
+      <p>Easy Cook and Shop — including the app, recipes, recipe text, photos, videos, the cart-and-leaf logo, the name “Easy Cook and Shop,” and the design and layout of the service — belongs to Easy Cook and Shop and its owner, and is protected by copyright, trademark, and other laws.</p>
+      <p>We give you a personal, non-transferable, non-exclusive license to use the service and its recipes for your own household meal planning and cooking. You may not copy, republish, sell, or redistribute our recipes, videos, photos, or other content; scrape or bulk-download the recipe library; use automated tools to extract content or prices; remove copyright or trademark notices; or use our name or logo in a way that suggests we endorse you. Short, personal sharing (for example, sending a friend your shopping list) is fine.</p>
+
+      <h3>9. Your content</h3>
+      <p>Your answers, preferences, favorites, meal plans, past meals, and grocery check-offs (“your content”) belong to you. You give us permission to store and use your content only as needed to run the service for you — for example, saving your plan to your account and building your list — as described in our <a href="#" onclick="openLegal('privacy');return false">Privacy Policy</a>. If you send us feedback or suggestions, you give us permission to use them to improve the service without owing you anything.</p>
+
+      <h3>10. Acceptable use</h3>
+      <p>Please do not:</p>
+      <ul>
+        <li>use the service for anything illegal, or to harm, harass, or deceive others;</li>
+        <li>try to break into accounts, our systems, or another user’s data, or test our security without permission;</li>
+        <li>interfere with the service, overload it, or use bots or scrapers against it;</li>
+        <li>impersonate another person or misrepresent your affiliation with a store or with us; or</li>
+        <li>copy or reuse our content outside the license in Section 8.</li>
+      </ul>
+
+      <h3>11. Disclaimers</h3>
+      <p>To the fullest extent allowed by law, Easy Cook and Shop is provided <strong>“as is” and “as available,”</strong> without warranties of any kind, express or implied, including warranties of merchantability, fitness for a particular purpose, accuracy of prices or availability, and non-infringement. We do not warrant that meal suggestions will suit your tastes, health needs, budget, or dietary rules, or that a store will have every item at the estimated price.</p>
+
+      <h3>12. Limitation of liability</h3>
+      <p>To the fullest extent allowed by law, Easy Cook and Shop and its owner will not be liable for indirect, incidental, special, consequential, or punitive damages, or for lost profits, lost data, grocery costs, or costs of substitute goods, arising from your use of the service — including store pricing, substitutions, availability, delivery, or food you buy or prepare. Our total liability for any claim relating to the service will not exceed the greater of (a) what you paid us for the service in the 12 months before the claim, or (b) $50. Nothing in these Terms limits liability that cannot be limited by law.</p>
+      <p>You agree to be responsible for claims, losses, and expenses arising from your misuse of the service, your violation of these Terms, or food you buy, prepare, or serve to others.</p>
+
+      <h3>13. Ending your use</h3>
+      <p>You may stop using Easy Cook and Shop at any time, and you may ask us to delete your account and data by emailing <a href="mailto:easycookandshop@gmail.com">easycookandshop@gmail.com</a> (see the Privacy Policy). We may suspend or end your access if you violate these Terms, misuse the service, or if we discontinue the beta. Sections that by their nature should survive — including Sections 7, 8, 11, 12, and 15 — will survive.</p>
+
+      <h3>14. Changes to these Terms</h3>
+      <p>We may update these Terms as the service grows — for example, when paid plans launch. When we do, we will post the new version in the app and update the effective date above. If a change is significant, we will give reasonable notice in the app or by email. Continuing to use the service after a change takes effect means you accept the updated Terms.</p>
+
+      <h3>15. Governing law</h3>
+      <p>These Terms are governed by the laws of the <strong>State of Florida</strong>, without regard to conflict-of-law rules. Any dispute relating to these Terms or the service will be brought in the state or federal courts located in Florida, and you and we consent to the jurisdiction of those courts.</p>
+
+      <h3>16. Contact</h3>
+      <p>Questions about these Terms? Email us at <a href="mailto:easycookandshop@gmail.com">easycookandshop@gmail.com</a>.</p>
+
+      <div class="legalnav">
+        <button class="btn ghost" onclick="closeLegal()">← Back</button>
+        <button class="btn" onclick="openLegal('privacy')">Read the Privacy Policy →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRIVACY POLICY -->
+  <section class="screen" id="s-privacy">
+    <div class="legal">
+      <button class="btn ghost backbtn" onclick="closeLegal()">← Back</button>
+      <p class="legaldate">Effective December 16, 2026</p>
+      <h2 class="sec">Privacy Policy</h2>
+      <p class="legalintro">This Privacy Policy explains what information <strong>Easy Cook and Shop</strong> (“we,” “us,” or “our”) collects, how we use it, and the choices you have. It applies to the Easy Cook and Shop app and website.</p>
+      <div class="legalbox"><p><strong>The short version:</strong> we collect your name, email, and the answers, favorites, and meal plans you save, so the app can remember you and build your lists. <strong>We do not sell your personal data.</strong> We share data only with the services that run the app, and with a store when you tap through to shop your list.</p></div>
+
+      <h3>1. Information we collect</h3>
+      <ul>
+        <li><strong>Account information:</strong> your name and email address. Accounts currently require an email address ending in .com.</li>
+        <li><strong>Password:</strong> your password is handled by our authentication provider, Supabase Auth, and is stored <strong>hashed</strong> (scrambled), never in plain text. We cannot see or recover your password.</li>
+        <li><strong>Your answers and preferences:</strong> household size; how many dinners and breakfasts you want; favorite dinner types (including Kosher or Halal if you choose them); kitchen equipment; allergies; and foods you do not eat (such as no sugar, non-dairy, or vegetarian). Allergy and dietary information is used only to pick and swap meals for you.</li>
+        <li><strong>Your saved activity:</strong> favorite recipes, your current meal plan, past meals, your preferred store, and grocery-list check-offs.</li>
+        <li><strong>Basic technical information:</strong> when you use the service, our hosting and authentication providers may automatically receive standard technical data such as your IP address, browser or device type, and log information needed to operate and secure the service. A sign-in session token may be stored on your device so you stay logged in.</li>
+      </ul>
+      <p>We do not collect payment card information for groceries — you always pay the store directly. If paid plans launch later and you subscribe through Apple or Google, that store processes your payment; we would receive only subscription status information, not your card number.</p>
+
+      <h3>2. How we use your information</h3>
+      <ul>
+        <li>to run the app: create your account, log you in, and keep you signed in;</li>
+        <li>to save your answers, favorites, meal plans, past meals, and check-offs so they are waiting when you come back, on any device;</li>
+        <li>to suggest meals that fit your answers, build your shopping list, and estimate store totals;</li>
+        <li>to respond when you email us, including account and deletion requests;</li>
+        <li>to keep the service secure, fix problems, and improve recipes and features; and</li>
+        <li>to send service messages you need, such as email confirmation or account notices. We do not send marketing email unless you ask us to.</li>
+      </ul>
+
+      <h3>3. Where your data is stored</h3>
+      <p>Account and profile data is stored with <strong>Supabase</strong>, our database, authentication, and storage provider. Recipe photos are also served from Supabase storage. Supabase processes data on our behalf under its own security measures and privacy terms.</p>
+
+      <h3>4. We do not sell your data</h3>
+      <p><strong>We do not sell your personal data, and we do not share it for cross-context behavioral advertising.</strong> We do not rent your email address to marketers.</p>
+
+      <h3>5. When information is shared</h3>
+      <ul>
+        <li><strong>Service providers:</strong> providers that help us run the service — currently Supabase for hosting, database, authentication, and photo storage — receive only the data they need to do that work.</li>
+        <li><strong>Stores, when you tap a cart or shopping link:</strong> when you choose a store and tap through, that store (for example, Walmart, Aldi, Kroger, or a delivery service such as Instacart) receives the items or search terms needed to build your cart, and anything you then do on the store’s site or app is governed by that store’s privacy policy. We do not send the store your password or your allergy answers.</li>
+        <li><strong>Affiliate links:</strong> some store links may be affiliate links (see the Terms of Service). The store or its affiliate network may use cookies or similar technology to record that a purchase came from our link so a commission can be paid. This does not change your price.</li>
+        <li><strong>Legal and safety:</strong> we may disclose information if required by law, court order, or to protect the rights, safety, or property of our users or the service.</li>
+        <li><strong>Business changes:</strong> if Easy Cook and Shop is ever sold or merged, user data may transfer to the new owner under this same policy, and we would post a notice in the app.</li>
+      </ul>
+
+      <h3>6. Cookies and analytics</h3>
+      <p>We do not use advertising cookies. The service may store a sign-in session token on your device so you stay logged in. We currently use, at most, minimal analytics to understand whether features work (for example, counts of visits or errors); we do not use analytics to build advertising profiles. If we add a new analytics tool that collects personal data, we will update this policy first. Cookies set by a store or affiliate network after you tap a store link are controlled by that store, as described above.</p>
+
+      <h3>7. How long we keep data, and deleting it</h3>
+      <p>We keep your account and saved data while your account is active, so your answers and plans are there when you return. To <strong>delete your account and data</strong>, email <a href="mailto:easycookandshop@gmail.com">easycookandshop@gmail.com</a> from your account email address and ask us to delete it. We will delete your profile and account data within a reasonable time — our aim is within 30 days — except for limited records we must keep for legal, security, or backup purposes, which are removed in the ordinary course. Deleting your account removes your saved answers, favorites, meal plans, and past meals, and cannot be undone.</p>
+
+      <h3>8. Your rights and choices</h3>
+      <p>You may email <a href="mailto:easycookandshop@gmail.com">easycookandshop@gmail.com</a> to:</p>
+      <ul>
+        <li><strong>access</strong> the personal data we hold about you;</li>
+        <li><strong>correct</strong> your name or other account information (you can also change most answers and preferences yourself in your profile);</li>
+        <li><strong>delete</strong> your account and data, as described above; or</li>
+        <li>ask questions about how your data is used.</li>
+      </ul>
+      <p>Depending on where you live, you may have additional rights under state privacy laws (such as rights to know, delete, correct, or opt out of sale or targeted advertising). Because we do not sell personal data or use it for targeted advertising, there is nothing to opt out of — but you may still contact us to exercise any right you have, and we will not treat you differently for doing so. We may ask you to confirm your identity (for example, by emailing from your account address) before acting on a request.</p>
+
+      <h3>9. Children</h3>
+      <p>Easy Cook and Shop is <strong>not directed to children under 13</strong>, and we do not knowingly collect personal data from children under 13. If you believe a child under 13 has created an account, email us at <a href="mailto:easycookandshop@gmail.com">easycookandshop@gmail.com</a> and we will delete it.</p>
+
+      <h3>10. Security</h3>
+      <p>We use reasonable safeguards: passwords are hashed by Supabase Auth, data travels over encrypted connections (HTTPS), and access to profile data is restricted so each account can access only its own saved information. No method of storage or transmission is 100% secure, so please use a unique password and keep it private.</p>
+
+      <h3>11. Changes to this policy</h3>
+      <p>We may update this Privacy Policy as the service grows — for example, when paid plans or new features launch. When we do, we will post the new version in the app and update the effective date above. If a change is significant, we will give reasonable notice in the app or by email.</p>
+
+      <h3>12. Contact</h3>
+      <p>Questions about privacy, or a request to access or delete your data? Email us at <a href="mailto:easycookandshop@gmail.com">easycookandshop@gmail.com</a>.</p>
+
+      <div class="legalnav">
+        <button class="btn ghost" onclick="closeLegal()">← Back</button>
+        <button class="btn" onclick="openLegal('terms')">Read the Terms of Service →</button>
+      </div>
+    </div>
+  </section>
+
   <footer>
     Easy Cook and Shop — beta. Not affiliated with Walmart, Aldi, Kroger, or Instacart. Store names are used only to show where your list can be shopped. You always review and pay at the store yourself.
+    <div class="legallinks">
+      <button type="button" onclick="openLegal('terms')">Terms of Service</button>
+      <button type="button" onclick="openLegal('privacy')">Privacy Policy</button>
+    </div>
   </footer>
 </div>
 
@@ -803,7 +1007,11 @@ function recipeById(id){
 var LOGO_SVG='<path d="M46 6c-9 0-16 6-16 15 9 0 16-6 16-15Z" fill="currentColor" stroke="none"/><path d="M30 21c-.6 2.4-1.8 4-3.6 5"/><path d="M6 18h7l3.2 8"/><path d="M16 26h40l-4 17H21L16 26Z"/><path d="M28 26l1.4 17M40 26l-1 17"/><circle cx="24" cy="51" r="3.6" fill="currentColor" stroke="none"/><circle cx="46" cy="51" r="3.6" fill="currentColor" stroke="none"/>';
 $("brandMark").innerHTML='<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+LOGO_SVG+'</svg>';
 
-var TAB_OF={welcome:"pick",q:"pick",signup:"pick",recipes:"plan",list:"grocery",store:"grocery",past:"past",browse:"browse",profile:"profile",auth:"profile"};
+var TAB_OF={welcome:"pick",q:"pick",signup:"pick",recipes:"plan",list:"grocery",store:"grocery",past:"past",browse:"browse",profile:"profile",auth:"profile",terms:"pick",privacy:"pick"};
+/* Terms / Privacy open over whatever screen you were on; Back returns
+   to that exact screen (and scroll spot), with any half-typed account
+   form restored — reading the legal text never loses your place. */
+var legalReturn="welcome", legalScroll=0, legalForm={};
 var TABS=[
  {id:"pick",label:"Pick Meals",screen:"welcome",icon:'<path d="M7 3v8M4 3v4a3 3 0 0 0 6 0V3M7 11v10"/><path d="M17 3c-1.8 1.6-2.6 4.2-2.6 7 0 2 .9 3 2.6 3v8M17 3v18"/>'},
  {id:"plan",label:"My Meal Plan",screen:"recipes",icon:'<rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M7.5 14.5h3M7.5 17.5h6"/>'},
@@ -813,7 +1021,9 @@ var TABS=[
 ];
 var lastTabsHTML="";
 function renderTabs(){
-  var active=TAB_OF[currentScreen]||"pick";
+  var active=(currentScreen==="terms"||currentScreen==="privacy")
+    ? (TAB_OF[legalReturn]||TAB_OF[legalReturn.replace(/[0-9]+$/,"")]||"pick")
+    : (TAB_OF[currentScreen]||TAB_OF[currentScreen.replace(/[0-9]+$/,"")]||"pick");
   var html=TABS.map(function(t){
     var count="";
     if(t.id==="plan"&&hasPlan) count='<span class="count">'+(state.pickedDinners.length+state.pickedBreakfasts.length)+'</span>';
@@ -866,11 +1076,36 @@ function go(screen){
   if(screen==="browse") renderBrowse();
   if(screen==="profile") renderProfile();
   if(screen==="auth") renderAuth();
-  ["welcome","q","signup","recipes","list","store","past","browse","profile","auth"].forEach(function(s){ $("s-"+s).classList.toggle("active", s===screen || (screen.indexOf("q")===0 && s==="q")); });
+  ["welcome","q","signup","recipes","list","store","past","browse","profile","auth","terms","privacy"].forEach(function(s){ $("s-"+s).classList.toggle("active", s===screen || (screen.indexOf("q")===0 && s==="q")); });
   clearHeavyScreens(screen);
   renderTabs(); renderProfileBtn();
   updateSticky();
   window.scrollTo(0,0);
+}
+function openLegal(doc){
+  /* Cross-linking between Terms and Privacy keeps the original
+     return screen, so Back still lands where the reader started. */
+  if(currentScreen!=="terms"&&currentScreen!=="privacy"){
+    legalReturn=currentScreen;
+    legalScroll=window.scrollY||0;
+    legalForm={};
+    ["signupName","signupEmail","signupPass","authEmail","authPass"].forEach(function(id){
+      var el=$(id); if(el&&el.value) legalForm[id]=el.value;
+    });
+  }
+  go(doc);
+  /* The page smooth-scrolls by default; a long legal document must
+     open at its title, not wherever the footer tap left the scroll. */
+  window.scrollTo({top:0,behavior:"instant"});
+}
+function closeLegal(){
+  var back=legalReturn||"welcome";
+  go(back);
+  Object.keys(legalForm).forEach(function(id){
+    var el=$(id); if(el) el.value=legalForm[id];
+  });
+  legalForm={};
+  window.scrollTo({top:legalScroll||0,behavior:"instant"});
 }
 function archiveCurrent(label){
   if(!hasPlan||!state.pickedDinners.length) return;
@@ -2375,6 +2610,7 @@ function renderSignup(){
     emailFieldHTML("signupEmail","Email")+
     '<div class="field"><label for="signupPass">Password</label><input id="signupPass" type="password" autocomplete="new-password" placeholder="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" required aria-describedby="signupPassError"><p class="fielderror" id="signupPassError" role="alert"></p></div>'+
     '<div class="formerror" id="signupError" role="alert"></div>'+
+    '<p class="agreenote">By creating an account you agree to our <a href="#" onclick="openLegal(\'terms\');return false">Terms of Service</a> and <a href="#" onclick="openLegal(\'privacy\');return false">Privacy Policy</a>.</p>'+
     '<button class="btn" id="signupBtn" style="width:100%" type="submit">Create my account &amp; show my meals 🍽️</button></form>'+
     '<div class="proto-note">Your account saves your answers, favorite recipes, meal plan, and past meals \u2014 log in on any device and they\u2019re waiting for you.</div>'+
     '<div class="navrow"><button class="btn ghost" onclick="go(\'q\'+QUESTIONS.length)">\u2190 Back</button>'+
