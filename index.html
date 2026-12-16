@@ -74,6 +74,15 @@ figcaption,h2,h3,.chip,.fchip,.btn,.okbox,.warn,.daylabel,.equipnote,.welcomebac
 .chiptext svg{vertical-align:-5px;margin-right:6px}
 .chip small{display:block;margin-top:2px;font-weight:600;color:var(--mut);font-size:13px;line-height:1.25}
 .chip.sel{border-color:var(--green);background:var(--mint);color:var(--dark)}
+/* "7 or more" exact-count stepper: same width as the option grid,
+   black-and-white like the boxes, big tap targets for phones. */
+.dinnerstepper{display:flex;align-items:center;gap:12px;max-width:760px;margin-top:12px;border:2px solid var(--green);background:var(--mint);border-radius:18px;padding:12px 14px}
+.dinnerstepper .stepbtn{flex:none;width:54px;height:54px;min-height:54px;border-radius:50%;border:2px solid var(--green);background:#fff;color:var(--dark);font-size:28px;font-weight:800;line-height:1;display:grid;place-items:center;padding:0}
+.dinnerstepper .stepbtn:active{transform:translateY(1px)}
+.dinnerstepper .stepbtn:disabled{opacity:.3;cursor:not-allowed;transform:none}
+.dinnerstepper .stepcount{flex:1;min-width:0;text-align:center;line-height:1.2}
+.dinnerstepper .stepcount small{display:block;font-weight:700;color:var(--mut);font-size:13px}
+.dinnerstepper .stepcount strong{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em}
 .navrow{display:flex;gap:10px;margin-top:26px;flex-wrap:wrap}
 .navrow .btn{flex:1;min-width:160px}
 .screen{display:none}
@@ -751,7 +760,7 @@ var QUESTIONS = [
  {key:"people",title:"How many people are eating?",sub:"We’ll size every recipe and the shopping list to match.",multi:false,
   opts:[["1","Just me"],["2","2 people"],["3","3 people"],["4","4 people"],["5","5 or more"]]},
  {key:"dinners",title:"How many dinners this week?",sub:"You’ll get exactly this many dinners — swap any you don’t like.",multi:false,
-  opts:[["3","3 dinners"],["4","4 dinners"],["5","5 dinners"],["7","7 dinners","the full week"]]},
+  opts:[["1","1 dinner"],["2","2 dinners"],["3","3 dinners"],["4","4 dinners"],["5","5 dinners"],["7+","7 or more"]]},
  {key:"breakfasts",title:"How many breakfasts?",sub:"Easy morning meals, added to the same shopping list. Or skip breakfasts entirely.",multi:false,
   opts:[["0","No breakfasts"],["3","3 breakfasts"],["4","4 breakfasts"],["5","5 breakfasts"],["7","7 breakfasts","every morning"]]},
  {key:"types",title:"What kind of dinners?",sub:"Tap as many as you like — or skip and we’ll mix it up. Kosher and Halal work like rules, not just flavors: pork (plus shellfish, and meat with dairy, for Kosher) is swapped or kept out, with the swap shown on each meal.",multi:true,
@@ -780,6 +789,8 @@ var EXAMPLE_PAST=JSON.parse(JSON.stringify(pastPlans));
 
 function $(id){return document.getElementById(id)}
 function money(x){return "$"+x.toFixed(2)}
+function dinnerWord(n){return n+(n===1?" dinner":" dinners")}
+function breakfastWord(n){return n+(n===1?" breakfast":" breakfasts")}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 function escAttr(s){return esc(s).replace(/"/g,"&quot;")}
 function recipeById(id){
@@ -882,22 +893,53 @@ function renderQuestion(){
   var sel = q.multi ? state[q.key] : [String(state[q.key])];
   var bars = QUESTIONS.map(function(_,i){return '<i class="'+(i<=qIndex?"on":"")+'"></i>'}).join("");
   var chips = q.opts.map(function(o){
-    var on = sel.indexOf(o[0])>-1;
+    /* "7 or more" stays selected for every exact count the stepper
+       can pick (7-14), not just for 7 itself. */
+    var on = (q.key==="dinners"&&o[0]==="7+") ? state.dinners>=7 : sel.indexOf(o[0])>-1;
     return '<button class="chip'+(on?" sel":"")+'" onclick="pickOpt(\''+o[0]+'\')" aria-pressed="'+on+'"><span class="chiptext">'+o[1]+(o[2]?'<small>'+o[2]+'</small>':'')+'</span></button>';
   }).join("");
+  var stepper = (q.key==="dinners"&&state.dinners>=7) ? dinnerStepperHTML() : "";
   $("qbox").innerHTML =
     '<div class="progress">'+bars+'</div>'+
     '<div class="qnum">Question '+(qIndex+1)+' of '+QUESTIONS.length+'</div>'+
     '<h2 class="qtitle">'+q.title+'</h2><p class="qsub">'+q.sub+'</p>'+
-    '<div class="chips">'+chips+'</div>'+
+    '<div class="chips">'+chips+'</div>'+stepper+
     '<div class="navrow">'+
       (qIndex>0?'<button class="btn ghost" onclick="go(\'q'+qIndex+'\')">← Back</button>':'<button class="btn ghost" onclick="go(\'welcome\')">← Back</button>')+
       '<button class="btn" onclick="nextQ()">'+(qIndex===QUESTIONS.length-1?(user?"Show my meals 🍽️":"Last step: create my account →"):"Next →")+'</button>'+
     '</div>';
 }
+/* Shown only when "7 or more" is picked: choose the exact number of
+   dinners, 7 to 14. state.dinners always holds that exact count, so
+   preselect() generates precisely that many dinners. */
+function dinnerStepperHTML(){
+  var n=Math.min(14,Math.max(7,state.dinners));
+  return '<div class="dinnerstepper" role="group" aria-label="Exact number of dinners">'+
+    '<button class="stepbtn" data-step="-1" onclick="stepDinners(-1)" aria-label="One fewer dinner" '+(n<=7?"disabled":"")+'>\u2212</button>'+
+    '<div class="stepcount" aria-live="polite"><small>Exact number</small><strong>'+dinnerWord(n)+'</strong></div>'+
+    '<button class="stepbtn" data-step="1" onclick="stepDinners(1)" aria-label="One more dinner" '+(n>=14?"disabled":"")+'>+</button>'+
+    '</div>';
+}
+function stepDinners(delta){
+  state.dinners=Math.min(14,Math.max(7,state.dinners+delta));
+  renderQuestion();
+  if(user) syncProfileFromState();
+  /* Re-rendering replaces the button that was tapped; put focus back
+     on the same stepper button (or its pair at the 7 / 14 limit). */
+  var btn=document.querySelector('.dinnerstepper .stepbtn[data-step="'+delta+'"]');
+  if(btn&&btn.disabled) btn=document.querySelector('.dinnerstepper .stepbtn[data-step="'+(-delta)+'"]');
+  if(btn) btn.focus({preventScroll:true});
+}
 function pickOpt(v){
   var q = QUESTIONS[qIndex];
-  if(!q.multi){ state[q.key]=parseInt(v,10); renderQuestion(); if(user) syncProfileFromState(); return; }
+  if(!q.multi){
+    if(q.key==="dinners"&&v==="7+"){
+      /* First tap starts at 7; re-tapping while already at 7-14
+         keeps the exact count already chosen on the stepper. */
+      if(state.dinners<7||state.dinners>14) state.dinners=7;
+    }else state[q.key]=parseInt(v,10);
+    renderQuestion(); if(user) syncProfileFromState(); return;
+  }
   var arr = state[q.key], i = arr.indexOf(v);
   if(v==="none"){ state[q.key] = i>-1?[]:["none"]; }
   else{
@@ -1452,11 +1494,11 @@ function renderRecipes(){
   $("planContent").style.display = hasPlan?"block":"none";
   if(!hasPlan) return;
   $("recipeTitle").textContent = state.pickedBreakfasts.length>0
-    ? "Your "+state.pickedDinners.length+" dinners + "+state.pickedBreakfasts.length+" breakfasts 🍽️"
-    : "Your "+state.pickedDinners.length+" dinners 🍽️";
+    ? "Your "+dinnerWord(state.pickedDinners.length)+" + "+breakfastWord(state.pickedBreakfasts.length)+" 🍽️"
+    : "Your "+dinnerWord(state.pickedDinners.length)+" 🍽️";
   $("recipeSub").textContent = "For "+state.people+(state.people===1?" person":" people")+". Swap anything you don’t like, or add more from the Recipes tab.";
-  var chips=[state.people+(state.people===1?" person":" people"), state.pickedDinners.length+" dinners"]
-    .concat(state.pickedBreakfasts.length>0?[state.pickedBreakfasts.length+" breakfasts"]:[])
+  var chips=[state.people+(state.people===1?" person":" people"), dinnerWord(state.pickedDinners.length)]
+    .concat(state.pickedBreakfasts.length>0?[breakfastWord(state.pickedBreakfasts.length)]:[])
     .concat(state.types.map(function(t){return TYPE_LABEL[t]}))
     .concat(state.equipment.length?["Kitchen: "+state.equipment.map(equipShort).join(", ")] : ["Kitchen: everything"])
     .concat(state.allergies.filter(function(a){return a!=="none"}).map(function(a){return "No "+a}))
@@ -1706,7 +1748,7 @@ function updateSticky(){
   var bar=$("sticky");
   if(currentScreen==="recipes"&&hasPlan){
     bar.style.display="block";
-    $("stickyInfo").textContent=state.pickedDinners.length+" dinners"+(state.pickedBreakfasts.length>0?" + "+state.pickedBreakfasts.length+" breakfasts":"")+" ready";
+    $("stickyInfo").textContent=dinnerWord(state.pickedDinners.length)+(state.pickedBreakfasts.length>0?" + "+breakfastWord(state.pickedBreakfasts.length):"")+" ready";
     $("stickySub").textContent="Swap any meal, then see one combined list";
     var b=$("stickyBtn"); b.textContent="See my shopping list →"; b.disabled=false;
     b.onclick=function(){ go("list"); };
@@ -1722,7 +1764,7 @@ function renderPast(){
     var d=p.dinners.map(recipeById), b=p.breakfasts.map(recipeById);
     return '<article class="pastcard"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3>'+esc(p.label)+'</h3>'+
       (p.example?'<span class="badge soft">Example</span>':'<span class="badge">Saved</span>')+
-      '<span class="pill" style="margin-left:auto">'+d.length+' dinners'+(b.length?' + '+b.length+' breakfasts':'')+' · '+p.people+(p.people===1?' person':' people')+'</span></div>'+
+      '<span class="pill" style="margin-left:auto">'+dinnerWord(d.length)+(b.length?' + '+breakfastWord(b.length):'')+' · '+p.people+(p.people===1?' person':' people')+'</span></div>'+
       mealGroupsHTML(d,b)+
       '<button class="btn" onclick="cookAgain('+i+')">Cook again →</button></article>';
   }).join("");
@@ -2281,7 +2323,12 @@ function useSavedAnswers(){ applyProfileToState(); preselect(); go("recipes"); }
 function applyProfileToState(){
   if(!user) return;
   state.people=user.people; state.types=(user.types||[]).slice();
-  if(user.dinners) state.dinners=user.dinners;
+  if(user.dinners){
+    state.dinners=parseInt(user.dinners,10);
+    if(isNaN(state.dinners)||state.dinners<1) state.dinners=4;
+    else if(state.dinners===6) state.dinners=7;
+    else if(state.dinners>14) state.dinners=14;
+  }
   if(user.breakfasts||user.breakfasts===0) state.breakfasts=user.breakfasts;
   state.equipment=(user.equipment||[]).slice();
   state.allergies=(user.allergies||[]).slice(); state.dislikes=(user.dislikes||[]).slice();
@@ -2299,8 +2346,8 @@ function syncProfileFromState(){
    into the profile, then show the meal plan. Already-logged-in users never
    see this screen (nextQ skips straight to their meals). */
 function answersSummaryHTML(){
-  var chips=[state.people+(state.people===1?" person":" people"), state.dinners+" dinners"]
-    .concat(state.breakfasts>0?[state.breakfasts+" breakfasts"]:["No breakfasts"])
+  var chips=[state.people+(state.people===1?" person":" people"), dinnerWord(state.dinners)]
+    .concat(state.breakfasts>0?[breakfastWord(state.breakfasts)]:["No breakfasts"])
     .concat(state.types.map(function(t){return TYPE_LABEL[t]}))
     .concat(state.equipment.length?["Kitchen: "+state.equipment.map(equipShort).join(", ")] : ["Kitchen: everything"])
     .concat(state.allergies.filter(function(a){return a!=="none"}).map(function(a){return "No "+a}))
@@ -2480,7 +2527,7 @@ function renderProfile(){
     '<button class="btn ghost" style="margin-left:auto" onclick="logOut()">Log out</button></div>'+
     '<div class="proto-note">Saved to your account \u2014 your answers, favorites, meal plan, and past meals are here every time you log in.</div>'+
     '<div class="card"><strong style="font-size:17px">Your saved plans</strong>'+
-    '<p class="sub" style="margin-top:6px">'+(hasPlan?"Current plan: "+state.pickedDinners.length+" dinners"+(state.pickedBreakfasts.length?" + "+state.pickedBreakfasts.length+" breakfasts":"")+".":"No current meal plan yet.")+
+    '<p class="sub" style="margin-top:6px">'+(hasPlan?"Current plan: "+dinnerWord(state.pickedDinners.length)+(state.pickedBreakfasts.length?" + "+breakfastWord(state.pickedBreakfasts.length):"")+".":"No current meal plan yet.")+
     ' '+pastPlans.filter(function(p){return !p.example}).length+' past week'+(pastPlans.filter(function(p){return !p.example}).length===1?"":"s")+' saved. ♥ '+favCount()+' favorite recipe'+(favCount()===1?"":"s")+'.</p>'+
     '<div class="navrow"><button class="btn ghost" onclick="go(\'recipes\')">My Meal Plan</button>'+
     '<button class="btn ghost" onclick="go(\'past\')">Past Meals</button>'+
