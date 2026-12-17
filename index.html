@@ -854,7 +854,7 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
       <p>Recipes, swaps, and shopping lists are general guidance, not medical, nutrition, or food-safety advice for your specific situation. You are responsible for the food you buy, prepare, and serve.</p>
       <ul>
         <li><strong>Always check labels.</strong> Ingredients, allergens, and manufacturing practices change. Read the label of every product you buy, every time — especially for allergies. If a label and our list disagree, trust the label.</li>
-        <li><strong>Allergen and “don’t eat” exclusions and swaps are guidance, not a guarantee.</strong> When you tell us about allergies or foods you avoid (such as no pork, no spicy, no dairy, or no vegetarian meals), we keep matching meals out of your plan; for no sugar, the meal stays and we show a monk fruit / stevia swap and put the swap on your list. We cannot guarantee that a suggested meal, swap, or store product is free of any allergen, or free of cross-contact during manufacturing, packing, or delivery. If you have a serious allergy, verify every ingredient yourself and ask the store or manufacturer when in doubt.</li>
+        <li><strong>Allergen and “don’t eat” exclusions and swaps are guidance, not a guarantee.</strong> When you tell us about allergies or foods you avoid (such as no pork, no spicy, or no vegetarian meals), we keep matching meals out of your plan; for no sugar, the meal stays and we show a monk fruit / stevia swap and put the swap on your list. For a dairy allergy or no dairy, a meal whose dairy swaps simply (for example butter → non-dairy butter, milk → oat milk, yogurt → coconut or oat yogurt, or a little cheese → dairy-free cheese) stays in your plan with the swap shown on the recipe and put on your list, while cheese-heavy meals are kept out. We cannot guarantee that a suggested meal, swap, or store product is free of any allergen, or free of cross-contact during manufacturing, packing, or delivery. If you have a serious allergy, verify every ingredient yourself and ask the store or manufacturer when in doubt.</li>
         <li><strong>Kosher and Halal:</strong> if you choose Kosher or Halal, we swap or keep out ingredients that do not fit those rules as we understand them (for example, pork, and for Kosher also shellfish and meat with dairy). Easy Cook and Shop is <strong>not a certifying authority</strong>. A meal or product is only certified Kosher or Halal if its label carries a certification you trust — check labels for the certification mark that meets your standard.</li>
         <li><strong>Raw fish and seafood:</strong> recipes such as sushi rolls and poke-style bowls may call for raw fish. Only use fish that is sold and labeled as <strong>sushi-grade / safe to eat raw</strong> from a reputable seller, keep it cold, and use it the same day. When in doubt, cook the fish instead. Children, pregnant people, older adults, and anyone with a weakened immune system should avoid raw or undercooked seafood, meat, and eggs.</li>
         <li><strong>Cook to safe temperatures.</strong> Use a food thermometer. As general guidance: poultry to 165°F, ground beef to 160°F, fish to 145°F (or until it flakes and is opaque), and reheat leftovers to 165°F. Refrigerate perishable food promptly, wash hands, surfaces, and produce, and keep raw meat and seafood away from ready-to-eat foods.</li>
@@ -1444,10 +1444,10 @@ var QUESTIONS = [
   opts:[["quick","⚡ Quick & easy"],["highprotein","💪 High protein"],["keto","🥑 Keto"],["paleo","🥩 Paleo"],["plantbased","🌱 Plant-Based"],["glutenfree","🌾 Gluten-Free"],["lowcarb","🥗 Low carb"],["mediterranean","🫒 Mediterranean"],["kosher","✡️ Kosher","no pork or shellfish"],["halal","☪️ Halal","no pork or alcohol"],["asian","🥢 Asian"],["comfort","🍝 Comfort food"]]},
  {key:"equipment",title:"What equipment do you have?",sub:"Tap everything in your kitchen — we’ll only pick meals you can actually cook, and show each recipe the way your kitchen makes it. The usual three are already tapped; untap any you don’t have, or untap them all to see everything.",multi:true,
   opts:[["stovetop",equipIcon("stovetop")+"Stove top","pan & pots"],["oven",equipIcon("oven")+"Oven"],["airfryer",equipIcon("airfryer")+"Air fryer"],["slowcooker",equipIcon("slowcooker")+"Slow cooker","set & forget"],["ricemaker",equipIcon("ricemaker")+"Rice maker"],["microwave",equipIcon("microwave")+"Microwave","heat-ups count"],["blender",equipIcon("blender")+"Blender","smoothies & sauces"],["sushikit",equipIcon("sushikit")+"Sushi kit","rolling mat for sushi rolls"]]},
- {key:"allergies",title:"Any allergies?",sub:"We’ll keep dinners and breakfasts with these at the back of the line.",multi:true,
-  opts:[["none","None"],["dairy","Dairy"],["egg","Egg"],["gluten","Gluten"],["peanut","Peanuts"],["shellfish","Shellfish"],["seafood","Seafood"],["nut","Tree nuts"],["soy","Soy"]]},
- {key:"dislikes",title:"Anything you don’t eat?",sub:"No judgment. Tap anything you don’t want and those meals are kept out of your plan — no vegetarian meals means no tofu or plant-based dinners, no spicy means nothing with heat. One exception: No sugar keeps the meal and swaps sugar and honey for a monk fruit / stevia substitute, shown on the card and bought on your list.",multi:true,
-  opts:[["pork","No pork"],["seafood","No seafood"],["beef","No beef"],["spicy","No spicy"],["sugar","No sugar","swap, meal stays"],["dairy","No dairy"],["vegetarian","No vegetarian meals"]]}
+ {key:"allergies",title:"Any allergies?",sub:"We’ll keep dinners and breakfasts with these at the back of the line. Dairy is the exception when a simple swap works: butter becomes non-dairy butter (milk, yogurt, and a little cheese swap too), shown on the recipe and bought on your list. Cheese-heavy meals stay at the back.",multi:true,
+  opts:[["none","None"],["dairy","Dairy","simple swaps stay"],["egg","Egg"],["gluten","Gluten"],["peanut","Peanuts"],["shellfish","Shellfish"],["seafood","Seafood"],["nut","Tree nuts"],["soy","Soy"]]},
+ {key:"dislikes",title:"Anything you don’t eat?",sub:"No judgment. Tap anything you don’t want and those meals are kept out of your plan — no vegetarian meals means no tofu or plant-based dinners, no spicy means nothing with heat. Two exceptions: No sugar keeps the meal and swaps sugar and honey for a monk fruit / stevia substitute, and No dairy keeps meals where a simple swap works (butter → non-dairy butter, milk → oat milk, a little cheese → dairy-free cheese), shown on the card and bought on your list. Cheese-heavy meals are still kept out.",multi:true,
+  opts:[["pork","No pork"],["seafood","No seafood"],["beef","No beef"],["spicy","No spicy"],["sugar","No sugar","swap, meal stays"],["dairy","No dairy","simple swaps stay"],["vegetarian","No vegetarian meals"]]}
 ];
 
 var state = {people:4,dinners:4,breakfasts:4,types:[],equipment:["stovetop","oven","microwave"],allergies:[],dislikes:[],
@@ -1774,6 +1774,56 @@ var TABS=[
  {id:"browse",label:"Recipes",screen:"browse",icon:'<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.7A1.7 1.7 0 0 0 5 19.7Z"/><path d="M5 18V4.5M19 18H6.7A1.7 1.7 0 0 0 5 19.7 1.7 1.7 0 0 0 6.7 21H19Z"/>'}
 ];
 var lastTabsHTML="";
+/* Grocery badge: items still to buy for this week. Once this
+   week's groceries are purchased the badge clears — even if some
+   items were never checked off — and stays clear Monday to
+   Thursday. On Friday it returns for next week (and stays through
+   the weekend): next week's items to buy, or "!" when next week
+   isn't planned yet, until next week's groceries are purchased
+   too. The dashboard carries the matching Friday reminder. */
+function isFridayOnward(d){
+  var day=(d||new Date()).getDay();
+  return day===5||day===6||day===0; /* Friday, Saturday, Sunday */
+}
+function planGroceriesPurchased(plan,stats){
+  return !!(plan&&(plan.groceriesPurchased||(stats&&stats.items>0&&stats.toBuy===0)));
+}
+function groceryBadgeInfo(){
+  if(!user) return null;
+  var planFor=function(key){
+    if(!pastView&&hasPlan&&activeWeekStart===key&&
+        (state.pickedDinners.length||state.pickedBreakfasts.length))
+      return {dinners:state.pickedDinners,breakfasts:state.pickedBreakfasts,
+        people:state.people,checked:state.checked,
+        groceriesPurchased:!!state.groceriesPurchased};
+    return weekPlans[key]||null;
+  };
+  var cur=planFor(thisWeekStart()), next=planFor(weekStartOffset(1));
+  var hasCur=!!(cur&&(cur.dinners.length||cur.breakfasts.length));
+  var hasNext=!!(next&&(next.dinners.length||next.breakfasts.length));
+  var nextBadge=function(){
+    if(!hasNext) return {count:"!",label:"Prepare next week — not planned yet"};
+    var nextStats=weekListStats(next);
+    if(planGroceriesPurchased(next,nextStats)) return null;
+    if(nextStats.toBuy)
+      return {count:nextStats.toBuy,
+        label:nextStats.toBuy+(nextStats.toBuy===1?" item":" items")+" to buy for next week"};
+    return {count:"!",label:"Prepare next week"};
+  };
+  if(hasCur){
+    var curStats=weekListStats(cur);
+    if(!planGroceriesPurchased(cur,curStats))
+      return curStats.toBuy
+        ? {count:curStats.toBuy,
+           label:curStats.toBuy+(curStats.toBuy===1?" item":" items")+" to buy this week"}
+        : null;
+    /* This week purchased: badge clear until Friday. */
+    return isFridayOnward()?nextBadge():null;
+  }
+  /* Nothing planned this week: a planned, unpaid next week still
+     shows its count; no plan at all, no badge. */
+  return hasNext?nextBadge():null;
+}
 function renderTabs(){
   var active=(currentScreen==="terms"||currentScreen==="privacy")
     ? (TAB_OF[legalReturn]||TAB_OF[legalReturn.replace(/[0-9]+$/,"")]||"pick")
@@ -1787,8 +1837,10 @@ function renderTabs(){
         :state.pickedDinners.length+state.pickedBreakfasts.length;
       if(planCount) count='<span class="count">'+planCount+'</span>';
     }
-    if(t.id==="grocery"&&user&&hasPlan&&!pastView){ var left=buildList().filter(function(it){return !state.checked[it.id]}).length; if(left) count='<span class="count">'+left+'</span>'; }
-    return '<button class="tab'+(t.id===active?" active":"")+'" onclick="go(\''+t.screen+'\')" '+(t.id===active?'aria-current="page"':'')+'>'+count+
+    var badgeInfo=t.id==="grocery"?groceryBadgeInfo():null;
+    if(badgeInfo) count='<span class="count" aria-hidden="true">'+badgeInfo.count+'</span>';
+    return '<button class="tab'+(t.id===active?" active":"")+'" onclick="go(\''+t.screen+'\')" '+(t.id===active?'aria-current="page"':'')+
+      (badgeInfo?' aria-label="'+escAttr(t.label+" — "+badgeInfo.label)+'"':'')+'>'+count+
       '<span class="tabpill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+t.icon+'</svg></span>'+t.label+'</button>';
   }).join("");
   /* Rebuilding the tab bar on every check-off makes it flicker on
@@ -2087,9 +2139,10 @@ function equipDetailHTML(r,bare){
 
 /* ---------- ranking: always enough meals, best matches first ----------
    "Anything you don't eat?" is an EXCLUSION list: a meal matching a
-   tapped don't-eat (pork, seafood, beef, spicy, dairy, vegetarian
-   meals) is kept out of the plan — see dislikeTraits(). The one
-   exception is No sugar, which swaps instead (below). Penalty
+   tapped don't-eat (pork, seafood, beef, spicy, cheese-heavy dairy,
+   vegetarian meals) is kept out of the plan — see dislikeTraits().
+   The exceptions are No sugar and simple-swap dairy (butter, milk,
+   yogurt, a little cheese), which swap instead (below). Penalty
    points, lowest first: an allergy clash sinks furthest, then a
    don't-eat clash, then needing equipment they didn't pick;
    matching a chosen dinner type earns points back. Excluded meals
@@ -2135,13 +2188,18 @@ function sugarSwapsFor(r){
   var swaps=[];
   r.ing.forEach(function(p){
     var s=SUGAR_SWAPS[p[0]];
-    if(s) swaps.push(s.from+" → "+s.to+" — "+s.note);
+    if(s){
+      var note=s.note;
+      /* With a dairy rule too, never suggest Greek yogurt. */
+      if(dairyProfileActive()) note=note.replace(/plain Greek yogurt/g,"plain coconut or oat yogurt");
+      swaps.push(s.from+" → "+s.to+" — "+note);
+    }
   });
   if(SUGAR_RECIPE_SWAPS[r.id]) swaps.push(SUGAR_RECIPE_SWAPS[r.id]);
   var ids=r.ing.map(function(p){return p[0]});
   /* With Non-dairy also picked, the dairy box covers the yogurt
      (plain coconut/oat) — don't also tell them to buy Greek yogurt. */
-  if(ids.indexOf("yogurt")>-1 && ids.indexOf("honey")>-1 && state.dislikes.indexOf("dairy")===-1)
+  if(ids.indexOf("yogurt")>-1 && ids.indexOf("honey")>-1 && !dairyProfileActive())
     swaps.push("Sweetened yogurt → plain Greek yogurt, unsweetened — same amount, check the label says plain");
   return swaps;
 }
@@ -2184,7 +2242,7 @@ var SHELLFISH_SWAPS={
 };
 /* Dairy that lands in a meat dish, and its kosher swap. */
 var DAIRY_SWAPS={
- butter:{text:"Butter → olive oil or dairy-free buttery spread — same amount",list:{rename:"Dairy-free buttery spread",pack:"8 oz tub",code:"dfspread"}},
+ butter:{text:"Butter → non-dairy butter (or olive oil) — same amount",list:{rename:"Non-dairy butter",pack:"8 oz tub",code:"dfspread"}},
  cheddar:{text:"Cheddar → dairy-free cheddar shreds — same amount (or skip the cheese)",list:{rename:"Dairy-free cheddar shreds",pack:"12 oz bag",code:"dfcheddar"}},
  mozzarella:{text:"Mozzarella → dairy-free mozzarella shreds — same amount",list:{rename:"Dairy-free mozzarella shreds",pack:"16 oz bag",code:"dfmozzarella"}},
  creamCheese:{text:"Cream cheese → dairy-free cream cheese — same amount",list:{rename:"Dairy-free cream cheese",pack:"8 oz tub",code:"dfcreamcheese"}},
@@ -2305,21 +2363,34 @@ function glutenFreeSwapHTML(r){
     lines.map(function(s){return "<li>"+esc(s)+"</li>"}).join("")+
     '</ul><span class="dietnote">Always check labels — sauces, seasonings, and oats can pick up gluten in manufacturing.</span></div>';
 }
-/* ---------- No dairy: exclude, with swaps as the safety net ----------
-   Dairy recipes are kept out of the plan (dislikeTraits). These
-   substitutions still matter for the rare fallback meal that fills
-   an otherwise-empty pool and for browsing: the swap is shown on the
-   card and the shopping list buys the non-dairy version. List names
-   and codes match the Kosher dairy swaps above, so one dairy-free
-   cheddar line serves a kosher meat dish and a no-dairy week alike.
-   Combined picks: where Kosher already swaps a dairy ingredient in a
-   meat dish (tahini sauce for yogurt, parmesan skipped), that entry
-   wins and the dairy box doesn't repeat it; Halal has no dairy rule,
-   so the dairy box simply sits beside it; No sugar swaps the sweet
+/* ---------- Dairy allergy / No dairy: simple swaps stay ----------
+   A recipe whose dairy swaps simply — butter on its own, or milk,
+   cream, yogurt, sour cream, a cream soup, biscuit dough, or a
+   little cheese (one cheese, up to about a cup / half a pack) —
+   stays in the plan for a dairy allergy or No dairy, exactly like
+   No sugar: the ingredient itself reads as the non-dairy version
+   ("Non-dairy butter", not "Butter"), the note says
+   "Butter → non-dairy butter", the steps use the swap, and the
+   shopping list buys the non-dairy version. No warning, no
+   fallback flag, and it shows under the Dairy-free browse filter
+   as "Dairy-free with swap".
+   Cheese-heavy recipes are the hard dairy that stays excluded:
+   two or more cheeses in one dish, or one cheese at ¾ pack or
+   more (mac & cheese, quesadillas, tortilla pizzas, a cottage
+   cheese main). Those only surface when the clean pool cannot
+   fill the plan, flagged on the card — and even then the list
+   buys the non-dairy versions as a safety net.
+   List names and codes match the Kosher dairy swaps above, so one
+   dairy-free cheddar line serves a kosher meat dish and a
+   no-dairy week alike. Combined picks: where Kosher already swaps
+   a dairy ingredient in a meat dish (tahini sauce for yogurt,
+   parmesan skipped), that entry wins and the dairy box and the
+   ingredient text don't repeat it; Halal has no dairy rule, so
+   the dairy box simply sits beside it; No sugar swaps the sweet
    ingredients in the same recipe separately. */
 var NONDAIRY_SWAPS={
  milk:{text:"Milk → oat milk or almond milk — same amount",list:{rename:"Oat milk",pack:"half gallon",code:"oatmilk"}},
- butter:{text:"Butter → olive oil or dairy-free butter — same amount (oil for cooking, dairy-free butter for spreading and mash)",list:{rename:"Dairy-free buttery spread",pack:"8 oz tub",code:"dfspread"}},
+ butter:{text:"Butter → non-dairy butter — same amount (olive oil or another non-dairy fat works too)",list:{rename:"Non-dairy butter",pack:"8 oz tub",code:"dfspread"}},
  cheddar:{text:"Cheddar → dairy-free cheddar shreds — same amount (nutritional yeast works for a cheesy sprinkle)",list:{rename:"Dairy-free cheddar shreds",pack:"12 oz bag",code:"dfcheddar"}},
  mozzarella:{text:"Mozzarella → dairy-free mozzarella shreds — same amount",list:{rename:"Dairy-free mozzarella shreds",pack:"16 oz bag",code:"dfmozzarella"}},
  feta:{text:"Feta → dairy-free feta crumbles — same amount (or skip it)",list:{rename:"Dairy-free feta crumbles",pack:"6 oz tub",code:"dffeta"}},
@@ -2339,40 +2410,190 @@ var NONDAIRY_SWAPS={
 var DAIRY_RECIPE_NOTES={
  "white-bean-spinach-soup":"Optional parmesan → dairy-free parmesan or nutritional yeast, or skip it",
  "turkey-bean-chili":"Optional cheese / sour-cream topping → dairy-free shreds and dairy-free sour cream, or skip them",
- "egg-fried-rice":"Butter or oil → use the oil (or dairy-free butter) — same amount",
+ "egg-fried-rice":"Butter or oil → use the oil (or non-dairy butter) — same amount",
  "salmon-sushi-rolls":"Optional cream cheese strips → dairy-free cream cheese, or skip them"
 };
-function dairySwapsFor(r){
-  /* Ingredients the Kosher swap already handles in this dish are
-     covered there — repeating them here would double up the boxes. */
+/* Dairy allergy (allergies) and No dairy (dislikes) are the same
+   rule here: simple swaps stay, cheese-heavy stays out. */
+function dairyProfileActive(){
+  return state.allergies.indexOf("dairy")>-1||state.dislikes.indexOf("dairy")>-1;
+}
+var DAIRY_CHEESE_ING=["cheddar","mozzarella","feta","slicedCheese","creamCheese","cottageCheese","parmesan"];
+/* clean = naturally dairy-free; swap = dairy that swaps simply, so
+   the meal is allowed and auto-substituted; hard = cheese-heavy
+   (two or more cheeses, or one cheese at ¾ pack or more), kept
+   out. A dairy allergen tag with no dairy ingredient we can swap
+   counts as hard — never wave it through on a guess. */
+function dairyStatus(r){
+  var pairs=r.ing.filter(function(p){return !!NONDAIRY_SWAPS[p[0]]});
+  var cheese=pairs.filter(function(p){return DAIRY_CHEESE_ING.indexOf(p[0])>-1});
+  var hasDairy=pairs.length>0||!!DAIRY_RECIPE_NOTES[r.id];
+  if(!hasDairy&&(r.al||[]).indexOf("dairy")>-1)
+    return {status:"hard",pairs:pairs,cheese:cheese};
+  var hard=cheese.length>1||cheese.some(function(p){return p[1]>=0.75});
+  return {status:!hasDairy?"clean":hard?"hard":"swap",pairs:pairs,cheese:cheese};
+}
+function isDairyFree(r){ return dairyStatus(r).status==="clean"; }
+function dairyAllowed(r){ return dairyStatus(r).status!=="hard"; }
+/* Ingredients the Kosher swap already handles in this dish are
+   covered there — repeating them here would double up the boxes
+   and contradict what the list buys (tahini, not coconut yogurt). */
+function dairyCoveredByKosher(r){
   var covered={};
   if(selectedDiets().indexOf("kosher")>-1)
     dietStatus(r,"kosher").entries.forEach(function(e){ covered[e.ing]=true; });
-  var swaps=[];
+  return covered;
+}
+function dairyNoteCoveredByKosher(r){
+  /* The Kosher notes already cover these two optional toppings. */
+  return selectedDiets().indexOf("kosher")>-1&&
+    (r.id==="white-bean-spinach-soup"||r.id==="turkey-bean-chili");
+}
+function dairySwapsFor(r){
+  if(dairyStatus(r).status==="clean") return [];
+  var covered=dairyCoveredByKosher(r), swaps=[];
   r.ing.forEach(function(p){
     var s=NONDAIRY_SWAPS[p[0]];
-    if(s&&!covered[p[0]]) swaps.push(s.text);
+    if(s&&!covered[p[0]])
+      swaps.push(r.id==="mediterranean-pasta"&&p[0]==="feta"
+        ? "Feta or parmesan → dairy-free feta crumbles or dairy-free parmesan — same amount"
+        : s.text);
   });
-  /* The Kosher notes already cover these two optional toppings. */
-  if(DAIRY_RECIPE_NOTES[r.id]&&!(selectedDiets().indexOf("kosher")>-1&&
-      (r.id==="white-bean-spinach-soup"||r.id==="turkey-bean-chili")))
+  if(DAIRY_RECIPE_NOTES[r.id]&&!dairyNoteCoveredByKosher(r))
     swaps.push(DAIRY_RECIPE_NOTES[r.id]);
   return swaps;
 }
-function dairySwapHTML(r){
-  if(state.dislikes.indexOf("dairy")===-1) return "";
+/* force = the Dairy-free browse filter, which shows the swap even
+   when the profile itself has no dairy rule. */
+function dairySwapHTML(r,force){
+  if(!force&&!dairyProfileActive()) return "";
   var swaps=dairySwapsFor(r);
   if(!swaps.length) return "";
-  return '<div class="dairyswap"><strong>No-dairy swap:</strong><ul>'+
+  var title=dairyStatus(r).status==="hard"
+    ? "Dairy-free swap if you keep this cheese-heavy meal:"
+    : "Dairy-free swap — this meal stays in your plan:";
+  return '<div class="dairyswap"><strong>'+title+'</strong><ul>'+
     swaps.map(function(s){return "<li>"+esc(s)+"</li>"}).join("")+'</ul></div>';
 }
-/* Naturally dairy-free = no dairy ingredient and no dairy hiding in
-   the recipe text, so Non-dairy users need no swap at all. Shown as a
-   tag on the card and used by the Dairy-free browse filter. */
-function isDairyFree(r){
-  return !DAIRY_RECIPE_NOTES[r.id] && !r.ing.some(function(p){return !!NONDAIRY_SWAPS[p[0]]});
+/* Naturally dairy-free needs no swap at all. A simple-swap recipe
+   only earns its tag when the swap is actually being applied —
+   a dairy allergy / No dairy profile, or the Dairy-free filter —
+   never as written for everyone else. */
+function dairyFreeTagHTML(r,force){
+  var st=dairyStatus(r).status;
+  if(st==="clean") return "<span>Dairy-free</span>";
+  if(st==="swap"&&(force||dairyProfileActive())) return "<span>Dairy-free with swap</span>";
+  return "";
 }
-function dairyFreeTagHTML(r){ return isDairyFree(r)?"<span>Dairy-free</span>":""; }
+/* The recipe text itself, auto-substituted: ingredient rows and
+   steps read "non-dairy butter", "oat milk", "dairy-free cheddar"
+   so what you cook matches what the list buys. Only the dairy
+   this recipe actually has is rewritten (peanut butter and
+   coconut milk are never touched), and anything Kosher already
+   handles in the dish is left to the Kosher swap. */
+function dairySwapText(text,r,force){
+  if(!force&&!dairyProfileActive()) return text;
+  var st=dairyStatus(r);
+  if(st.status==="clean") return text;
+  var covered=dairyCoveredByKosher(r), ids={};
+  st.pairs.forEach(function(p){ if(!covered[p[0]]) ids[p[0]]=true; });
+  if(r.id==="mediterranean-pasta") ids.parmesan=true; /* feta or parmesan */
+  if(DAIRY_RECIPE_NOTES[r.id]&&!dairyNoteCoveredByKosher(r)){
+    if(r.id==="white-bean-spinach-soup") ids.parmesan=true;
+    else if(r.id==="egg-fried-rice") ids.butter=true;
+    else if(r.id==="salmon-sushi-rolls") ids.creamCheese=true;
+    else if(r.id==="turkey-bean-chili"){ ids.cheddar=true; ids.sourCream=true; }
+  }
+  var out=String(text), held=[];
+  /* Swapped phrases are held aside until the end, so a later,
+     broader rule never re-swaps its own output ("dairy-free
+     shredded cheddar" must not become "...dairy-free cheddar"
+     twice, and peanut butter is never butter). */
+  function hold(s){ held.push(s); return "\u0003"+(held.length-1)+"\u0004"; }
+  function rep(re,to){
+    out=out.replace(re,function(m){
+      return hold(/^[A-Z]/.test(m)?to.charAt(0).toUpperCase()+to.slice(1):to);
+    });
+  }
+  if(ids.creamChickenSoup){ rep(/\bcream of chicken soup\b/gi,"dairy-free cream of chicken soup"); rep(/\bsoup\b/gi,"dairy-free soup"); }
+  if(ids.creamMushroomSoup){ rep(/\bcream of mushroom soup\b/gi,"dairy-free cream of mushroom soup"); rep(/\bsoup\b/gi,"dairy-free soup"); }
+  if(ids.cottageCheese) rep(/\bcottage cheese\b/gi,"dairy-free cottage cheese");
+  if(ids.creamCheese) rep(/\bcream cheese\b/gi,"dairy-free cream cheese");
+  if(ids.sourCream) rep(/\bsour cream\b/gi,"dairy-free sour cream");
+  if(ids.iceCream) rep(/\bice cream\b/gi,"dairy-free ice cream");
+  if(ids.slicedCheese){
+    rep(/\bsliced cheddar cheese\b/gi,"dairy-free sliced cheddar");
+    rep(/\bsliced cheese\b/gi,"dairy-free sliced cheese");
+    rep(/\bcheddar slice\b/gi,"dairy-free cheddar slice");
+  }
+  if(ids.cheddar){
+    rep(/\bshredded mexican cheese\b/gi,"dairy-free shredded mexican shreds");
+    rep(/\bshredded cheddar\b/gi,"dairy-free shredded cheddar");
+    rep(/\bcheddar\b/gi,"dairy-free cheddar");
+  }
+  if(ids.mozzarella){
+    rep(/\bshredded mozzarella\b/gi,"dairy-free shredded mozzarella");
+    rep(/\bmozzarella\b/gi,"dairy-free mozzarella");
+  }
+  if(ids.feta){
+    rep(/\bfeta crumbles\b/gi,"dairy-free feta crumbles");
+    rep(/\bfeta\b/gi,"dairy-free feta");
+  }
+  if(ids.parmesan) rep(/\bparmesan\b/gi,"dairy-free parmesan");
+  /* A plain "cheese" in the steps means this recipe's cheese —
+     including an optional cheese topping that only lives in the
+     recipe text (turkey chili). */
+  if(DAIRY_CHEESE_ING.some(function(id){return ids[id]}))
+    rep(/\bcheese\b/gi,"dairy-free cheese");
+  if(ids.yogurt){
+    rep(/\bplain greek yogurt\b/gi,"plain coconut or oat yogurt");
+    rep(/\bgreek yogurt\b/gi,"coconut or oat yogurt");
+    rep(/\byogurt\b/gi,"coconut or oat yogurt");
+  }
+  if(ids.biscuitDough){
+    rep(/\bbiscuit dough\b/gi,"dairy-free biscuit dough");
+    rep(/\bbiscuits\b/gi,"dairy-free biscuits");
+  }
+  if(ids.cream){
+    rep(/\bheavy cream\b/gi,"coconut cream");
+    rep(/\bcream\b/gi,"coconut cream");
+  }
+  if(ids.milk){
+    out=out.replace(/\b(coconut|almond|oat) milk\b/gi,function(m){return hold(m);});
+    rep(/\bmilk\b/gi,"oat milk");
+  }
+  if(ids.butter){
+    out=out.replace(/\bpeanut butter\b/gi,function(m){return hold(m);});
+    out=out.replace(/\bnon-dairy butter\b/gi,function(m){return hold(m);});
+    rep(/\bButter a skillet\b/g,"Melt non-dairy butter in a skillet");
+    rep(/\bButter small skillet\b/g,"Melt non-dairy butter in a small skillet");
+    rep(/\bbutter them\b/gi,"spread them with non-dairy butter");
+    rep(/\bin buttered skillet\b/gi,"in a skillet with non-dairy butter");
+    out=out.replace(/(^|[^A-Za-z-])butter\b/gi,function(m,prefix){
+      return prefix+hold(/^[A-Z]/.test(m.slice(prefix.length))?"Non-dairy butter":"non-dairy butter");
+    });
+  }
+  return out.replace(/\u0003(\d+)\u0004/g,function(m,i){return held[+i];});
+}
+/* Allergies section of the expanded recipe. A simple-swap recipe
+   under a dairy rule no longer reads "Contains: dairy" — dairy
+   comes off the list and the swap is pointed to. Cheese-heavy
+   keeps its dairy warning. Dairy is read from the ingredients,
+   not just the allergen tag, so a butter recipe missing the tag
+   still tells the truth as written. */
+function allergyDetailText(r,force){
+  var raw=(r.algText||"none").trim();
+  var parts=raw==="none"?[]:raw.split(",").map(function(s){return s.trim()}).filter(Boolean);
+  var st=dairyStatus(r).status;
+  if(st!=="clean"&&!parts.some(function(p){return /^dairy\b/i.test(p)})) parts.unshift("dairy");
+  if(st!=="clean"&&(force||dairyProfileActive())){
+    var rest=parts.filter(function(p){return !/^dairy\b/i.test(p)});
+    if(st==="hard")
+      return "Contains: "+parts.join(", ")+". Cheese-heavy dairy recipe — kept out of dairy-free plans; the swap below is only if you keep it.";
+    return "Contains: "+(rest.length?rest.join(", "):"none listed")+". Dairy-free with swap — see Substitutions.";
+  }
+  return "Contains: "+(parts.length?parts.join(", "):"none listed")+".";
+}
 /* ---------- "Anything you don't eat?" = hard exclusion ----------
    Each tapped option removes matching meals from the plan:
    - No pork / No seafood / No beef: the recipe's ex tags, backed up
@@ -2380,15 +2601,17 @@ function dairyFreeTagHTML(r){ return isDairyFree(r)?"<span>Dairy-free</span>":""
      and dumplings as pork, beef broth as beef).
    - No spicy: the spicy flag, plus heat ingredients the flag missed
      (sriracha, chili/taco seasoning, curry paste).
-   - No dairy: any dairy ingredient or dairy hiding in the text.
+   - No dairy: only cheese-heavy dairy (dairyStatus "hard"). A
+     simple swap — butter alone, milk, yogurt, a little cheese —
+     is a SWAP, not an exclusion, same as No sugar below.
    - No vegetarian meals: any meal with no meat or fish in it —
      tofu, plant-based, bean, egg and cheese meals alike. (This is
      the opposite of the old reading, where "Vegetarian" meant the
      cook IS vegetarian; the option now says what it does.)
-   - No sugar is the one exception: it is a SWAP, not an exclusion.
-     Sweet meals stay, sugar/honey become monk fruit / stevia on the
-     card and on the shopping list. Only a SUGAR_ESSENTIAL recipe
-     (none today) would sink. */
+   - No sugar is a SWAP, not an exclusion. Sweet meals stay,
+     sugar/honey become monk fruit / stevia on the card and on the
+     shopping list. Only a SUGAR_ESSENTIAL recipe (none today)
+     would sink. */
 var FLESH_ING=MEAT.concat(["chickenBroth","beefBroth","creamChickenSoup","fishSauce"]);
 var DISLIKE_ING={
   pork:["groundPork","porkChops","bacon","hamDiced","pepperoni","sausage","smokedSausage","frozenDumplings"],
@@ -2408,7 +2631,7 @@ function dislikeTraits(r){
     if(d==="sugar") return; /* swap, not exclusion */
     if(d==="vegetarian"){ if(isVegetarianMeal(r)) out.push(d); }
     else if(d==="spicy"){ if(r.spicy||recipeHasIng(r,SPICY_ING)) out.push(d); }
-    else if(d==="dairy"){ if(!isDairyFree(r)) out.push(d); }
+    else if(d==="dairy"){ if(dairyStatus(r).status==="hard") out.push(d); }
     else if((r.ex||[]).indexOf(d)>-1||(DISLIKE_ING[d]&&recipeHasIng(r,DISLIKE_ING[d]))) out.push(d);
   });
   return out;
@@ -2416,6 +2639,17 @@ function dislikeTraits(r){
 function conflicts(r){
   var al = state.allergies.filter(function(a){return a!=="none"});
   var allergy=(r.al||[]).filter(function(a){return al.indexOf(a)>-1});
+  /* Dairy allergy: a simple swap (butter → non-dairy butter, milk,
+     yogurt, a little cheese) is auto-substituted, so it is not a
+     clash and never gets the fallback warning. Cheese-heavy dairy
+     still clashes. Dairy is read from the ingredients too, so a
+     cheese-heavy recipe missing its allergen tag still clashes. */
+  if(al.indexOf("dairy")>-1){
+    if(dairyStatus(r).status==="swap")
+      allergy=allergy.filter(function(a){return a!=="dairy"});
+    else if(dairyStatus(r).status==="hard"&&allergy.indexOf("dairy")===-1)
+      allergy.push("dairy");
+  }
   var dislike=dislikeTraits(r);
   /* No sugar only pushes a recipe back when no swap can save it;
      swappable sweet recipes stay and show their substitution. */
@@ -2878,11 +3112,13 @@ function parseIngredient(seg){
     amount:amount,note:note,slug:ingredientPhotoSlug(clean)
   };
 }
-function ingredientRowsHTML(r){
+function ingredientRowsHTML(r,forceDairy){
   var segs=r.ingText?expandIngredientSegs(r.ingText)
     :r.ing.map(function(p){return ING[p[0]].n});
   return '<ul class="inglist">'+segs.map(function(seg){
-    var p=parseIngredient(seg);
+    /* Dairy allergy / No dairy (or the Dairy-free filter): the row
+       itself is the swap — "Non-dairy butter", not "Butter". */
+    var p=parseIngredient(dairySwapText(seg,r,forceDairy));
     return '<li class="ingrow">'+
       '<img class="ingpic" src="assets/ingredients/'+p.slug+'.jpg" alt="" loading="lazy" decoding="async" '+
       'onerror="this.style.visibility=\'hidden\'">'+
@@ -2911,24 +3147,23 @@ function recipeTabKey(ev,btn){
   n.focus(); setRecipeTab(n,n.getAttribute("data-tab"));
 }
 var recipeDetailUid=0;
-function recipeDetailInner(r,extraDiet,readonly){
+function recipeDetailInner(r,extraDiet,readonly,forceDairy){
   var uid=++recipeDetailUid;
-  var swaps=dietSwapHTML(r,extraDiet)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r);
-  var alg=(r.algText||"none").trim();
+  var swaps=dietSwapHTML(r,extraDiet)+glutenFreeSwapHTML(r)+dairySwapHTML(r,forceDairy)+sugarSwapHTML(r);
   return '<div class="detailtabs" role="tablist" aria-label="Recipe details">'+
     '<button type="button" role="tab" id="rtab-'+uid+'-ing" aria-controls="rpanel-'+uid+'-ing" aria-selected="true" class="detailtab" data-tab="ingredients" onclick="setRecipeTab(this,\'ingredients\')" onkeydown="recipeTabKey(event,this)">Ingredients</button>'+
     '<button type="button" role="tab" id="rtab-'+uid+'-steps" aria-controls="rpanel-'+uid+'-steps" aria-selected="false" tabindex="-1" class="detailtab" data-tab="instructions" onclick="setRecipeTab(this,\'instructions\')" onkeydown="recipeTabKey(event,this)">Instructions</button></div>'+
     '<div class="detailpanel" role="tabpanel" id="rpanel-'+uid+'-ing" aria-labelledby="rtab-'+uid+'-ing" data-panel="ingredients">'+
-    '<p class="ingfor">For 4</p>'+ingredientRowsHTML(r)+
+    '<p class="ingfor">For 4</p>'+ingredientRowsHTML(r,forceDairy)+
     '<section class="detailsec"><h4>Equipment needed</h4>'+equipDetailHTML(r,true)+'</section>'+
-    '<section class="detailsec"><h4>Allergies</h4><p>Contains: '+esc(alg==="none"?"none listed":alg)+'.</p>'+
+    '<section class="detailsec"><h4>Allergies</h4><p>'+esc(allergyDetailText(r,forceDairy))+'</p>'+
     (r.flagText&&r.flagText!=="none"?'<p class="detailnote">Also note: '+esc(r.flagText)+'.</p>':'')+'</section>'+
     '<section class="detailsec"><h4>Substitutions</h4>'+(swaps||'<p class="subnone">None needed as written.</p>')+'</section>'+
     '</div>'+
     '<div class="detailpanel" role="tabpanel" id="rpanel-'+uid+'-steps" aria-labelledby="rtab-'+uid+'-steps" data-panel="instructions" hidden>'+
     '<div class="detailactions">'+videoBtnHTML(r)+'</div>'+
     (stepsFor(r).wayKey?'<p class="equipnote"><strong>Steps — the '+esc(equipShort(stepsFor(r).wayKey).toLowerCase())+' way:</strong></p>':'')+'<ol class="steplist">'+
-    stepsFor(r).steps.map(function(s){return '<li>'+stepPicHTML(s)+'<span class="steptext">'+esc(s)+'</span></li>'}).join("")+'</ol>'+
+    stepsFor(r).steps.map(function(s){return '<li>'+stepPicHTML(s)+'<span class="steptext">'+esc(dairySwapText(s,r,forceDairy))+'</span></li>'}).join("")+'</ol>'+
     (r.why?'<p class="equipnote">💡 '+esc(r.why)+'</p>':'')+
     '</div>';
 }
@@ -2936,7 +3171,15 @@ function mealCard(meal,r,idx,readonly){
   var c=conflicts(r);
   var warn="";
   if(!readonly){
-    if(c.allergy.length) warn+='<div class="warn">⚠ Contains '+esc(c.allergy.join(", "))+' — it only showed up because your answers left too few options. Swap it, or change your answers.</div>';
+    /* Simple-swap dairy never reaches here — conflicts() clears it.
+       Only cheese-heavy dairy warns, and says why. */
+    var hardDairy=dairyStatus(r).status==="hard"&&
+      (c.allergy.indexOf("dairy")>-1||c.dislike.indexOf("dairy")>-1);
+    if(c.allergy.length===1&&hardDairy)
+      warn+='<div class="warn">⚠ Cheese-heavy dairy recipe — kept out of dairy-free plans, and it only showed up because your answers left too few options. Swap it, or change your answers.</div>';
+    else if(c.allergy.length) warn+='<div class="warn">⚠ Contains '+esc(c.allergy.join(", "))+' — it only showed up because your answers left too few options. Swap it, or change your answers.</div>';
+    else if(c.dislike.length===1&&hardDairy)
+      warn+='<div class="warn">⚠ Cheese-heavy dairy recipe — you asked to keep dairy out, and it only showed up because your answers left too few options. Tap Swap for another.</div>';
     else if(c.dislike.length) warn+='<div class="warn">⚠ This is '+esc(c.dislike.map(function(d){return DISLIKE_LABEL[d]||d}).join(", "))+' — you asked to keep that out, and it only showed up because your answers left too few options. Tap Swap for another.</div>';
     if(c.dietBlocked.length) warn+='<div class="warn">⚠ Not '+esc(c.dietBlocked.map(function(d){return d==="kosher"?"Kosher":"Halal"}).join(" or "))+' as written, and no simple swap fixes it — it only showed up because your answers left too few options. Tap Swap for another.</div>';
     if(c.equipMissing.length) warn+='<div class="warn">⚠ Needs '+esc(c.equipMissing.map(equipShort).join(", ").toLowerCase())+' — you didn’t pick that equipment. Tap Swap, or update your kitchen in the questions.</div>';
@@ -3237,6 +3480,7 @@ function renderRecipes(){
     .concat(state.equipment.length?["Kitchen: "+state.equipment.map(equipShort).join(", ")] : ["Kitchen: everything"])
     .concat(state.allergies.filter(function(a){return a!=="none"}).map(function(a){return "No "+a}))
     .concat(state.dislikes.map(function(d){return d==="vegetarian"?"No vegetarian meals":"No "+d}));
+  chips=chips.filter(function(c,i){return chips.indexOf(c)===i}); /* allergy + No dairy = one chip */
   $("summary").innerHTML = chips.map(function(c){return "<span>"+esc(c)+"</span>"}).join("")+
     (past||locked?"":' <button class="chip" style="min-height:36px;padding:6px 12px;font-size:13px" onclick="changeAnswers()">Change answers</button>');
   $("summary").scrollLeft=0;
@@ -3313,10 +3557,12 @@ function listItemFor(r,ingId){
     delete variant.wid; applyVariantAvail(variant,action.code);
     return {key:ingId+"--"+action.code,ing:variant};
   }
-  /* Non-dairy: the list buys the swap. A Kosher/Halal action above
-     already wins where it covers this ingredient (tahini for yogurt
-     on meat, parmesan skipped), and those are non-dairy too. */
-  if(state.dislikes.indexOf("dairy")>-1 && NONDAIRY_SWAPS[ingId]){
+  /* Dairy allergy / No dairy: the list buys the swap — non-dairy
+     butter, oat milk, dairy-free cheese — never the dairy
+     original. A Kosher/Halal action above already wins where it
+     covers this ingredient (tahini for yogurt on meat, parmesan
+     skipped), and those are non-dairy too. */
+  if(dairyProfileActive() && NONDAIRY_SWAPS[ingId]){
     var dswap=NONDAIRY_SWAPS[ingId].list;
     var dvariant=Object.assign({},ING[ingId],{n:dswap.rename,p:dswap.pack||ING[ingId].p});
     delete dvariant.wid; applyVariantAvail(dvariant,dswap.code);
@@ -3997,6 +4243,11 @@ function setPickerView(v){ if(!picker) return; picker.view=v; picker.limit=24; r
 function setPickerSearch(v){ if(!picker) return; picker.search=v; picker.limit=24; renderPickerList(true); }
 function recipeMatches(r,q,meal){
   var hay=(r.name+" "+(meal||"")+" "+r.types.map(function(t){return TYPE_LABEL[t]||t}).join(" ")+" "+r.ing.map(function(p){return ING[p[0]].n}).join(" ")).toLowerCase();
+  /* Under a dairy rule the swap is searchable too — "non-dairy
+     butter" finds the butter recipes that swap. */
+  if(dairyProfileActive()&&dairyStatus(r).status==="swap")
+    hay+=" dairy-free with swap "+dairySwapsFor(r).join(" ").toLowerCase();
+  else if(dairyStatus(r).status==="clean") hay+=" dairy-free";
   return q.split(/\s+/).every(function(w){ return hay.indexOf(w)>-1; });
 }
 function pickerItems(){
@@ -4004,8 +4255,13 @@ function pickerItems(){
   var inPlan=picker.meal==="dinner"?state.pickedDinners:state.pickedBreakfasts;
   var items=ranked(pool,picker.meal).filter(function(r){ return inPlan.indexOf(r.id)===-1; });
   /* Don't-eat meals are not offered for swapping in either — unless
-     every remaining meal clashes, in which case the closest show. */
-  var cleanItems=items.filter(function(r){ return !dislikeTraits(r).length; });
+     every remaining meal clashes, in which case the closest show.
+     Cheese-heavy dairy is likewise not offered under a dairy
+     allergy / No dairy; simple-swap dairy is offered normally. */
+  var cleanItems=items.filter(function(r){
+    return !dislikeTraits(r).length&&
+      !(dairyProfileActive()&&dairyStatus(r).status==="hard");
+  });
   if(cleanItems.length) items=cleanItems;
   if(picker.view==="favorites") items=items.filter(function(r){ return isFav(r.id); });
   else if(favCount()) items=items.filter(function(r){return isFav(r.id);}).concat(items.filter(function(r){return !isFav(r.id);}));
@@ -4038,7 +4294,9 @@ function renderPickerList(resetScroll){
         return '<div class="pickrow"><span class="pickphoto"><img src="'+recipeImgSrc(r.img)+'" alt="" loading="lazy" decoding="async">'+favBtnHTML(r,"favheart small")+'</span>'+
           '<button type="button" class="pickmain" onclick="choosePick(\''+r.id+'\')">'+
           '<span style="min-width:0"><span class="pickname">'+esc(r.name)+'</span>'+
-          '<span class="pickmeta">⏱ '+(r.time||(r.mins+" min"))+' · '+money(costPerServing(r))+'/serving'+(isFav(r.id)?' · ♥ Favorite':'')+'</span>'+macroLineHTML(r)+'</span>'+
+          '<span class="pickmeta">⏱ '+(r.time||(r.mins+" min"))+' · '+money(costPerServing(r))+'/serving'+(isFav(r.id)?' · ♥ Favorite':'')+
+          (dairyProfileActive()&&dairyStatus(r).status==="swap"?' · Dairy-free with swap':
+           dairyProfileActive()&&dairyStatus(r).status==="clean"?' · Dairy-free':'')+'</span>'+macroLineHTML(r)+'</span>'+
           '<span class="pickgo">'+(picker.idx>-1?"Swap it":"Add ＋")+'</span></button></div>';
       }).join("")+(items.length>shown.length
         ? '<button class="btn ghost pickmore" onclick="pickerMore()">Show more '+mealWord+' ('+(items.length-shown.length)+' more)</button>' : "");
@@ -4100,6 +4358,8 @@ function renderBrowse(){
     ? (user
       ? "Just the recipes you saved, newest first. Search to look one up, tap Add to my plan and pick a week, or tap its heart again to remove it."
       : "Your saved recipes will live here. Favorites save to your profile — log in or create your account, then tap the heart on a recipe’s photo.")
+    : browseFilter==="dairyfree"
+    ? "Dairy-free meals first as written, then the ones a simple swap makes dairy-free — butter → non-dairy butter, milk → oat milk, a little cheese → dairy-free cheese. The swap is shown on each card, the ingredients read as the swap, and with a dairy allergy or No dairy in your answers your shopping list buys the swap. Cheese-heavy meals are left out. Tap Recipe to peek, or tap Add to my plan and pick a week."
     : dietFilter
     ? (dietFilter==="kosher"?"Kosher":"Halal")+" meals first as written, then the ones a simple swap makes "+(dietFilter==="kosher"?"kosher":"halal")+" — the swap is shown on each card, and your shopping list buys the swap. Tap Recipe to peek, or tap Add to my plan and pick a week."
     : "All "+(RECIPES.length+BREAKFASTS.length)+" recipes — "+RECIPES.length+" dinners + "+BREAKFASTS.length+" breakfasts — each labeled with the equipment it needs. Tap the heart on a recipe’s photo to save it to Favorites.";
@@ -4124,7 +4384,16 @@ function browseItems(){
   BREAKFASTS.forEach(function(r){items.push({r:r,meal:"breakfast"})});
   if(browseView==="favorites") items=items.filter(function(x){return isFav(x.r.id)});
   if(bf==="dinner"||bf==="breakfast") items=items.filter(function(x){return x.meal===bf});
-  else if(bf==="dairyfree") items=items.filter(function(x){return isDairyFree(x.r)});
+  else if(bf==="dairyfree"){
+    /* Naturally dairy-free first, then simple-swap dairy (butter,
+       milk, yogurt, a little cheese) with the swap shown; only
+       cheese-heavy dairy is left out. */
+    items=items.filter(function(x){return dairyAllowed(x.r)});
+    items=items.map(function(x,i){return {x:x,i:i}}).sort(function(a,b){
+      var rank=function(y){return dairyStatus(y.x.r).status==="clean"?0:1};
+      return rank(a)-rank(b)||a.i-b.i;
+    }).map(function(y){return y.x});
+  }
   else if(dietFilter){
     /* Compliant as written first, then compliant-with-a-swap; only a
        recipe with no sensible swap is left out. */
@@ -4216,6 +4485,9 @@ function recipeInWeek(id,meal,key){
   return !!(plan&&(meal==="dinner"?plan.dinners:plan.breakfasts).indexOf(id)>-1);
 }
 function browseCard(r,meal,dietFilter){
+  /* Under the Dairy-free filter the swap is applied on the card
+     even without a dairy rule in the profile. */
+  var forceDairy=browseView!=="favorites"&&browseFilter==="dairyfree";
   var inPlan=planningWeekKeys().some(function(key){return recipeInWeek(r.id,meal,key)});
   var addLabel=inPlan?"✓ In my plan — add to another week":"＋ Add to my plan";
   return '<article class="recipe"><span class="recipephoto"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">'+favBtnHTML(r,"favheart")+'</span>'+
@@ -4223,10 +4495,10 @@ function browseCard(r,meal,dietFilter){
     '<div class="meta"><span>⏱ '+(r.time||(r.mins+' min'))+'</span><span><b>'+money(costPerServing(r))+'</b> / serving est.</span></div>'+
     macroRowHTML(r)+
     equipBadgesHTML(r)+
-    '<div class="tags">'+r.types.map(function(t){return "<span>"+TYPE_LABEL[t]+"</span>"}).join("")+dairyFreeTagHTML(r)+dietTagsHTML(r,dietFilter)+'</div>'+dietSwapHTML(r,dietFilter)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r)+
+    '<div class="tags">'+r.types.map(function(t){return "<span>"+TYPE_LABEL[t]+"</span>"}).join("")+dairyFreeTagHTML(r,forceDairy)+dietTagsHTML(r,dietFilter)+'</div>'+dietSwapHTML(r,dietFilter)+glutenFreeSwapHTML(r)+dairySwapHTML(r,forceDairy)+sugarSwapHTML(r)+
     '<div class="rbtns"><button class="addbtn'+(inPlan?" inplan":"")+'" onclick="openWeekPicker(\''+r.id+'\')" aria-haspopup="dialog" aria-label="Add '+escAttr(r.name)+' to my plan — pick a week">'+addLabel+'</button>'+
     '<button class="view" onclick="toggleDetail(\'browse-'+r.id+'\',this)">Recipe</button></div></div>'+
-    '<div class="detail" id="d-browse-'+r.id+'">'+recipeDetailInner(r,dietFilter)+'</div></article>';
+    '<div class="detail" id="d-browse-'+r.id+'">'+recipeDetailInner(r,dietFilter,false,forceDairy)+'</div></article>';
 }
 /* Add to my plan: pick the week first. Every row says which week,
    its dates, and how many meals are already planned there. */
@@ -4970,11 +5242,16 @@ function weekListStats(plan){
     var t=listCombinedTotal(left,st);
     if(!best||t<best.total) best={store:st,total:t};
   });
-  var full=Math.min.apply(null,Object.keys(STORES).map(function(st){return listCombinedTotal(list,st)}));
+  var fullBest=null;
+  Object.keys(STORES).forEach(function(st){
+    var t=listCombinedTotal(list,st);
+    if(!fullBest||t<fullBest.total) fullBest={store:st,total:t};
+  });
   state.pickedDinners=keep.d; state.pickedBreakfasts=keep.b;
   state.people=keep.p; state.checked=keep.c;
   return {items:list.length,toBuy:left.length,checked:list.length-left.length,
-    total:best?best.total:0,fullTotal:full,store:best?best.store:""};
+    total:best?best.total:0,fullTotal:fullBest?fullBest.total:0,
+    store:best?best.store:"",fullStore:fullBest?fullBest.store:""};
 }
 function dashIcon(kind){
   var paths={
@@ -5013,6 +5290,14 @@ function renderDashboard(){
   var prog=hasCur?planProgress(plan):null;
   var nextProg=hasNext?planProgress(nextPlan):null;
   var stats=weekListStats(hasCur?plan:null);
+  var nextStats=weekListStats(hasNext?nextPlan:null);
+  /* Purchased clears the to-buy count here just like the grocery
+     badge, even when items were never checked off. From Friday,
+     a purchased this week hands the nudge to next week. */
+  var curPurchased=hasCur&&planGroceriesPurchased(plan,stats);
+  var nextPurchased=hasNext&&planGroceriesPurchased(nextPlan,nextStats);
+  var fridayNudge=isFridayOnward()&&curPurchased&&!nextPurchased;
+  var itemsToBuy=curPurchased?0:stats.toBuy;
   var first=(user.name||"Cook").split(" ")[0];
   var hour=new Date().getHours();
   var hello=hour<12?"Good morning":hour<18?"Good afternoon":"Good evening";
@@ -5025,10 +5310,13 @@ function renderDashboard(){
       (plan.people?" · for "+plan.people+(plan.people===1?" person":" people"):"")
     : "Nothing planned yet for "+fmtWeekRange(curKey);
   var itemsSub=hasCur
-    ? (stats.checked?stats.checked+" of "+stats.items+" checked off":"on your grocery list")
+    ? (curPurchased?"groceries purchased for this week"
+      :stats.checked?stats.checked+" of "+stats.items+" checked off":"on your grocery list")
     : "plan meals and your list builds itself";
   var totalSub=hasCur
-    ? "approx. "+(stats.checked?"still to buy":"total")+" · cheapest at "+(STORES[stats.store]?STORES[stats.store].name:"your store")+" est."
+    ? (curPurchased
+      ? "approx. total · groceries purchased · cheapest at "+(STORES[stats.fullStore]?STORES[stats.fullStore].name:"your store")+" est."
+      : "approx. "+(stats.checked?"still to buy":"total")+" · cheapest at "+(STORES[stats.store]?STORES[stats.store].name:"your store")+" est.")
     : "your approx. total shows here once meals are planned";
   /* Optional weekly budget: the bar compares the full estimated
      list total with the budget the member set. */
@@ -5128,7 +5416,7 @@ function renderDashboard(){
       sub:prog.picked+" of "+prog.want+" meals picked — "+missing.join(" + ")+" to go.",
       btn:"Continue →",onclick:"continuePlanning('"+curKey+"')"});
   }
-  if(hasCur&&stats.toBuy>0){
+  if(hasCur&&!curPurchased&&stats.toBuy>0){
     alerts.push({icon:"cart",title:"Your grocery list is ready",
       sub:stats.toBuy+(stats.toBuy===1?" item":" items")+" to buy · approx. "+money(stats.total)+
         " at "+(STORES[stats.store]?STORES[stats.store].name:"your store")+" est."+
@@ -5136,10 +5424,37 @@ function renderDashboard(){
       btn:"View list →",onclick:"openGroceryWeek('"+curKey+"')"});
   }else if(hasCur&&stats.items>0){
     alerts.push({icon:"check",title:"Grocery list done",
-      sub:"Everything’s checked off for this week. Nice shopping.",
+      sub:curPurchased
+        ? "Groceries purchased for this week. Nice shopping."
+        : "Everything’s checked off for this week. Nice shopping.",
       btn:"View list",ghost:true,onclick:"openGroceryWeek('"+curKey+"')"});
   }
-  if(!hasNext){
+  /* Friday reminder: this week's groceries are in, so the nudge
+     moves to next week — prepare it, finish it, or order its
+     groceries — until next week's groceries are purchased. It
+     replaces the generic next-week alert below, never duplicates
+     it, and stays through the weekend. */
+  if(fridayNudge){
+    var fridayWord=today.getDay()===5?"Friday: ":"";
+    if(!hasNext){
+      alerts.unshift({icon:"bell",title:fridayWord+"Prepare next week",
+        sub:"This week’s groceries are purchased. Next week ("+fmtWeekDates(nextKey)+
+          ") isn’t planned yet — pick the meals now and order the groceries before Monday.",
+        btn:"Plan next week →",onclick:"planWeek('"+nextKey+"')"});
+    }else if(nextProg.partial){
+      alerts.unshift({icon:"bell",title:fridayWord+"Finish next week",
+        sub:"This week’s groceries are purchased. Next week is "+nextProg.picked+" of "+
+          nextProg.want+" meals picked for "+fmtWeekRange(nextKey)+
+          " — finish the plan, then order its groceries.",
+        btn:"Continue →",onclick:"continuePlanning('"+nextKey+"')"});
+    }else{
+      alerts.unshift({icon:"cart",title:fridayWord+"Order next week’s groceries",
+        sub:"This week’s groceries are purchased. Next week ("+fmtWeekDates(nextKey)+") has "+
+          nextStats.toBuy+(nextStats.toBuy===1?" item":" items")+" to buy · approx. "+
+          money(nextStats.total)+" at "+(STORES[nextStats.store]?STORES[nextStats.store].name:"your store")+" est.",
+        btn:"View next list →",onclick:"openGroceryWeek('"+nextKey+"')"});
+    }
+  }else if(!hasNext){
     alerts.push({icon:"bell",title:"Next week isn’t planned yet",
       sub:fmtWeekDates(nextKey)+" — plan it now and future you says thanks.",
       btn:"Plan it →",onclick:"planWeek('"+nextKey+"')"});
@@ -5169,11 +5484,11 @@ function renderDashboard(){
     '<div class="dashgrid"><div class="dashstats">'+
     '<div class="dashstat"><span class="dicon">'+dashIcon("cal")+'</span><span><b>'+mealsCount+'</b>'+
     '<span>meals planned<br>'+esc(mealsSub)+'</span></span></div>'+
-    '<div class="dashstat"><span class="dicon">'+dashIcon("cart")+'</span><span><b>'+stats.toBuy+'</b>'+
+    '<div class="dashstat"><span class="dicon">'+dashIcon("cart")+'</span><span><b>'+itemsToBuy+'</b>'+
     '<span>items to buy<br>'+esc(itemsSub)+'</span></span></div>'+
     '</div><div class="dashtotal">'+
     '<span class="dtlabel">Approx. grocery total</span>'+
-    '<span class="dtbig">'+(hasCur?money(stats.total):"—")+'</span>'+
+    '<span class="dtbig">'+(hasCur?money(curPurchased?stats.fullTotal:stats.total):"—")+'</span>'+
     '<span class="dtsub">'+esc(totalSub)+'</span>'+budgetHTML+
     '</div></div>'+thumbs+'</section>'+
     nextHTML+
@@ -5239,6 +5554,7 @@ function answersSummaryHTML(){
     .concat(state.equipment.length?["Kitchen: "+state.equipment.map(equipShort).join(", ")] : ["Kitchen: everything"])
     .concat(state.allergies.filter(function(a){return a!=="none"}).map(function(a){return "No "+a}))
     .concat(state.dislikes.map(function(d){return d==="vegetarian"?"No vegetarian meals":"No "+d}));
+  chips=chips.filter(function(c,i){return chips.indexOf(c)===i}); /* allergy + No dairy = one chip */
   return '<div class="summary center" aria-label="Your selected filters">'+chips.map(function(c){return "<span>"+esc(c)+"</span>"}).join("")+'</div>';
 }
 function emailFieldHTML(id,label){
@@ -5484,9 +5800,9 @@ function renderProfile(){
       prefChips("types",q.types.opts,user.types,true)+'</div>'+
     '<div class="prefsec"><h3>Your kitchen equipment</h3><p>Meals are picked to match what you have \u2014 air fryer, slow cooker, rice maker, blender and all. Untap everything to see every recipe.</p>'+
       prefChips("equipment",q.equipment.opts,user.equipment||[],true)+'</div>'+
-    '<div class="prefsec"><h3>Allergies</h3><p>Meals with these stay at the back of the line.</p>'+
+    '<div class="prefsec"><h3>Allergies</h3><p>Meals with these stay at the back of the line. Dairy is the exception when a simple swap works: butter becomes non-dairy butter (milk, yogurt, and a little cheese swap too), shown on the recipe and bought on your list. Cheese-heavy meals stay at the back.</p>'+
       prefChips("allergies",q.allergies.opts,user.allergies,true)+'</div>'+
-    '<div class="prefsec"><h3>Things you don\u2019t eat</h3><p>Kept out of your plan, no judgment \u2014 including vegetarian meals, if you tap that. No sugar is the exception: the meal stays and sugar and honey swap for a monk fruit / stevia substitute your list buys instead.</p>'+
+    '<div class="prefsec"><h3>Things you don\u2019t eat</h3><p>Kept out of your plan, no judgment \u2014 including vegetarian meals, if you tap that. No sugar and No dairy are the exceptions where a simple swap works: sugar and honey swap for a monk fruit / stevia substitute, and butter, milk, yogurt, or a little cheese swap for the non-dairy version your list buys instead. Cheese-heavy meals are still kept out.</p>'+
       prefChips("dislikes",q.dislikes.opts,user.dislikes,true)+'</div>'+
     '<div class="prefsec"><h3>Preferred store</h3><p>Marked as your usual store on the grocery list. Prices still show for all three.</p>'+
       prefChips("store",[["aldi","Aldi"],["kroger","Kroger"],["walmart","Walmart"],["","No preference"]],user.store,false)+'</div>'+
