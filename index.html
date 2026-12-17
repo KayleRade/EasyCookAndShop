@@ -154,10 +154,10 @@ footer .legallinks .downloadbtn{border:2px solid #000;background:#fff;color:#000
 .steppic svg{width:26px;height:26px;display:block}
 .steptext{flex:1;min-width:0;padding-top:2px}
 .steptext::before{content:counter(step) ". ";font-weight:800;color:#111}
-/* Watch on YouTube + Save to favorites: centered as a pair in the
-   middle of the card on mobile and desktop (wrapping to two centered
-   rows when the card is too narrow for both side by side). */
-.detailactions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin:2px 0 10px;text-align:center}
+/* Watch on YouTube, with Save to favorites centered below it —
+   the one place to favorite a recipe, on mobile and desktop alike
+   (no heart overlaid on the photo). */
+.detailactions{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;margin:2px 0 10px;text-align:center}
 .videobtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#000;color:#fff;text-decoration:none;font-weight:800;font-size:15px;border-radius:999px;padding:11px 18px;margin:0;min-height:44px}
 .videobtn:active{transform:translateY(1px)}
 
@@ -371,9 +371,6 @@ button.weekcard:active{transform:translateY(1px)}
 .favbtn .heartpath{fill:none;stroke:#000;stroke-width:2;stroke-linejoin:round}
 .favbtn.on .heartpath{fill:#000}
 .favbtn:active{transform:scale(.92)}
-.favbtn.onphoto{position:absolute;top:10px;right:10px;z-index:2;width:44px;height:44px;min-height:44px;border-radius:50%;border:1.5px solid rgba(0,0,0,.16);background:rgba(255,255,255,.95);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.2)}
-.favbtn.onphoto svg{width:22px;height:22px}
-.favbtn.onphoto.left{right:auto;left:10px}
 .favdetail{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:9px 15px;font-weight:800;font-size:14px;margin:0;min-height:44px}
 .favdetail svg{width:19px;height:19px}
 .favdetail.on{border-color:#000;background:var(--mint)}
@@ -516,7 +513,7 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
     <div class="summary" id="summary" aria-label="Your selected filters"></div>
     <div class="repeatbox" id="pastRepeat" style="display:none"></div>
     <h3 class="mealhead" id="dinnerHead">🍽️ Dinners</h3>
-    <p class="mealsub" id="dinnerSub">Don’t like one? Tap <strong>Swap</strong> to pick a different dinner — all recipes, or just your favorites. Tap the <strong>♥</strong> on any meal to save it to Favorites.</p>
+    <p class="mealsub" id="dinnerSub">Don’t like one? Tap <strong>Swap</strong> to pick a different dinner — all recipes, or just your favorites. Open <strong>Recipe</strong> and tap <strong>Save to favorites</strong> to save a meal to Favorites.</p>
     <div class="mealplanlist" id="dinnerGrid"></div>
     <div id="breakfastSection">
       <h3 class="mealhead" id="breakfastHead">☀️ Breakfasts</h3>
@@ -600,7 +597,7 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
   <!-- BROWSE ALL RECIPES -->
   <section class="screen" id="s-browse">
     <h2 class="sec" id="browseTitle">Recipes</h2>
-    <p class="sub" id="browseSub">Every dinner and breakfast in the library. Tap the <strong>♥</strong> on any recipe to save it, then flip to Favorites to see just yours.</p>
+    <p class="sub" id="browseSub">Every dinner and breakfast in the library. Open a recipe and tap <strong>Save to favorites</strong> to save it, then flip to Favorites to see just yours.</p>
     <div class="segtoggle" role="group" aria-label="All recipes or favorites">
       <button id="segAll" class="sel" onclick="setBrowseView('all')" aria-pressed="true">All recipes</button>
       <button id="segFav" onclick="setBrowseView('favorites')" aria-pressed="false"><svg class="heartico" viewBox="0 0 24 24" aria-hidden="true"><path class="heartpath" d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Favorites <span class="favcount">0</span></button>
@@ -2294,8 +2291,10 @@ function mealCard(meal,r,idx,readonly){
     if(c.equipMissing.length) warn+='<div class="warn">⚠ Needs '+esc(c.equipMissing.map(equipShort).join(", ").toLowerCase())+' — you didn’t pick that equipment. Tap Swap, or update your kitchen in the questions.</div>';
   }
   var ings = r.ing.map(function(p){return ING[p[0]].n}).join(", ");
-  /* Past week: view the recipe only — no heart, no swap, no price. */
-  return '<article class="recipe">'+(readonly?"":favBtnHTML(r,"onphoto left"))+'<div class="mealcardmain">'+
+  /* Past week: view the recipe only — no swap, no price. No heart
+     sits on the photo in any week; favoriting lives in the recipe
+     detail, below Watch on YouTube. */
+  return '<article class="recipe"><div class="mealcardmain">'+
     '<img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">'+
     '<div class="rbody"><div class="daylabel">'+(meal==="dinner"?"Dinner":"Breakfast")+' '+(idx+1)+' of '+(meal==="dinner"?state.pickedDinners.length:state.pickedBreakfasts.length)+'</div>'+
     '<h3>'+esc(r.name)+'</h3>'+
@@ -3048,10 +3047,12 @@ function repeatPlan(plan){
 
 
 /* ---------- favorites ----------
-   One heart, everywhere a recipe appears (meal plan, Recipes, recipe
-   detail, swap picker). Favorites live on the profile (user.favorites,
-   recipe ids in the order hearted) so they survive tab switches and
-   new meal plans. Logged out, tapping a heart opens a friendly prompt
+   Favoriting lives in the recipe detail — the Save to favorites
+   button below Watch on YouTube (plus the heart beside each row in
+   the swap picker). No heart is overlaid on recipe photos, on
+   mobile or desktop. Favorites live on the profile (user.favorites,
+   recipe ids in the order saved) so they survive tab switches and
+   new meal plans. Logged out, tapping Save to favorites opens a prompt
    instead of navigating away; the recipe is remembered (pendingFav)
    and saved the moment they log in or finish creating an account. */
 var HEART_PATH="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z";
@@ -3072,7 +3073,7 @@ function refreshHearts(id){
   var on=isFav(id), r=recipeById(id);
   document.querySelectorAll('[data-fav="'+id+'"]').forEach(function(b){
     b.classList.toggle("on",on); b.setAttribute("aria-pressed",on);
-    if(b.classList.contains("onphoto")||b.classList.contains("pickfav"))
+    if(b.classList.contains("pickfav"))
       b.setAttribute("aria-label",(on?"Remove ":"Save ")+(r?r.name:"")+(on?" from favorites":" to favorites"));
   });
   document.querySelectorAll('[data-favlabel="'+id+'"]').forEach(function(el){ el.textContent=on?"Saved to favorites":"Save to favorites"; });
@@ -3204,7 +3205,7 @@ function renderPickerList(resetScroll){
   var mealWord=picker.meal==="dinner"?"dinners":"breakfasts";
   if(picker.view==="favorites"&&!user){
     body.innerHTML='<div class="pickempty"><div class="bigheart">'+heartSVG()+'</div>'+
-      '<p><strong>Favorites save to your profile.</strong><br>Log in or create your account, tap the ♥ on any recipe, and your favorites will be waiting here when you swap.</p>'+
+      '<p><strong>Favorites save to your profile.</strong><br>Log in or create your account, open a recipe and tap Save to favorites, and your favorites will be waiting here when you swap.</p>'+
       '<button class="btn" onclick="favPromptLogin(\'recipes\')">Log in</button></div>';
   }else{
     var items=pickerItems();
@@ -3214,8 +3215,8 @@ function renderPickerList(resetScroll){
         ? '<div class="pickempty"><p>No '+(picker.view==="favorites"?"favorites":mealWord)+' match “'+esc(picker.search.trim())+'”.</p></div>'
         : '<div class="pickempty"><div class="bigheart">'+heartSVG()+'</div>'+
           (mealFavs>0
-            ? '<p><strong>Your favorite '+mealWord+' are already in this plan 🎉</strong><br>Heart another '+picker.meal+' and it will show up here too.</p>'
-            : '<p><strong>No favorite '+mealWord+' yet.</strong><br>Tap the heart on any '+picker.meal+' and it will show up here, ready to swap in.</p>')+
+            ? '<p><strong>Your favorite '+mealWord+' are already in this plan 🎉</strong><br>Save another '+picker.meal+' to favorites and it will show up here too.</p>'
+            : '<p><strong>No favorite '+mealWord+' yet.</strong><br>Open a '+picker.meal+' recipe and tap Save to favorites, and it will show up here, ready to swap in.</p>')+
           '<button class="btn ghost" onclick="setPickerView(\'all\')">Browse all '+mealWord+'</button></div>';
     }else{
       var shown=items.slice(0,picker.limit);
@@ -3281,11 +3282,11 @@ function renderBrowse(){
   });
   $("browseSub").textContent=favView
     ? (user
-      ? "Just the recipes you hearted, newest first. Search to look one up, add one straight to your plan, or tap a heart to remove it."
-      : "Your hearted recipes will live here. Favorites save to your profile — log in or create your account, then tap the ♥ on any recipe.")
+      ? "Just the recipes you saved, newest first. Search to look one up, add one straight to your plan, or open one and tap Saved to favorites to remove it."
+      : "Your saved recipes will live here. Favorites save to your profile — log in or create your account, then open a recipe and tap Save to favorites.")
     : dietFilter
     ? (dietFilter==="kosher"?"Kosher":"Halal")+" meals first as written, then the ones a simple swap makes "+(dietFilter==="kosher"?"kosher":"halal")+" — the swap is shown on each card, and your shopping list buys the swap. Tap Recipe to peek, or add one straight to your meal plan."
-    : "All "+(RECIPES.length+BREAKFASTS.length)+" recipes — "+RECIPES.length+" dinners + "+BREAKFASTS.length+" breakfasts — each labeled with the equipment it needs. Tap the ♥ on any recipe to save it to Favorites.";
+    : "All "+(RECIPES.length+BREAKFASTS.length)+" recipes — "+RECIPES.length+" dinners + "+BREAKFASTS.length+" breakfasts — each labeled with the equipment it needs. Open a recipe and tap Save to favorites to save it to Favorites.";
   $("browseFilters").innerHTML=BROWSE_FILTERS.map(function(f){
     return '<button class="fchip'+(browseFilter===f[0]?" sel":"")+'" onclick="setBrowseFilter(\''+f[0]+'\')" aria-pressed="'+(browseFilter===f[0])+'">'+f[1]+'</button>';
   }).join("");
@@ -3344,7 +3345,7 @@ function renderBrowseGrid(){
   if(browseView==="favorites"&&favCount()===0&&!browseSearch.trim()){
     grid.innerHTML='<div class="empty" style="grid-column:1/-1"><div class="big">'+heartSVG()+'</div>'+
       '<h3>No favorites yet</h3>'+
-      '<p>No favorites yet — tap the heart on any recipe and it will show up here, ready to swap into any week.</p>'+
+      '<p>No favorites yet — open a recipe and tap Save to favorites and it will show up here, ready to swap into any week.</p>'+
       '<button class="btn" onclick="setBrowseView(\'all\')">Browse all recipes</button></div>';
   }else if(browseView==="favorites"){
     grid.innerHTML='<div class="empty" style="grid-column:1/-1"><div class="big">'+heartSVG()+'</div>'+
@@ -3369,7 +3370,7 @@ function setBrowseEquip(f){ browseEquip=f; renderBrowse(); }
 function browseCard(r,meal,dietFilter){
   var inPlan=(meal==="dinner"?state.pickedDinners:state.pickedBreakfasts).indexOf(r.id)>-1;
   var ings=r.ing.map(function(p){return ING[p[0]].n}).join(", ");
-  return '<article class="recipe">'+favBtnHTML(r,"onphoto")+'<img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">'+
+  return '<article class="recipe"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">'+
     '<div class="rbody"><div class="daylabel">'+(meal==="dinner"?"🍽️ Dinner":"☀️ Breakfast")+'</div><h3>'+esc(r.name)+'</h3>'+
     '<div class="meta"><span>⏱ '+(r.time||(r.mins+' min'))+'</span><span><b>'+money(costPerServing(r))+'</b> / serving est.</span></div>'+
     equipBadgesHTML(r)+
