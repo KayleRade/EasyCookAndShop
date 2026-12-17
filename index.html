@@ -496,6 +496,13 @@ button.weekcard:active{transform:translateY(1px)}
 .prefsec .chips .chip{height:64px;min-height:64px}
 .toast{position:fixed;left:50%;transform:translate(-50%,16px);bottom:calc(195px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:40;background:var(--dark);color:#fff;font-weight:700;padding:13px 20px;border-radius:24px;box-shadow:0 12px 30px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:min(440px,calc(100vw - 36px));text-align:center;font-size:14.5px;line-height:1.4}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+/* A toast with an action (Added to Next week · dates — View) is
+   tappable and stays up longer, so where a meal landed is never a
+   guess and the week it landed in is one tap away. */
+.toast.has-action{pointer-events:auto;display:flex;align-items:center;gap:14px;text-align:left;padding:9px 9px 9px 20px;border-radius:999px;width:min(440px,calc(100vw - 36px))}
+.toast .toastmsg{flex:1;min-width:0}
+.toastaction{flex:none;background:#fff;color:#000;border:0;border-radius:999px;padding:10px 19px;font-weight:800;font-size:14.5px;min-height:44px}
+.toastaction:active{transform:translateY(1px)}
 /* ---------- favorites: heart on the photo, All/Favorites toggle, swap picker ----------
    Every recipe card carries a little heart on its picture — Recipes,
    My Meal Plan, the swap/add picker, Past meals, the grocery-list
@@ -557,6 +564,21 @@ button.weekcard:active{transform:translateY(1px)}
 .empty .big .heartpath{fill:none;stroke:#000;stroke-width:2;stroke-linejoin:round}
 .pickempty p{margin:0 auto 18px;max-width:30em}
 .pickmore{width:100%;margin:2px 0 8px}
+/* Add to my plan week picker: This / Next / In 2 / In 3 weeks,
+   each with its dates and meal count. A week whose groceries are
+   purchased is Locked and disabled — adding never lands there
+   silently, or anywhere else without the cook picking the week. */
+.weekpick{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid var(--line);border-radius:18px;padding:15px 16px;margin-bottom:10px;background:#fff;color:var(--ink);min-height:74px}
+.weekpick:active{transform:translateY(1px)}
+.weekpick:disabled{opacity:.55;cursor:not-allowed;background:#fafafa}
+.weekpick:disabled:active{transform:none}
+.weekpick .wp-main{flex:1;min-width:0}
+.weekpick .wp-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:17px;font-weight:800;letter-spacing:-.01em;line-height:1.25}
+.weekpick .wp-sub{display:block;color:var(--mut);font-weight:600;font-size:13.5px;line-height:1.45;margin-top:3px}
+.weekpick .wp-go{flex:none;font-weight:800;background:#000;color:#fff;border-radius:999px;padding:9px 15px;font-size:13.5px;white-space:nowrap}
+.weekpick .wp-go.remove{background:#fff;color:#000;border:1.5px solid var(--line)}
+.weekpick .wp-go.locked{background:#e5e5e5;color:#404040}
+@media(max-width:540px){.weekpick{padding:13px 14px;gap:10px}.weekpick .wp-go{padding:8px 12px}}
 @media(prefers-reduced-motion:reduce){.sheet{animation:none}.favbtn:active{transform:none}}
 @media(max-width:820px){.grid{grid-template-columns:repeat(2,1fr)}.duet img{height:240px}.storebtns{grid-template-columns:1fr}}
 @media(max-width:540px){.grid{grid-template-columns:1fr}.recipe img{height:190px}.chips{gap:9px}.chips .chip{height:78px;min-height:78px;padding:8px;font-size:15px;gap:6px}.chips .chip::before{width:16px;left:10px;top:8px}.chip small{font-size:12px}.prefsec .chips .chip{height:70px;min-height:70px}.wrap{padding:0 14px 170px}.tab{font-size:10.5px}.pill{display:none}.profilebtn{padding-right:11px}.storebtn .stotal{font-size:30px}.duet{gap:9px}.duet img{height:190px;border-radius:20px}.duet figcaption{left:9px;top:9px;font-size:12px;padding:5px 10px}.startbtn{font-size:18px;padding:17px 28px;width:min(100%,360px)}.startwrap .downloadbtn{width:min(100%,360px)}}
@@ -1438,6 +1460,7 @@ var hasPlan = false, user = null, authReturn = "profile", browseFilter = "all", 
    doesn't immediately re-lock swaps the cook just unlocked. */
 var groceriesUndoWeeks = {};
 var browseView = "all", browseSearch = "", pendingFav = null, favReturn = "browse", picker = null;
+var weekPickerId = null; /* recipe whose Add to my plan week picker is open */
 /* ---------- weekly plans, by week ----------
    Every plan belongs to a week, keyed by its Monday (local date,
    "2026-12-14"). weekPlans holds this week, the coming weeks, and
@@ -1493,7 +1516,7 @@ function weekRelativeLabel(key){
   var off=weekOffsetOf(key);
   if(off===0) return "This week";
   if(off===1) return "Next week";
-  if(off===2) return "In 2 weeks";
+  if(off>=2) return "In "+off+" weeks";
   if(off===-1) return "Last week";
   return fmtWeekRange(key);
 }
@@ -1503,7 +1526,7 @@ function weekTitle(key,past){
   if(!key) return past?"Past week":"My Meal Plan";
   var range=fmtWeekRange(key), off=weekOffsetOf(key);
   if(past||off<0) return "Past week · "+range;
-  if(off<=2) return weekRelativeLabel(key)+" · "+range;
+  if(off<=3) return weekRelativeLabel(key)+" · "+range;
   return range;
 }
 var EXAMPLE_WEEKS=[
@@ -1599,8 +1622,10 @@ function loadWeekIntoState(key){
    button, or every grocery item checked off — Swap it goes away,
    the Cooked toggle takes its place beside Recipe, and swaps lock
    for that week in the weekly plan. The Recipes tab is never
-   locked: it always browses, filters, and adds — to the next
-   unlocked week when this one is purchased (see browseTargetWeek).
+   locked: it always browses, filters, and adds — Add to my plan
+   opens a week picker (This / Next / In 2 / In 3 weeks), so the cook
+   chooses where a recipe lands and a purchased week is Locked
+   there, never silently skipped or silently added to.
    Both persist with the week plan in the profile, exactly like
    check-offs. */
 function planCookedCount(plan){
@@ -1770,10 +1795,29 @@ function renderTabs(){
      phones; only touch the DOM when something actually changed. */
   if(html!==lastTabsHTML){ lastTabsHTML=html; $("tabbarInner").innerHTML=html; }
 }
-var toastTimer=null;
-function showToast(msg){
-  var t=$("toast"); t.textContent=msg; t.classList.add("show");
-  clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("show")},2600);
+var toastTimer=null, toastAction=null;
+/* Plain toast, or one with an action button — showToast(msg,"View",fn)
+   — for confirmations the cook may want to follow, like a recipe
+   added to a chosen week. Action toasts stay up longer. */
+function showToast(msg,actionLabel,actionFn){
+  var t=$("toast");
+  toastAction=(actionLabel&&actionFn)?actionFn:null;
+  if(toastAction){
+    t.innerHTML='<span class="toastmsg">'+esc(msg)+'</span>'+
+      '<button type="button" class="toastaction" onclick="runToastAction()">'+esc(actionLabel)+'</button>';
+    t.classList.add("has-action");
+  }else{
+    t.textContent=msg;
+    t.classList.remove("has-action");
+  }
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){t.classList.remove("show");toastAction=null},toastAction?5600:2600);
+}
+function runToastAction(){
+  var fn=toastAction; toastAction=null;
+  clearTimeout(toastTimer); $("toast").classList.remove("show");
+  if(fn) fn();
 }
 /* Screens keep their state in JS variables, not in the DOM, so the
    heavy photo grids of hidden screens are emptied on the way out and
@@ -2984,8 +3028,9 @@ function authGateHTML(screen){
 function gateLogin(screen){ openAuth(screen); }
 
 /* ---------- Our weekly plans (My Meal Plan landing) ----------
-   This week, Coming up (next week, in 2 weeks, and anything planned
-   further out), and Past weeks — every card dated. Planned weeks
+   This week, Coming up (next week, in 2 weeks, in 3 weeks — the
+   4-week planning horizon — and anything planned further out), and
+   Past weeks — every card dated. Planned weeks
    show their meal photos and open that week's recipes, exactly like
    the meal plan view. A week with some but not all of its meals is
    In progress: its picked photos plus Continue planning. A week
@@ -3084,8 +3129,8 @@ function renderWeeks(){
   $("weeksContent").style.display="block";
   syncActiveWeek();
   var cur=thisWeekStart();
-  var coming=[weekStartOffset(1),weekStartOffset(2)]
-    .concat(Object.keys(weekPlans).filter(function(k){return k>weekStartOffset(2)}).sort());
+  var coming=[weekStartOffset(1),weekStartOffset(2),weekStartOffset(3)]
+    .concat(Object.keys(weekPlans).filter(function(k){return k>weekStartOffset(3)}).sort());
   /* All past weeks ever: the last three weeks (planned or not),
      then every older saved week, newest first — 10 per page. */
   var past=[weekStartOffset(-1),weekStartOffset(-2),weekStartOffset(-3)]
@@ -3201,7 +3246,7 @@ function renderRecipes(){
     $("pastRepeat").style.display="block";
     $("pastRepeat").innerHTML='<button class="btn" onclick="repeatPastWeek()">Repeat this week →</button>'+
       (off===0?"":'<p>This week is already planned, so this copies to '+
-        (off===1?"next week":off===2?"the week in 2 weeks":fmtWeekRange(target))+
+        (off===1?"next week":off>=2?"the week in "+off+" weeks":fmtWeekRange(target))+
         ' · '+esc(fmtWeekDates(target))+'.</p>');
   }else{
     $("pastRepeat").style.display="none";
@@ -3560,9 +3605,9 @@ function maybeAutoPurchase(){
 }
 
 /* ---------- Grocery List week chooser ----------
-   The Grocery List tab lands here, like My Meal Plan: This week and
-   Next week always, plus In 2 weeks (and anything further out) once
-   planned — every card dated, with its meal count and photos. Tap a
+   The Grocery List tab lands here, like My Meal Plan: the 4-week
+   planning horizon — This week, Next week, In 2 weeks, and In 3
+   weeks — always, plus anything further out once planned — every card dated, with its meal count and photos. Tap a
    planned week and its grocery list opens exactly as before, with
    that week's meals, check-offs, and store prices. A week with no
    plan yet has no list to open, so it gets a Plan it button into
@@ -3603,10 +3648,10 @@ function renderGroceryWeeks(){
   $("groceryEmpty").innerHTML="";
   $("groceryContent").style.display="block";
   syncActiveWeek();
-  var keys=[thisWeekStart(),weekStartOffset(1)]
+  var keys=planningWeekKeys()
     .concat(Object.keys(weekPlans).filter(function(k){
       var p=weekPlans[k];
-      return k>weekStartOffset(1)&&p&&(p.dinners.length||p.breakfasts.length);
+      return k>weekStartOffset(3)&&p&&(p.dinners.length||p.breakfasts.length);
     }).sort());
   $("groceryBody").innerHTML=keys.map(groceryWeekCardHTML).join("");
 }
@@ -3812,7 +3857,7 @@ function repeatPlan(plan){
   hasPlan=true;
   queueSaveProfile();
   var off=weekOffsetOf(target);
-  var where=off===0?"this week":off===1?"next week":off===2?"in 2 weeks":fmtWeekRange(target);
+  var where=off===0?"this week":off===1?"next week":off>=2?"in "+off+" weeks":fmtWeekRange(target);
   showToast(user?"Repeated for "+where+" · "+fmtWeekRange(target)
     :"Repeated for "+where+" — log in to see your meal plan");
   go("recipes");
@@ -3876,7 +3921,7 @@ function applyPendingFav(){
 /* ---------- bottom sheet (swap/add picker + favorites prompt) ---------- */
 function openSheet(){ $("overlay").classList.add("open"); document.body.style.overflow="hidden"; $("sheetClose").focus(); }
 function closeSheet(){
-  $("overlay").classList.remove("open"); document.body.style.overflow=""; picker=null;
+  $("overlay").classList.remove("open"); document.body.style.overflow=""; picker=null; weekPickerId=null;
   $("sheetBody").innerHTML=""; $("sheetTop").innerHTML=""; $("sheetFoot").innerHTML="";
 }
 function overlayClick(ev){ if(ev.target===$("overlay")) closeSheet(); }
@@ -4053,10 +4098,10 @@ function renderBrowse(){
   });
   $("browseSub").textContent=favView
     ? (user
-      ? "Just the recipes you saved, newest first. Search to look one up, add one straight to your plan, or tap its heart again to remove it."
+      ? "Just the recipes you saved, newest first. Search to look one up, tap Add to my plan and pick a week, or tap its heart again to remove it."
       : "Your saved recipes will live here. Favorites save to your profile — log in or create your account, then tap the heart on a recipe’s photo.")
     : dietFilter
-    ? (dietFilter==="kosher"?"Kosher":"Halal")+" meals first as written, then the ones a simple swap makes "+(dietFilter==="kosher"?"kosher":"halal")+" — the swap is shown on each card, and your shopping list buys the swap. Tap Recipe to peek, or add one straight to your meal plan."
+    ? (dietFilter==="kosher"?"Kosher":"Halal")+" meals first as written, then the ones a simple swap makes "+(dietFilter==="kosher"?"kosher":"halal")+" — the swap is shown on each card, and your shopping list buys the swap. Tap Recipe to peek, or tap Add to my plan and pick a week."
     : "All "+(RECIPES.length+BREAKFASTS.length)+" recipes — "+RECIPES.length+" dinners + "+BREAKFASTS.length+" breakfasts — each labeled with the equipment it needs. Tap the heart on a recipe’s photo to save it to Favorites.";
   $("browseFilters").innerHTML=BROWSE_FILTERS.map(function(f){
     return '<button class="fchip'+(browseFilter===f[0]?" sel":"")+'" onclick="setBrowseFilter(\''+f[0]+'\')" aria-pressed="'+(browseFilter===f[0])+'">'+f[1]+'</button>';
@@ -4142,94 +4187,136 @@ function setBrowseEquip(f){ browseEquip=f; renderBrowse(); }
    disabled buttons there, ever. It is for viewing and filtering
    every recipe and adding one to a week. The only locked cards are
    in the weekly plan, once that week's groceries are purchased:
-   no Swap it there, Cooked instead. So when the week being planned
-   is purchased, adding from Recipes lands in the next unlocked
-   week (usually next week) and leaves the purchased week — its
-   meals, grocery list, and Cooked marks — exactly as it is. A
-   recipe already cooking this week can still be added to next
-   week from here. */
-function browseTargetWeek(){
-  if(!activeWeekLocked()) return activeWeekStart;
-  var base=parseISODate(activeWeekStart)||mondayOf(new Date());
-  for(var i=1;i<=104;i++){
-    var key=isoDate(addDays(base,i*7)), plan=weekPlans[key];
-    if(!plan||!plan.groceriesPurchased) return key;
-  }
-  return isoDate(addDays(base,105*7));
+   no Swap it there, Cooked instead. Add to my plan never guesses
+   where a recipe goes: it opens a week picker — This week, Next
+   week, In 2 weeks, In 3 weeks (the 4-week planning horizon used
+   in My Meal Plan and the Grocery List chooser too), each with its
+   dates and meal count. A purchased week shows Locked and is
+   disabled in the picker; the other weeks stay open, so a recipe
+   already cooking this week can still be added to next week. Tap
+   a week and the recipe lands there, confirmed by a toast naming
+   the week and its dates, with a View button into that week —
+   never silent. Tapping a week the recipe is already in removes
+   it from that week, also confirmed. */
+/* The 4-week planning horizon: this week through in 3 weeks. */
+function planningWeekKeys(){ return [0,1,2,3].map(function(n){return weekStartOffset(n)}); }
+function recipeMealKind(id){
+  return RECIPES.some(function(r){return r.id===id})?"dinner":"breakfast";
 }
-function browseTargetLabel(key){
-  var off=weekOffsetOf(key);
-  if(off===0) return "this week";
-  if(off===1) return "next week";
-  return "the week of "+fmtWeekRange(key);
+function weekPlanFor(key){
+  /* The week being edited lives in the state buffer until synced. */
+  if(key===activeWeekStart&&!pastView){
+    return {dinners:state.pickedDinners,breakfasts:state.pickedBreakfasts,
+      groceriesPurchased:!!state.groceriesPurchased};
+  }
+  return weekPlans[key]||null;
+}
+function recipeInWeek(id,meal,key){
+  var plan=weekPlanFor(key);
+  return !!(plan&&(meal==="dinner"?plan.dinners:plan.breakfasts).indexOf(id)>-1);
 }
 function browseCard(r,meal,dietFilter){
-  var target=browseTargetWeek();
-  var targetPlan=target===activeWeekStart?null:weekPlans[target];
-  var inPlan=target===activeWeekStart
-    ? (meal==="dinner"?state.pickedDinners:state.pickedBreakfasts).indexOf(r.id)>-1
-    : !!(targetPlan&&(meal==="dinner"?targetPlan.dinners:targetPlan.breakfasts).indexOf(r.id)>-1);
-  var addLabel=target===activeWeekStart
-    ? (inPlan?"✓ In your plan — tap to remove":"＋ Add to my plan")
-    : (inPlan?"✓ In "+browseTargetLabel(target)+" — tap to remove"
-             :"＋ Add to "+browseTargetLabel(target));
-  var ings=r.ing.map(function(p){return ING[p[0]].n}).join(", ");
+  var inPlan=planningWeekKeys().some(function(key){return recipeInWeek(r.id,meal,key)});
+  var addLabel=inPlan?"✓ In my plan — add to another week":"＋ Add to my plan";
   return '<article class="recipe"><span class="recipephoto"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">'+favBtnHTML(r,"favheart")+'</span>'+
     '<div class="rbody"><div class="daylabel">'+(meal==="dinner"?"🍽️ Dinner":"☀️ Breakfast")+'</div><h3>'+esc(r.name)+'</h3>'+
     '<div class="meta"><span>⏱ '+(r.time||(r.mins+' min'))+'</span><span><b>'+money(costPerServing(r))+'</b> / serving est.</span></div>'+
     macroRowHTML(r)+
     equipBadgesHTML(r)+
     '<div class="tags">'+r.types.map(function(t){return "<span>"+TYPE_LABEL[t]+"</span>"}).join("")+dairyFreeTagHTML(r)+dietTagsHTML(r,dietFilter)+'</div>'+dietSwapHTML(r,dietFilter)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r)+
-    '<div class="rbtns"><button class="addbtn'+(inPlan?" inplan":"")+'" onclick="toggleInPlan(\''+r.id+'\')">'+addLabel+'</button>'+
+    '<div class="rbtns"><button class="addbtn'+(inPlan?" inplan":"")+'" onclick="openWeekPicker(\''+r.id+'\')" aria-haspopup="dialog" aria-label="Add '+escAttr(r.name)+' to my plan — pick a week">'+addLabel+'</button>'+
     '<button class="view" onclick="toggleDetail(\'browse-'+r.id+'\',this)">Recipe</button></div></div>'+
     '<div class="detail" id="d-browse-'+r.id+'">'+recipeDetailInner(r,dietFilter)+'</div></article>';
 }
-function toggleInPlan(id){
+/* Add to my plan: pick the week first. Every row says which week,
+   its dates, and how many meals are already planned there. */
+function openWeekPicker(id){
+  var r=recipeById(id); if(!r) return;
   if(pastView) exitPastView(); /* adding always lands in a current/future week */
-  var isDinner=RECIPES.some(function(r){return r.id===id});
-  var r=recipeById(id);
-  var target=browseTargetWeek();
-  if(target!==activeWeekStart){
-    /* This week is purchased and locked in the weekly plan — add to
-       (or remove from) the next unlocked week instead, without
-       switching the week being viewed or touching the locked one. */
-    var plan=weekPlans[target];
+  syncAllCheckedPurchase();
+  syncActiveWeek();
+  picker=null; weekPickerId=id;
+  var meal=recipeMealKind(id);
+  $("sheetTitle").textContent="Add to my plan";
+  $("sheetSub").innerHTML="<strong>"+esc(r.name)+"</strong> — pick a week. It only goes where you tap.";
+  $("sheetTop").innerHTML="";
+  $("sheetBody").style.display="block";
+  $("sheetBody").innerHTML=planningWeekKeys().map(function(key){
+    var plan=weekPlans[key];
+    var dinners=plan?plan.dinners.length:0, breakfasts=plan?plan.breakfasts.length:0;
+    var total=dinners+breakfasts;
+    var locked=!!(plan&&plan.groceriesPurchased);
+    var already=recipeInWeek(id,meal,key);
+    var counts=total
+      ? total+(total===1?" meal":" meals")+" · "+dinnerWord(dinners)+(breakfasts?" + "+breakfastWord(breakfasts):"")
+      : "0 meals · Not planned yet";
+    var badges=already?'<span class="badge soft">✓ Already in this week</span>':"";
+    var go=locked?'<span class="wp-go locked">Locked</span>'
+      : already?'<span class="wp-go remove">Remove</span>'
+      : '<span class="wp-go">Add ＋</span>';
+    return '<button type="button" class="weekpick" '+(locked?"disabled":"")+
+      ' onclick="addRecipeToWeek(\''+id+'\',\''+key+'\')"'+
+      ' aria-label="'+escAttr(weekRelativeLabel(key)+", "+fmtWeekDates(key)+", "+counts+
+        (locked?", locked — groceries purchased":already?", already added — tap to remove":", tap to add "+r.name))+'">'+
+      '<span class="wp-main"><span class="wp-title">'+esc(weekRelativeLabel(key))+badges+'</span>'+
+      '<span class="wp-sub">'+esc(fmtWeekDates(key))+' · '+esc(counts)+
+      (locked?' · Groceries purchased':'')+'</span></span>'+go+'</button>';
+  }).join("");
+  $("sheetFoot").innerHTML='<button class="btn ghost" onclick="closeSheet()">Cancel</button>';
+  openSheet();
+}
+/* Tap a week in the picker: add there (or remove, if already in
+   that week), save, and confirm out loud — week, dates, View. */
+function addRecipeToWeek(id,key){
+  var r=recipeById(id); if(!r) return;
+  if(planningWeekKeys().indexOf(key)===-1) return; /* horizon weeks only */
+  if(pastView) exitPastView();
+  syncAllCheckedPurchase();
+  syncActiveWeek();
+  var meal=recipeMealKind(id);
+  var label=weekRelativeLabel(key), dates=fmtWeekRange(key);
+  var existing=weekPlans[key];
+  if(existing&&existing.groceriesPurchased){
+    closeSheet();
+    showToast(label+" is locked — groceries already purchased for "+dates);
+    return;
+  }
+  var removed=false;
+  if(key===activeWeekStart){
+    var arr=meal==="dinner"?state.pickedDinners:state.pickedBreakfasts;
+    var i=arr.indexOf(id);
+    if(i>-1){ arr.splice(i,1); if(state.cooked) delete state.cooked[id]; removed=true; }
+    else{
+      if(!state.pickedDinners.length&&!state.pickedBreakfasts.length){
+        activeWantDinners=state.dinners; activeWantBreakfasts=state.breakfasts;
+      }
+      arr.push(id); hasPlan=true;
+    }
+    if(!state.pickedDinners.length&&!state.pickedBreakfasts.length) hasPlan=false;
+  }else{
+    var plan=existing;
     if(!plan){
-      plan={weekStart:target,people:state.people,dinners:[],breakfasts:[],
+      plan={weekStart:key,people:state.people,dinners:[],breakfasts:[],
         wantDinners:state.dinners,wantBreakfasts:state.breakfasts,
         checked:{},store:state.store,secondStore:state.secondStore,
         cooked:{},groceriesPurchased:false};
-      weekPlans[target]=plan;
+      weekPlans[key]=plan;
     }
-    var tarr=isDinner?plan.dinners:plan.breakfasts;
+    delete plan.example; /* a week the cook touched is a real plan */
+    var tarr=meal==="dinner"?plan.dinners:plan.breakfasts;
     var ti=tarr.indexOf(id);
-    if(ti>-1){
-      tarr.splice(ti,1);
-      if(plan.cooked) delete plan.cooked[id];
-      showToast(r.name+" removed from "+browseTargetLabel(target));
-    }else{
-      tarr.push(id);
-      showToast(user?r.name+" added to "+browseTargetLabel(target)+" — see it in My Meal Plan"
-                    :r.name+" added to "+browseTargetLabel(target)+" — log in to see it in My Meal Plan");
-    }
-    if(!plan.dinners.length&&!plan.breakfasts.length) delete weekPlans[target];
-    queueSaveProfile();
-    renderBrowse(); renderTabs();
-    return;
+    if(ti>-1){ tarr.splice(ti,1); if(plan.cooked) delete plan.cooked[id]; removed=true; }
+    else tarr.push(id);
+    if(!plan.dinners.length&&!plan.breakfasts.length) delete weekPlans[key];
   }
-  var arr=isDinner?state.pickedDinners:state.pickedBreakfasts;
-  var i=arr.indexOf(id);
-  if(i>-1){ arr.splice(i,1); showToast(r.name+" removed from your plan"); }
-  else{
-    if(!state.pickedDinners.length&&!state.pickedBreakfasts.length){
-      activeWantDinners=state.dinners; activeWantBreakfasts=state.breakfasts;
-    }
-    arr.push(id); hasPlan=true;
-    showToast(user?r.name+" added — see it in My Meal Plan":r.name+" added — log in to see it in My Meal Plan");
-  }
-  if(!state.pickedDinners.length&&!state.pickedBreakfasts.length) hasPlan=false;
+  closeSheet();
   queueSaveProfile();
-  renderBrowse(); renderTabs();
+  renderBrowseGrid(); renderTabs();
+  showToast((removed?"Removed from ":"Added to ")+label+" · "+dates,"View",function(){
+    var plan=weekPlans[key];
+    if(plan&&(plan.dinners.length||plan.breakfasts.length)) openWeek(key);
+    else go("weeks");
+  });
 }
 
 /* ---------- accounts (Supabase) + profile ----------
