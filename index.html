@@ -110,13 +110,13 @@ footer .legallinks .downloadbtn{border:2px solid #000;background:#fff;color:#000
 @media(prefers-reduced-motion:reduce){.screen.active{animation:none}html{scroll-behavior:auto}}
 /* Selected filters/preferences: one row, swipe/scroll left-right
    instead of wrapping into a stack of chips. */
-.summary{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;margin:12px 0 2px;padding:2px 2px 8px;align-items:center;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-snap-type:x proximity}
+.summary{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;margin:8px 0 0;padding:2px 2px 6px;align-items:center;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-snap-type:x proximity}
 .summary::-webkit-scrollbar{display:none}
 .summary span{background:var(--mint);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;color:var(--dark)}
 .summary span,.summary .chip{flex:none;white-space:nowrap;scroll-snap-align:start}
 .summary.center>:first-child{margin-left:auto}
 .summary.center>:last-child{margin-right:auto}
-.mealhead{font-size:24px;letter-spacing:-.02em;margin:28px 0 4px}
+.mealhead{font-size:24px;letter-spacing:-.02em;margin:16px 0 10px}
 .mealsub{color:var(--mut);margin:0 0 14px;line-height:1.5}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .recipe{border:1.5px solid var(--line);border-radius:22px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
@@ -196,11 +196,9 @@ footer .legallinks .downloadbtn{border:2px solid #000;background:#fff;color:#000
 .detailsec .subnone{color:var(--mut)}
 
 .detail li{margin:5px 0}
-.stickybar{position:fixed;left:0;right:0;bottom:calc(64px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:12px 18px;z-index:20}
-.stickybar .inner{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:14px}
-.stickybar .info{font-weight:800}
-.stickybar .info small{display:block;color:var(--mut);font-weight:600}
-.stickybar .btn{margin-left:auto}
+.stickybar{position:fixed;left:0;right:0;bottom:calc(64px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 18px;z-index:20}
+.stickybar .inner{max-width:1080px;margin:0 auto;display:flex;align-items:center}
+.stickybar .btn{flex:1;padding:14px 24px}
 /* big store pick buttons */
 .storebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:16px 0 8px}
 .storebtn{text-align:left;border:2.5px solid var(--line);background:#fff;border-radius:24px;padding:20px;min-height:0;display:flex;flex-direction:column;gap:4px}
@@ -651,26 +649,21 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
     <div id="planContent">
     <div class="weekback">
       <button class="btn ghost" id="recipeBack" onclick="backFromRecipes()">← My Meal Plan</button>
-      <span class="pill" id="recipeWeek"></span>
     </div>
-    <h2 class="sec" id="recipeTitle">Your meals 🍽️</h2>
-    <p class="sub" id="recipeSub"></p>
-    <div id="recipeProgress"></div>
+    <h2 class="sec" id="recipeTitle">This week</h2>
     <div class="summary" id="summary" aria-label="Your selected filters"></div>
+    <div id="recipeProgress"></div>
     <div class="repeatbox" id="pastRepeat" style="display:none"></div>
     <h3 class="mealhead" id="dinnerHead">🍽️ Dinners</h3>
-    <p class="mealsub" id="dinnerSub">Don’t like one? Tap <strong>Swap</strong> to pick a different dinner — all recipes, or just your favorites. Tap the <strong>heart on a meal’s photo</strong> to save it to Favorites.</p>
     <div class="mealplanlist" id="dinnerGrid"></div>
     <div id="breakfastSection">
       <h3 class="mealhead" id="breakfastHead">☀️ Breakfasts</h3>
-      <p class="mealsub" id="breakfastSub">Same deal — tap <strong>Swap</strong> and pick from all breakfasts or your favorites.</p>
       <div class="mealplanlist" id="breakfastGrid"></div>
     </div>
     <div class="addrow" id="addRow">
       <button class="btn ghost" onclick="openPicker('dinner',-1)">＋ Add a dinner</button>
       <button class="btn ghost" onclick="openPicker('breakfast',-1)">＋ Add a breakfast</button>
     </div>
-    <p class="sub" id="priceNote" style="margin-top:18px">Prices are estimated per serving in this prototype — at launch they’ll be the real prices at your store.</p>
     </div>
   </section>
 
@@ -982,7 +975,6 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
 
 <div class="stickybar" id="sticky" style="display:none">
   <div class="inner">
-    <div class="info"><span id="stickyInfo"></span><small id="stickySub"></small></div>
     <button class="btn" id="stickyBtn"></button>
   </div>
 </div>
@@ -1504,6 +1496,15 @@ function weekRelativeLabel(key){
   if(off===2) return "In 2 weeks";
   if(off===-1) return "Last week";
   return fmtWeekRange(key);
+}
+/* Week view title: "This week · Dec 14 – 20", "Next week · …",
+   "Past week · …" when reviewing an earlier week. */
+function weekTitle(key,past){
+  if(!key) return past?"Past week":"My Meal Plan";
+  var range=fmtWeekRange(key), off=weekOffsetOf(key);
+  if(past||off<0) return "Past week · "+range;
+  if(off<=2) return weekRelativeLabel(key)+" · "+range;
+  return range;
 }
 var EXAMPLE_WEEKS=[
  {people:4,dinners:["spaghetti-meat-sauce","rotisserie-chicken-tacos","sheet-pan-chicken-potatoes","salmon-poke-style-bowls"],breakfasts:["scrambled-eggs-toast","fluffy-pancakes","greek-yogurt-parfaits","banana-peanut-butter-oatmeal"]},
@@ -3153,11 +3154,10 @@ function renderRecipes(){
     return;
   }
   if(!hasPlan&&!past){
-    $("planEmpty").innerHTML='<div class="weekback"><button class="btn ghost" onclick="go(\'weeks\')">← My Meal Plan</button>'+
-      '<span class="pill">'+esc(weekRelativeLabel(activeWeekStart))+' · '+esc(fmtWeekDates(activeWeekStart))+'</span></div>'+
+    $("planEmpty").innerHTML='<div class="weekback"><button class="btn ghost" onclick="go(\'weeks\')">← My Meal Plan</button></div>'+
+      '<h2 class="sec">'+esc(weekTitle(activeWeekStart,false))+'</h2>'+
       '<div class="empty"><div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></div>'+
-      '<h3>No plan for '+esc(fmtWeekRange(activeWeekStart))+' yet</h3>'+
-      '<p>Answer 7 little questions and this week’s dinners and breakfasts will live here — swap anything, any time.</p>'+
+      '<h3>No plan yet</h3>'+
       '<button class="btn" onclick="planWeek(\''+activeWeekStart+'\')">Plan it →</button></div>';
     $("planContent").style.display="none";
     return;
@@ -3167,33 +3167,21 @@ function renderRecipes(){
   var people=past?pastView.people:state.people;
   var weekKey=past?pastView.weekStart:activeWeekStart;
   $("recipeBack").textContent=past&&recipesReturn==="past"?"← Past meals":"← My Meal Plan";
-  $("recipeWeek").textContent=weekKey
-    ? weekRelativeLabel(weekKey)+" · "+fmtWeekDates(weekKey)
-    : pastView.label;
   var prog=planProgress({dinners:state.pickedDinners,breakfasts:state.pickedBreakfasts,
     wantDinners:activeWantDinners,wantBreakfasts:activeWantBreakfasts});
   var locked=!past&&activeWeekLocked();
+  /* Just the week and its dates — chips and recipes below, no
+     subtitle, groceries banner, or cooked count. */
+  $("recipeTitle").textContent=weekKey?weekTitle(weekKey,past)
+    :(past?"Past week · "+pastView.label:"My Meal Plan");
   $("recipeProgress").innerHTML=
     (!past&&prog.partial&&!locked
-      ? '<div class="okbox"><span class="badge">In progress</span> <strong>'+prog.picked+' of '+prog.want+' meals picked.</strong> '+
-        'Add '+(prog.missingDinners?dinnerWord(prog.missingDinners):"")+
+      ? '<div class="okbox"><span class="badge">In progress</span> <strong>'+prog.picked+' of '+prog.want+' picked</strong> — add '+
+        (prog.missingDinners?dinnerWord(prog.missingDinners):"")+
         (prog.missingDinners&&prog.missingBreakfasts?" + ":"")+
         (prog.missingBreakfasts?breakfastWord(prog.missingBreakfasts):"")+
-        ' below to finish this week.</div>'
-      : "")+
-    (locked
-      ? '<div class="okbox">🛒 <strong>Groceries purchased — swaps are locked for this week.</strong> '+
-        'Check <strong>Cooked</strong> on each meal as you make it.</div>'
-      : "")+
-    '<p class="sub" id="cookedProgress" style="font-weight:800;color:#111;margin-top:10px">'+esc(cookedProgressText())+'</p>';
-  $("recipeTitle").textContent = (past?"":"Your ")+dinnerWord(state.pickedDinners.length)+
-    (state.pickedBreakfasts.length>0?" + "+breakfastWord(state.pickedBreakfasts.length):"")+" 🍽️";
-  $("recipeSub").innerHTML = past
-    ? "For "+people+(people===1?" person":" people")+(pastView.example?" · example week":"")+
-      ". Tap <strong>View recipe</strong> on any meal to see it — or repeat the whole week."
-    : locked
-      ? "For "+people+(people===1?" person":" people")+". Groceries are in — cook through the week and check each meal <strong>Cooked</strong>."
-      : "For "+people+(people===1?" person":" people")+". Swap anything you don’t like, or add more from the Recipes tab.";
+        ' below.</div>'
+      : "");
   /* Selected filters/preferences in one row — swipe left/right. */
   var chips=[people+(people===1?" person":" people"), dinnerWord(state.pickedDinners.length)]
     .concat(state.pickedBreakfasts.length>0?[breakfastWord(state.pickedBreakfasts.length)]:[])
@@ -3216,17 +3204,7 @@ function renderRecipes(){
     $("pastRepeat").style.display="none";
     $("pastRepeat").innerHTML="";
   }
-  $("dinnerSub").style.display=past?"none":"";
-  $("breakfastSub").style.display=past?"none":"";
-  if(locked){
-    $("dinnerSub").innerHTML="Swaps are locked for this week — check <strong>Cooked</strong> as you make each dinner.";
-    $("breakfastSub").innerHTML="Swaps are locked for this week — check <strong>Cooked</strong> as you make each breakfast.";
-  }else{
-    $("dinnerSub").innerHTML="Don’t like one? Tap <strong>Swap</strong> to pick a different dinner — all recipes, or just your favorites. Tap the <strong>heart on a meal’s photo</strong> to save it to Favorites.";
-    $("breakfastSub").innerHTML="Same deal — tap <strong>Swap</strong> and pick from all breakfasts or your favorites.";
-  }
   $("addRow").style.display=(past||locked)?"none":"";
-  $("priceNote").style.display=past?"none":"";
   $("dinnerHead").textContent="🍽️ Dinners ("+state.pickedDinners.length+")";
   $("dinnerGrid").innerHTML = state.pickedDinners.length
     ? state.pickedDinners.map(function(id,i){return mealCard("dinner",recipeById(id),i,past)}).join("")
@@ -3767,10 +3745,6 @@ function updateSticky(){
   var bar=$("sticky");
   if(currentScreen==="recipes"&&user&&hasPlan&&!pastView){
     bar.style.display="block";
-    $("stickyInfo").textContent=dinnerWord(state.pickedDinners.length)+(state.pickedBreakfasts.length>0?" + "+breakfastWord(state.pickedBreakfasts.length):"")+" ready";
-    $("stickySub").textContent=activeWeekLocked()
-      ? "Groceries purchased — swaps locked · "+cookedProgressText()
-      : "Swap any meal, then see one combined list";
     var b=$("stickyBtn"); b.textContent="See my shopping list →"; b.disabled=false;
     b.onclick=function(){ go("list"); };
   }else bar.style.display="none";
