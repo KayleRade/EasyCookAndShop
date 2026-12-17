@@ -125,19 +125,14 @@ footer .legallinks .downloadbtn{border:2px solid #000;background:#fff;color:#000
 .meta{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--mut)}
 .meta b{color:var(--green)}
 /* Nutrition stats: one clean row of five per serving (est.) —
-   calories, protein, fat, carbs, sugar — on every meal card, with a
-   bigger version in the recipe detail. */
+   calories, protein, fat, carbs, sugar — once only, at the top of
+   each recipe card. The expanded recipe detail does not repeat it. */
 .macrolabel{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);margin:2px 0 -3px}
 .macrorow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#f7f7f7;border:1.5px solid var(--line);border-radius:14px;padding:8px 2px 7px}
 .macrostat{text-align:center;padding:0 2px;min-width:0}
 .macrostat+.macrostat{border-left:1px solid var(--line)}
 .macrostat b{display:block;font-size:15px;font-weight:800;letter-spacing:-.02em;color:#111;line-height:1.15;white-space:nowrap}
 .macrostat span{display:block;font-size:9.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);margin-top:2px;white-space:nowrap}
-.macrorow.big{padding:12px 4px 11px;border-radius:16px}
-.macrorow.big .macrostat b{font-size:20px}
-.macrorow.big .macrostat span{font-size:10.5px}
-.detail .macrohead{margin:12px 0 7px;font-weight:800;color:#111}
-.macronote{font-size:12.5px;color:var(--mut);margin:7px 0 10px;line-height:1.5}
 /* Meal-plan cards sit beside the photo, so the row is narrower there. */
 @media(max-width:540px){.mealplanlist .macrostat b{font-size:13.5px}.mealplanlist .macrostat span{font-size:8.5px;letter-spacing:.02em}}
 .tags{display:flex;gap:6px;flex-wrap:wrap}
@@ -2423,24 +2418,23 @@ var MACROS={
  "sweet-potato-black-bean-breakfast-hash":[425,11,10,74,15]
 };
 function macrosFor(r){ return MACROS[r.id]||null; }
-function macroRowHTML(r,big){
+/* Macros show once per recipe: this row at the top of the card
+   (Recipes + My Meal Plan). recipeDetailInner deliberately does not
+   repeat them when the steps expand. The Pick Meals picker uses the
+   single macroLineHTML line below instead. */
+function macroRowHTML(r){
   var m=macrosFor(r); if(!m) return "";
   var stats=[[m[0],"kcal"],[m[1]+"g","Protein"],[m[2]+"g","Fat"],[m[3]+"g","Carbs"],[m[4]+"g","Sugar"]];
-  return (big?"":'<div class="macrolabel">Per serving · est.</div>')+
-    '<div class="macrorow'+(big?" big":"")+'" role="img" aria-label="Estimated nutrition per serving: '+m[0]+' calories, '+m[1]+' grams protein, '+m[2]+' grams fat, '+m[3]+' grams carbs, '+m[4]+' grams sugar">'+
+  return '<div class="macrolabel">Per serving · est.</div>'+
+    '<div class="macrorow" role="img" aria-label="Estimated nutrition per serving: '+m[0]+' calories, '+m[1]+' grams protein, '+m[2]+' grams fat, '+m[3]+' grams carbs, '+m[4]+' grams sugar">'+
     stats.map(function(s){return '<div class="macrostat"><b>'+s[0]+'</b><span>'+s[1]+'</span></div>'}).join("")+'</div>';
-}
-function macroDetailHTML(r){
-  if(!macrosFor(r)) return "";
-  return '<p class="macrohead">Nutrition per serving (est.)</p>'+macroRowHTML(r,true)+
-    '<p class="macronote">Estimated from the ingredients as written — brands, swaps, and portion sizes will move the numbers.</p>';
 }
 function macroLineHTML(r){
   var m=macrosFor(r); if(!m) return "";
   return '<span class="pickmeta">'+m[0]+' kcal · Protein '+m[1]+'g · Fat '+m[2]+'g · Carbs '+m[3]+'g · Sugar '+m[4]+'g (est.)</span>';
 }
 function recipeDetailInner(r,extraDiet,readonly){
-  return '<div class="detailactions">'+videoBtnHTML(r)+(readonly?"":favDetailHTML(r))+'</div>'+macroDetailHTML(r)+dietSwapHTML(r,extraDiet)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r)+equipDetailHTML(r)+
+  return '<div class="detailactions">'+videoBtnHTML(r)+(readonly?"":favDetailHTML(r))+'</div>'+dietSwapHTML(r,extraDiet)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r)+equipDetailHTML(r)+
     '<p><strong>Ingredients (for 4):</strong> '+esc(r.ingText||r.ing.map(function(p){return ING[p[0]].n}).join(", "))+'.</p>'+
     '<p><strong>Allergens:</strong> '+esc(r.algText||"none")+' · <strong>Flags:</strong> '+esc(r.flagText||"none")+'</p>'+
     (stepsFor(r).wayKey?'<p class="equipnote"><strong>Steps — the '+esc(equipShort(stepsFor(r).wayKey).toLowerCase())+' way:</strong></p>':'')+'<ol class="steplist">'+
