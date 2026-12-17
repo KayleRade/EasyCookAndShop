@@ -1656,6 +1656,13 @@ function updateCookedProgress(){
   var el=$("cookedProgress");
   if(el) el.textContent=cookedProgressText();
 }
+/* Meal plan order: not cooked yet on top, cooked at the bottom.
+   Stable within each group, and each card keeps its original index
+   so its "Dinner 3 of 7" label and Swap target don't change. */
+function cookedLast(ids){
+  return ids.map(function(id,i){return {id:id,i:i}})
+    .sort(function(a,b){return (state.cooked[a.id]?1:0)-(state.cooked[b.id]?1:0)});
+}
 function toggleCooked(id,box){
   if(pastView){ box.checked=!!state.cooked[id]; return; }
   if(box.checked) state.cooked[id]=true; else delete state.cooked[id];
@@ -1674,6 +1681,9 @@ function toggleCooked(id,box){
   }
   updateCookedProgress();
   queueSaveProfile();
+  /* Re-render so the card moves right away: cooked sinks to the
+     bottom of its section, unchecking brings it back up. */
+  renderRecipes();
   if(box.checked){
     var r=recipeById(id);
     showToast("✓ Cooked — "+(r?r.name:"Recipe"));
@@ -3495,7 +3505,7 @@ function renderRecipes(){
   $("addRow").style.display=(past||locked)?"none":"";
   $("dinnerHead").textContent="🍽️ Dinners ("+state.pickedDinners.length+")";
   $("dinnerGrid").innerHTML = state.pickedDinners.length
-    ? state.pickedDinners.map(function(id,i){return mealCard("dinner",recipeById(id),i,past)}).join("")
+    ? cookedLast(state.pickedDinners).map(function(e){return mealCard("dinner",recipeById(e.id),e.i,past)}).join("")
     : '<p class="sub">No dinners picked yet — tap <strong>Add a dinner</strong> below.</p>';
   $("breakfastSection").style.display = past
     ? (state.pickedBreakfasts.length>0?"block":"none")
@@ -3506,7 +3516,7 @@ function renderRecipes(){
   }
   if(state.pickedBreakfasts.length>0){
     $("breakfastHead").textContent="☀️ Breakfasts ("+state.pickedBreakfasts.length+")";
-    $("breakfastGrid").innerHTML = state.pickedBreakfasts.map(function(id,i){return mealCard("breakfast",recipeById(id),i,past)}).join("");
+    $("breakfastGrid").innerHTML = cookedLast(state.pickedBreakfasts).map(function(e){return mealCard("breakfast",recipeById(e.id),e.i,past)}).join("");
   }
 }
 function toggleDetail(id,btn){ var d=$("d-"+id); d.classList.toggle("open"); btn.textContent=d.classList.contains("open")?"Hide":"Recipe"; }
