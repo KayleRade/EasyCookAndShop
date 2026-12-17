@@ -340,8 +340,8 @@ button.weekcard:active{transform:translateY(1px)}
 @media(max-width:540px){.weekcard{padding:15px}.weekcard h3,.weekcard .wtitle{font-size:19px}.weekcard.unplanned{gap:11px}.weekcard .wicon{width:44px;height:44px;border-radius:14px}.planit{padding:11px 15px;font-size:14px}.weekthumbs{gap:7px}.weekthumb img,.weekthumbs .wmore{border-radius:12px}}
 
 /* Member dashboard (first tab + logo home, logged in): greeting, one black
-   This-week summary card, tonight's dinner photo, next-step alerts,
-   and quick buttons — our black-and-white, food in color. */
+   This-week summary card, Up next dinner/breakfast cards, next-step
+   alerts, and quick buttons — our black-and-white, food in color. */
 .dashcol{max-width:760px;margin:0 auto}
 .dashgreet{padding:18px 2px 4px}
 .dashgreet .dhello{color:var(--mut);font-weight:700;font-size:15px}
@@ -4944,7 +4944,7 @@ function topProfileClick(){ if(user) go("profile"); else openAuth(); }
    A summary of the member's week at a glance: meals planned, items
    still to buy, the approximate total (cheapest combined store
    estimate, specialty split included), an optional weekly budget
-   bar, tonight's dinner, and next-step alerts. Everything is read
+   bar, the Up next meals, and next-step alerts. Everything is read
    from the saved week plans — computing this week's list never
    disturbs the week being viewed in the state buffer. */
 function listCombinedTotal(list,store){
@@ -5050,32 +5050,62 @@ function renderDashboard(){
     '<button class="bsave" type="submit">Save</button>'+
     '<button class="bcancel" type="button" onclick="toggleBudgetForm()">Cancel</button></form>';
   var thumbs=hasCur?weekThumbsHTML(plan,"dashthumbs"):"";
-  /* Up next: tonight's dinner rotates through the week's dinners by
-     weekday, so the card changes as the week goes. */
+  /* Up next: the first dinner this week that isn't marked Cooked
+     yet, and — only when breakfasts are planned — the first
+     not-cooked breakfast as its own card. A cooked meal never
+     shows as next. Once the dinners (or every meal) are cooked,
+     an All cooked card points at next week instead. */
   var nextHTML="";
-  if(hasCur&&plan.dinners.length){
-    var di=((today.getDay()+6)%7)%plan.dinners.length;
-    var tonight=recipeById(plan.dinners[di]);
-    if(tonight){
-      var m=macrosFor(tonight);
-      nextHTML='<div class="dashnext">'+
-        '<span class="dnphoto"><img src="'+recipeImgSrc(tonight.img)+'" alt="'+esc(tonight.name)+'">'+
-        '<button type="button" class="dnphotobtn" onclick="openWeek(\''+curKey+'\')" aria-label="Up next, tonight’s dinner: '+esc(tonight.name)+' — view this week’s meals"></button>'+
-        '<span class="dntag">Up next · Tonight’s dinner</span>'+favBtnHTML(tonight,"favheart")+'</span>'+
-        '<button type="button" class="dnbody" onclick="openWeek(\''+curKey+'\')"><span class="dntitle">'+esc(tonight.name)+'</span>'+
-        '<span class="dnmeta">'+(tonight.time||tonight.mins+" min")+' · '+money(costPerServing(tonight))+' / serving est.'+
+  if(hasCur){
+    var cookedMap=plan.cooked||{};
+    var firstUncooked=function(ids){
+      for(var i=0;i<ids.length;i++){
+        if(cookedMap[ids[i]]) continue;
+        var r=recipeById(ids[i]);
+        if(r) return r;
+      }
+      return null;
+    };
+    var upNextCard=function(r,tag,label){
+      var m=macrosFor(r);
+      return '<div class="dashnext">'+
+        '<span class="dnphoto"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'">'+
+        '<button type="button" class="dnphotobtn" onclick="openWeek(\''+curKey+'\')" aria-label="'+label+': '+escAttr(r.name)+' — view this week’s meals"></button>'+
+        '<span class="dntag">'+tag+'</span>'+favBtnHTML(r,"favheart")+'</span>'+
+        '<button type="button" class="dnbody" onclick="openWeek(\''+curKey+'\')"><span class="dntitle">'+esc(r.name)+'</span>'+
+        '<span class="dnmeta">'+(r.time||r.mins+" min")+' · '+money(costPerServing(r))+' / serving est.'+
         (m?'<br>'+m[0]+' cal · '+m[1]+'g protein per serving':'')+'</span>'+
         '<span class="dngo">See this week’s meals →</span></button></div>';
+    };
+    var allCookedCard=function(tag){
+      var nx=hasNext?recipeById(nextPlan.dinners[0]||nextPlan.breakfasts[0]):null;
+      var img=nx?nx.img:"sheetpan";
+      var alt=nx?nx.name:"Golden roasted chicken thighs with crispy potatoes and green beans on a sheet pan";
+      var title=hasNext
+        ? (nextProg&&nextProg.partial?"Next week is in progress":"Next week is ready")
+        : "Plan next week";
+      var meta=hasNext
+        ? "Next week · "+fmtWeekRange(nextKey)+" — "+dinnerWord(nextPlan.dinners.length)+
+          (nextPlan.breakfasts.length?" + "+breakfastWord(nextPlan.breakfasts.length):"")
+        : "Next week · "+fmtWeekRange(nextKey)+" — dinners, breakfasts, and one grocery list line up for you.";
+      return '<button type="button" class="dashnext" onclick="'+
+        (hasNext?"openWeek('"+nextKey+"')":"planWeek('"+nextKey+"')")+
+        '" aria-label="'+escAttr(tag)+' — '+(hasNext?"view next week’s meals":"plan next week")+'">'+
+        '<span class="dnphoto"><img src="'+recipeImgSrc(img)+'" alt="'+esc(alt)+'">'+
+        '<span class="dntag">✓ '+tag+'</span></span>'+
+        '<span class="dnbody"><h3>'+title+'</h3>'+
+        '<span class="dnmeta">'+esc(meta)+'</span>'+
+        '<span class="dngo">'+(hasNext?"See next week’s meals →":"Plan next week →")+'</span></span></button>';
+    };
+    var nextDinner=plan.dinners.length?firstUncooked(plan.dinners):null;
+    var nextBreakfast=plan.breakfasts.length?firstUncooked(plan.breakfasts):null;
+    if(!nextDinner&&!nextBreakfast){
+      nextHTML=allCookedCard("All cooked this week");
+    }else{
+      if(nextDinner) nextHTML+=upNextCard(nextDinner,"Up next · Tonight’s dinner","Up next, tonight’s dinner");
+      else if(plan.dinners.length) nextHTML+=allCookedCard("All dinners cooked");
+      if(nextBreakfast) nextHTML+=upNextCard(nextBreakfast,"Up next · Breakfast","Up next, breakfast");
     }
-  }else if(hasCur&&plan.breakfasts.length){
-    var bf=recipeById(plan.breakfasts[0]);
-    if(bf) nextHTML='<div class="dashnext">'+
-      '<span class="dnphoto"><img src="'+recipeImgSrc(bf.img)+'" alt="'+esc(bf.name)+'">'+
-      '<button type="button" class="dnphotobtn" onclick="openWeek(\''+curKey+'\')" aria-label="Up next, breakfast: '+esc(bf.name)+' — view this week’s meals"></button>'+
-      '<span class="dntag">Up next · Breakfast</span>'+favBtnHTML(bf,"favheart")+'</span>'+
-      '<button type="button" class="dnbody" onclick="openWeek(\''+curKey+'\')"><span class="dntitle">'+esc(bf.name)+'</span>'+
-      '<span class="dnmeta">'+(bf.time||bf.mins+" min")+' · '+money(costPerServing(bf))+' / serving est.</span>'+
-      '<span class="dngo">See this week’s meals →</span></button></div>';
   }else{
     nextHTML='<button type="button" class="dashnext" onclick="planWeek(\''+curKey+'\')" aria-label="Plan this week’s meals">'+
       '<span class="dnphoto"><img src="'+recipeImgSrc("sheetpan")+'" alt="Golden roasted chicken thighs with crispy potatoes and green beans on a sheet pan">'+
