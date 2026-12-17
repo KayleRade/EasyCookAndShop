@@ -240,6 +240,37 @@ footer .legallinks{justify-content:center}
 h2.sec{font-size:clamp(26px,4.5vw,38px);letter-spacing:-.03em;margin:18px 0 6px;line-height:1.1}
 .sub{color:var(--mut);line-height:1.55;margin:0 0 8px}
 .backbtn{margin-top:14px;padding:11px 18px}
+/* Our weekly plans: the My Meal Plan landing — dated week cards in
+   our black-and-white. Planned weeks show their meal photos; weeks
+   with no plan yet get a dashed card and a black Plan it button. */
+.weekscol{max-width:760px;margin:0 auto}
+.weeksec{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:30px 2px 12px}
+.weeksec:first-of-type{margin-top:22px}
+.weekcard{display:block;width:100%;text-align:left;border:1.5px solid var(--line);border-radius:22px;padding:18px;background:#fff;color:var(--ink);margin-bottom:14px}
+button.weekcard{cursor:pointer}
+button.weekcard:active{transform:translateY(1px)}
+.weekcard.thisweek{border:2.5px solid #000}
+.weekcard.unplanned{border:2px dashed #a3a3a3;background:#fafafa;display:flex;align-items:center;gap:14px}
+.weekcard .wicon{flex:none;width:52px;height:52px;border-radius:16px;background:var(--mint);border:1.5px solid var(--mint2);display:grid;place-items:center;color:#000}
+.weekcard .wicon svg{width:26px;height:26px;display:block}
+.weekcard .wmain{flex:1;min-width:0}
+.weekcard h3,.weekcard .wtitle{margin:0;font-size:21px;font-weight:800;display:flex;letter-spacing:-.02em;line-height:1.2;align-items:center;gap:9px;flex-wrap:wrap}
+.weekcard .wdates{color:var(--mut);font-weight:600;font-size:14px;margin-top:3px;line-height:1.45}
+.weekcard .wtop{display:flex;align-items:flex-start;gap:10px}
+.weekcard .wchev{margin-left:auto;flex:none;font-size:24px;font-weight:800;color:var(--mut);line-height:1.2}
+.planit{flex:none;background:#000;color:#fff;border:0;border-radius:999px;padding:12px 20px;font-weight:800;font-size:15px;min-height:48px}
+.planit:active{transform:translateY(1px)}
+.weekcard .badge{vertical-align:2px}
+.weekactions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.weekactions .planit{flex:1;min-width:180px}
+.weekactions .btn{flex:1;min-width:140px;padding:12px 18px}
+.weekthumbs{display:flex;gap:9px;margin-top:14px}
+.weekthumbs img,.weekthumbs .wmore{flex:1 1 0;min-width:0;max-width:82px;aspect-ratio:1;object-fit:cover;border-radius:15px;display:block}
+.weekthumbs .wmore{background:var(--mint);border:1.5px solid var(--mint2);display:grid;place-items:center;font-weight:800;font-size:17px;color:var(--dark)}
+.weekback{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.weekback .btn{padding:11px 18px}
+.weekback .pill{white-space:normal}
+@media(max-width:540px){.weekcard{padding:15px}.weekcard h3,.weekcard .wtitle{font-size:19px}.weekcard.unplanned{gap:11px}.weekcard .wicon{width:44px;height:44px;border-radius:14px}.planit{padding:11px 15px;font-size:14px}.weekthumbs{gap:7px}.weekthumbs img,.weekthumbs .wmore{border-radius:12px}}
 /* bottom tab bar */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-top:1.5px solid var(--line);padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
 .tabbar .inner{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
@@ -444,12 +475,29 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
   <!-- FINAL STEP OF START: CREATE ACCOUNT -->
   <section class="screen" id="s-signup"><div id="signupBody"></div></section>
 
-  <!-- RECIPES -->
+  <!-- OUR WEEKLY PLANS (My Meal Plan landing) -->
+  <section class="screen" id="s-weeks">
+    <div class="weekscol">
+      <div id="weeksEmpty"></div>
+      <div id="weeksContent">
+        <h2 class="sec">Our weekly plans</h2>
+        <p class="sub">Every week, by its dates. Tap a planned week to see its meals — or tap <strong>Plan it</strong> and we’ll line that week up for you.</p>
+        <div id="weeksBody"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RECIPES (one week's plan, opened from Our weekly plans) -->
   <section class="screen" id="s-recipes">
     <div id="planEmpty"></div>
     <div id="planContent">
+    <div class="weekback">
+      <button class="btn ghost" onclick="go('weeks')">← Our weekly plans</button>
+      <span class="pill" id="recipeWeek"></span>
+    </div>
     <h2 class="sec" id="recipeTitle">Your meals 🍽️</h2>
     <p class="sub" id="recipeSub"></p>
+    <div id="recipeProgress"></div>
     <div class="summary" id="summary"></div>
     <h3 class="mealhead" id="dinnerHead">🍽️ Dinners</h3>
     <p class="mealsub">Don’t like one? Tap <strong>Swap</strong> to pick a different dinner — all recipes, or just your favorites. Tap the <strong>♥</strong> on any meal to save it to Favorites.</p>
@@ -1216,13 +1264,148 @@ var state = {people:4,dinners:4,breakfasts:4,types:[],equipment:["stovetop","ove
 var qIndex = 0, currentScreen = "welcome";
 var hasPlan = false, user = null, authReturn = "profile", browseFilter = "all", browseEquip = "all";
 var browseView = "all", browseSearch = "", pendingFav = null, favReturn = "browse", picker = null;
-/* Example past weeks for the prototype — replaced by the user's real saved weeks at launch. */
-var pastPlans = [
- {label:"Week of Dec 7",example:true,people:4,dinners:["spaghetti-meat-sauce","rotisserie-chicken-tacos","sheet-pan-chicken-potatoes","salmon-poke-style-bowls"],breakfasts:["scrambled-eggs-toast","fluffy-pancakes","greek-yogurt-parfaits","banana-peanut-butter-oatmeal"]},
- {label:"Week of Nov 30",example:true,people:4,dinners:["turkey-bean-chili","chicken-cheese-quesadillas","teriyaki-chicken-stir-fry","tortilla-pizzas"],breakfasts:["breakfast-burritos","cheese-omelettes","berry-banana-smoothies"]},
- {label:"Week of Nov 23",example:true,people:4,dinners:["bunless-burger-bowls","thai-red-curry-chicken","mediterranean-pasta","beef-bean-burrito-bowls"],breakfasts:["avocado-toast-egg","sausage-egg-cheese-biscuits","overnight-oats"]}
+/* ---------- weekly plans, by week ----------
+   Every plan belongs to a week, keyed by its Monday (local date,
+   "2026-12-14"). weekPlans holds this week, the coming weeks, and
+   past weeks; state.pickedDinners/pickedBreakfasts is the editing
+   buffer for the one week being viewed (activeWeekStart), synced
+   back into weekPlans on every save. Plans persist in the Supabase
+   profile (meal_plan.weeks, plus the legacy single-plan fields for
+   this week and past_meals for archived weeks), so a plan made for
+   next week is still there next week — when it becomes this week.
+   The three example past weeks (last week and the two before, dated
+   from today) show how a planned week looks until real saved past
+   weeks replace them; examples are never saved to a profile. */
+function mondayOf(d){
+  var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+  var dow=(x.getDay()+6)%7; /* Monday = 0 */
+  x.setDate(x.getDate()-dow);
+  return x;
+}
+function addDays(d,n){ var x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); x.setDate(x.getDate()+n); return x; }
+function isoDate(d){
+  function pad(n){ return (n<10?"0":"")+n; }
+  return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+}
+function parseISODate(key){
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key||""));
+  if(!m) return null;
+  var d=new Date(+m[1],+m[2]-1,+m[3]);
+  return isNaN(d.getTime())?null:d;
+}
+function thisWeekStart(){ return isoDate(mondayOf(new Date())); }
+function weekStartOffset(n){ return isoDate(addDays(mondayOf(new Date()),n*7)); }
+function weekOffsetOf(key){
+  var d=parseISODate(key); if(!d) return null;
+  return Math.round((mondayOf(d)-mondayOf(new Date()))/(7*24*60*60*1000));
+}
+var MONTHS_SHORT=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function fmtDay(d){ return MONTHS_SHORT[d.getMonth()]+" "+d.getDate(); }
+/* "Dec 14 – 20", "Dec 28 – Jan 3", with the year when it isn't this one. */
+function fmtWeekRange(key){
+  var mon=parseISODate(key); if(!mon) return String(key||"");
+  var sun=addDays(mon,6);
+  var range=fmtDay(mon)+" \u2013 "+(sun.getMonth()===mon.getMonth()?sun.getDate():fmtDay(sun));
+  if(mon.getFullYear()!==new Date().getFullYear()||sun.getFullYear()!==mon.getFullYear())
+    range+=" , "+sun.getFullYear();
+  return range.replace(" ,",",");
+}
+/* The little dates under every week card: "Mon, Dec 14 – Sun, Dec 20". */
+function fmtWeekDates(key){
+  var mon=parseISODate(key); if(!mon) return "";
+  return "Mon, "+fmtDay(mon)+" \u2013 Sun, "+fmtDay(addDays(mon,6));
+}
+function weekRelativeLabel(key){
+  var off=weekOffsetOf(key);
+  if(off===0) return "This week";
+  if(off===1) return "Next week";
+  if(off===2) return "In 2 weeks";
+  if(off===-1) return "Last week";
+  return fmtWeekRange(key);
+}
+var EXAMPLE_WEEKS=[
+ {people:4,dinners:["spaghetti-meat-sauce","rotisserie-chicken-tacos","sheet-pan-chicken-potatoes","salmon-poke-style-bowls"],breakfasts:["scrambled-eggs-toast","fluffy-pancakes","greek-yogurt-parfaits","banana-peanut-butter-oatmeal"]},
+ {people:4,dinners:["turkey-bean-chili","chicken-cheese-quesadillas","teriyaki-chicken-stir-fry","tortilla-pizzas"],breakfasts:["breakfast-burritos","cheese-omelettes","berry-banana-smoothies"]},
+ {people:4,dinners:["bunless-burger-bowls","thai-red-curry-chicken","mediterranean-pasta","beef-bean-burrito-bowls"],breakfasts:["avocado-toast-egg","sausage-egg-cheese-biscuits","overnight-oats"]}
 ];
-var EXAMPLE_PAST=JSON.parse(JSON.stringify(pastPlans));
+function exampleWeekPlans(){
+  var out={};
+  EXAMPLE_WEEKS.forEach(function(ex,i){
+    var key=weekStartOffset(-(i+1));
+    out[key]={weekStart:key,example:true,people:ex.people,
+      dinners:ex.dinners.slice(),breakfasts:ex.breakfasts.slice(),checked:{},
+      wantDinners:ex.dinners.length,wantBreakfasts:ex.breakfasts.length};
+  });
+  return out;
+}
+var weekPlans=exampleWeekPlans();
+/* Archived weeks (a plan replaced or started over) and legacy saved
+   weeks with no readable date live here; pastPlans is the derived
+   Past Meals list: past weekPlans first, then the archive. */
+var historyPlans=[];
+var pastPlans=[];
+var activeWeekStart=thisWeekStart();
+var activeWantDinners=state.dinners, activeWantBreakfasts=state.breakfasts;
+var pendingWeekStart=null; /* week a Plan it / Change answers flow is planning */
+function sameIds(a,b){
+  return a.length===b.length&&a.every(function(id,i){return id===b[i]});
+}
+/* The state buffer -> its week. An example week stays an example
+   while its meals are untouched; swapping a meal makes it real. */
+function syncActiveWeek(){
+  if(!activeWeekStart) activeWeekStart=thisWeekStart();
+  if(hasPlan&&(state.pickedDinners.length||state.pickedBreakfasts.length)){
+    var prev=weekPlans[activeWeekStart];
+    var stillExample=!!(prev&&prev.example&&sameIds(prev.dinners,state.pickedDinners)&&sameIds(prev.breakfasts,state.pickedBreakfasts));
+    /* want* is how many meals this week is aiming for (from the
+       answers that started it). Fewer picked than wanted = the week
+       is In progress, with a Continue planning button. */
+    var wantD=prev&&prev.wantDinners!=null?prev.wantDinners
+      :(stillExample?state.pickedDinners.length:Math.max(activeWantDinners,state.pickedDinners.length));
+    var wantB=prev&&prev.wantBreakfasts!=null?prev.wantBreakfasts
+      :(stillExample?state.pickedBreakfasts.length:Math.max(activeWantBreakfasts,state.pickedBreakfasts.length));
+    activeWantDinners=wantD; activeWantBreakfasts=wantB;
+    weekPlans[activeWeekStart]={weekStart:activeWeekStart,example:stillExample||undefined,
+      people:state.people,dinners:state.pickedDinners.slice(),breakfasts:state.pickedBreakfasts.slice(),
+      wantDinners:wantD,wantBreakfasts:wantB,
+      checked:Object.assign({},state.checked),store:state.store,secondStore:state.secondStore};
+  }else{
+    delete weekPlans[activeWeekStart];
+  }
+}
+function loadWeekIntoState(key){
+  activeWeekStart=key;
+  var plan=weekPlans[key];
+  state.swappedOutDinners={}; state.swappedOutBreakfasts={}; state.krogerStep=0;
+  if(plan&&(plan.dinners.length||plan.breakfasts.length)){
+    state.pickedDinners=plan.dinners.slice();
+    state.pickedBreakfasts=plan.breakfasts.slice();
+    if(plan.people) state.people=plan.people;
+    state.checked=Object.assign({},plan.checked||{});
+    if(plan.store) state.store=plan.store;
+    if(plan.secondStore) state.secondStore=plan.secondStore;
+    activeWantDinners=plan.wantDinners!=null?plan.wantDinners:plan.dinners.length;
+    activeWantBreakfasts=plan.wantBreakfasts!=null?plan.wantBreakfasts:plan.breakfasts.length;
+    hasPlan=true;
+  }else{
+    state.pickedDinners=[]; state.pickedBreakfasts=[]; state.checked={};
+    activeWantDinners=state.dinners; activeWantBreakfasts=state.breakfasts;
+    hasPlan=false;
+  }
+}
+function refreshPastPlans(){
+  var cur=thisWeekStart();
+  var weeks=Object.keys(weekPlans).filter(function(k){return k<cur}).sort().reverse()
+    .map(function(k){
+      var p=weekPlans[k];
+      return {label:fmtWeekRange(k),weekStart:k,example:!!p.example,people:p.people||state.people,
+        dinners:p.dinners.slice(),breakfasts:p.breakfasts.slice(),
+        wantDinners:p.wantDinners,wantBreakfasts:p.wantBreakfasts};
+    });
+  pastPlans=weeks.concat(historyPlans);
+  return pastPlans;
+}
+refreshPastPlans();
 
 function $(id){return document.getElementById(id)}
 function money(x){return "$"+x.toFixed(2)}
@@ -1240,14 +1423,14 @@ function recipeById(id){
 var LOGO_SVG='<path d="M46 6c-9 0-16 6-16 15 9 0 16-6 16-15Z" fill="currentColor" stroke="none"/><path d="M30 21c-.6 2.4-1.8 4-3.6 5"/><path d="M6 18h7l3.2 8"/><path d="M16 26h40l-4 17H21L16 26Z"/><path d="M28 26l1.4 17M40 26l-1 17"/><circle cx="24" cy="51" r="3.6" fill="currentColor" stroke="none"/><circle cx="46" cy="51" r="3.6" fill="currentColor" stroke="none"/>';
 $("brandMark").innerHTML='<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+LOGO_SVG+'</svg>';
 
-var TAB_OF={welcome:"pick",q:"pick",signup:"pick",verify:"pick",recipes:"plan",list:"grocery",store:"grocery",past:"past",browse:"browse",profile:"profile",auth:"profile",terms:"pick",privacy:"pick"};
+var TAB_OF={welcome:"pick",q:"pick",signup:"pick",verify:"pick",weeks:"plan",recipes:"plan",list:"grocery",store:"grocery",past:"past",browse:"browse",profile:"profile",auth:"profile",terms:"pick",privacy:"pick"};
 /* Terms / Privacy open over whatever screen you were on; Back returns
    to that exact screen (and scroll spot), with any half-typed account
    form restored — reading the legal text never loses your place. */
 var legalReturn="welcome", legalScroll=0, legalForm={};
 var TABS=[
  {id:"pick",label:"Pick Meals",screen:"welcome",icon:'<path d="M7 3v8M4 3v4a3 3 0 0 0 6 0V3M7 11v10"/><path d="M17 3c-1.8 1.6-2.6 4.2-2.6 7 0 2 .9 3 2.6 3v8M17 3v18"/>'},
- {id:"plan",label:"My Meal Plan",screen:"recipes",icon:'<rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M7.5 14.5h3M7.5 17.5h6"/>'},
+ {id:"plan",label:"My Meal Plan",screen:"weeks",icon:'<rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M7.5 14.5h3M7.5 17.5h6"/>'},
  {id:"grocery",label:"Grocery List",screen:"list",icon:'<path d="M3 4h2.4l2.2 11h10.6l2-8H6.2"/><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/>'},
  {id:"past",label:"Past Meals",screen:"past",icon:'<path d="M4.5 5.5A9 9 0 1 1 3 13"/><path d="M3 4v5h5M12 8v4.5l3 2"/>'},
  {id:"browse",label:"Recipes",screen:"browse",icon:'<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.7A1.7 1.7 0 0 0 5 19.7Z"/><path d="M5 18V4.5M19 18H6.7A1.7 1.7 0 0 0 5 19.7 1.7 1.7 0 0 0 6.7 21H19Z"/>'}
@@ -1281,7 +1464,7 @@ function showToast(msg){
    back to the start — the Grocery List "blinked and disappeared". */
 var lastStoreButtonsHTML="", lastHandoffHTML="";
 function clearHeavyScreens(active){
-  var heavy={recipes:["dinnerGrid","breakfastGrid"],list:["listMeals","listBody","storeButtons"],
+  var heavy={weeks:["weeksBody"],recipes:["dinnerGrid","breakfastGrid"],list:["listMeals","listBody","storeButtons"],
     store:["storeListBody","handoff","specialtyBox"],past:["pastBody"],browse:["browseGrid"]};
   Object.keys(heavy).forEach(function(s){
     if(s===active) return;
@@ -1300,6 +1483,9 @@ function go(screen){
      the same log-in gate: logged out, it lands on the Grocery List
      gate instead of showing a store checklist. */
   if(screen==="store"&&!user) screen="list";
+  /* Landing back on Pick Meals or Our weekly plans abandons a
+     half-finished Plan it flow — the next generic plan is this week's. */
+  if(screen==="welcome"||screen==="weeks") pendingWeekStart=null;
   /* A Recipes search doesn't linger after leaving the tab. */
   if(currentScreen==="browse"&&screen!=="browse"){ browseSearch=""; var bs=$("browseSearch"); if(bs) bs.value=""; }
   currentScreen = screen;
@@ -1310,6 +1496,7 @@ function go(screen){
   if(screen.indexOf("q")===0){ qIndex = parseInt(screen.slice(1),10)-1; renderQuestion(); }
   if(screen==="signup") renderSignup();
   if(screen==="welcome") renderWelcomeBack();
+  if(screen==="weeks") renderWeeks();
   if(screen==="recipes") renderRecipes();
   if(screen==="list") renderList();
   if(screen==="store") renderStore();
@@ -1318,7 +1505,7 @@ function go(screen){
   if(screen==="profile") renderProfile();
   if(screen==="auth") renderAuth();
   if(screen==="verify") renderVerify();
-  ["welcome","q","signup","verify","recipes","list","store","past","browse","profile","auth","terms","privacy"].forEach(function(s){ $("s-"+s).classList.toggle("active", s===screen || (screen.indexOf("q")===0 && s==="q")); });
+  ["welcome","q","signup","verify","weeks","recipes","list","store","past","browse","profile","auth","terms","privacy"].forEach(function(s){ $("s-"+s).classList.toggle("active", s===screen || (screen.indexOf("q")===0 && s==="q")); });
   clearHeavyScreens(screen);
   renderTabs(); renderProfileBtn();
   updateSticky();
@@ -1349,20 +1536,33 @@ function closeLegal(){
   legalForm={};
   window.scrollTo({top:legalScroll||0,behavior:"instant"});
 }
-function archiveCurrent(label){
-  if(!hasPlan||!state.pickedDinners.length) return;
-  var key=state.pickedDinners.join(",")+"|"+state.pickedBreakfasts.join(",");
-  if(pastPlans.length && pastPlans[0].dinners.join(",")+"|"+pastPlans[0].breakfasts.join(",")===key) return;
-  pastPlans.unshift({label:label||("Week of "+new Date().toLocaleDateString("en-US",{month:"short",day:"numeric"})),
-    people:state.people,dinners:state.pickedDinners.slice(),breakfasts:state.pickedBreakfasts.slice()});
-  queueSaveProfile();
+/* A replaced or started-over plan is kept in Past Meals as an
+   archived week, even though its week now holds a different plan. */
+function archivePlan(plan){
+  if(!plan||(!plan.dinners.length&&!plan.breakfasts.length)||plan.example) return;
+  var key=plan.dinners.join(",")+"|"+plan.breakfasts.join(",");
+  if(historyPlans.length&&historyPlans[0].dinners.join(",")+"|"+historyPlans[0].breakfasts.join(",")===key) return;
+  historyPlans.unshift({label:plan.weekStart?fmtWeekRange(plan.weekStart):"Saved week",
+    weekStart:plan.weekStart||null,archived:true,people:plan.people||state.people,
+    dinners:plan.dinners.slice(),breakfasts:plan.breakfasts.slice(),
+    wantDinners:plan.wantDinners,wantBreakfasts:plan.wantBreakfasts});
+}
+function archiveCurrent(){
+  if(!hasPlan||(!state.pickedDinners.length&&!state.pickedBreakfasts.length)) return;
+  var prev=weekPlans[activeWeekStart];
+  archivePlan({weekStart:activeWeekStart,example:!!(prev&&prev.example&&sameIds(prev.dinners,state.pickedDinners)&&sameIds(prev.breakfasts,state.pickedBreakfasts)),
+    people:state.people,dinners:state.pickedDinners.slice(),breakfasts:state.pickedBreakfasts.slice(),
+    wantDinners:activeWantDinners,wantBreakfasts:activeWantBreakfasts});
 }
 function restart(){
   archiveCurrent();
   state.pickedDinners=[]; state.pickedBreakfasts=[]; state.checked={}; state.krogerStep=0; hasPlan=false;
-  queueSaveProfile();
+  pendingWeekStart=null;
+  queueSaveProfile(); /* syncs the now-empty week out of weekPlans */
   go("welcome");
 }
+/* Change answers from a week's plan re-plans that same week. */
+function changeAnswers(){ pendingWeekStart=activeWeekStart; go("q1"); }
 
 /* ---------- questions ---------- */
 function renderQuestion(){
@@ -1889,11 +2089,20 @@ function ranked(pool,meal){
     .map(function(x){return x.r});
 }
 function preselect(){
-  archiveCurrent();
+  /* Plan it / Change answers name their week; every other flow
+     (Start, saved answers, sign-up) plans this week. The week being
+     left keeps its plan, and a plan being replaced is archived. */
+  syncActiveWeek();
+  var target=pendingWeekStart||thisWeekStart();
+  pendingWeekStart=null;
+  if(weekPlans[target]) archivePlan(weekPlans[target]);
+  activeWeekStart=target;
   state.swappedOutDinners={}; state.swappedOutBreakfasts={}; state.checked={}; state.krogerStep=0;
   state.pickedDinners = ranked(RECIPES,"dinner").slice(0,state.dinners).map(function(r){return r.id});
   state.pickedBreakfasts = ranked(BREAKFASTS,"breakfast").slice(0,state.breakfasts).map(function(r){return r.id});
   hasPlan=true;
+  activeWantDinners=state.dinners; activeWantBreakfasts=state.breakfasts;
+  syncActiveWeek();
   syncProfileFromState();
 }
 function swapMeal(meal,idx){
@@ -2053,7 +2262,7 @@ function emptyHTML(title,body){
    account goes through the Start questions, exactly like Favorites,
    and lands on the meal plan once the account is made. */
 function authGateHTML(screen){
-  var isPlan=screen==="recipes";
+  var isPlan=screen==="recipes"||screen==="weeks";
   var icon=isPlan
     ? '<rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M7.5 14.5h3M7.5 17.5h6"/>'
     : '<path d="M3 4h2.4l2.2 11h10.6l2-8H6.2"/><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/>';
@@ -2065,7 +2274,7 @@ function authGateHTML(screen){
     : (isPlan
       ? "Your meal plan saves to your profile, so your dinners and breakfasts are here every time you come back — ready to swap into any week."
       : "Your grocery list saves to your profile, so your one combined list — with prices at Aldi, Kroger, and Walmart — is here every time you come back.");
-  return '<h2 class="sec">'+(isPlan?"My Meal Plan":"Grocery List")+'</h2>'+
+  return '<h2 class="sec">'+(screen==="weeks"?"Our weekly plans":isPlan?"My Meal Plan":"Grocery List")+'</h2>'+
     '<div class="empty"><div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg></div>'+
     '<h3>'+title+'</h3><p>'+body+'</p>'+
     '<div class="navrow" style="justify-content:center;max-width:440px;margin:0 auto">'+
@@ -2073,6 +2282,117 @@ function authGateHTML(screen){
     '<button class="btn ghost" onclick="go(\'q1\')">Create my account</button></div></div>';
 }
 function gateLogin(screen){ openAuth(screen); }
+
+/* ---------- Our weekly plans (My Meal Plan landing) ----------
+   This week, Coming up (next week, in 2 weeks, and anything planned
+   further out), and Past weeks — every card dated. Planned weeks
+   show their meal photos and open that week's recipes, exactly like
+   the meal plan view. A week with some but not all of its meals is
+   In progress: its picked photos plus Continue planning. A week
+   with nothing yet gets a Plan it button into Pick Meals. */
+function planProgress(plan){
+  if(!plan) return null;
+  var wantD=plan.wantDinners!=null?plan.wantDinners:plan.dinners.length;
+  var wantB=plan.wantBreakfasts!=null?plan.wantBreakfasts:plan.breakfasts.length;
+  var picked=plan.dinners.length+plan.breakfasts.length;
+  var want=wantD+wantB;
+  return {picked:picked,want:want,partial:picked>0&&picked<want,
+    missingDinners:Math.max(0,wantD-plan.dinners.length),
+    missingBreakfasts:Math.max(0,wantB-plan.breakfasts.length)};
+}
+function weekThumbsHTML(plan){
+  var meals=plan.dinners.concat(plan.breakfasts).map(recipeById).filter(Boolean);
+  var shown=meals.slice(0,4), extra=meals.length-shown.length;
+  return '<span class="weekthumbs">'+shown.map(function(r){
+      return '<img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">';
+    }).join("")+(extra>0?'<span class="wmore">+'+extra+'</span>':"")+'</span>';
+}
+function weekCardHTML(key){
+  var plan=weekPlans[key];
+  var title=weekRelativeLabel(key);
+  var dates=fmtWeekDates(key);
+  var thisWeek=key===thisWeekStart()?" thisweek":"";
+  if(!plan||(!plan.dinners.length&&!plan.breakfasts.length)){
+    return '<div class="weekcard unplanned'+thisWeek+'">'+
+      '<span class="wicon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></span>'+
+      '<span class="wmain"><h3>'+esc(title)+'</h3>'+
+      '<span class="wdates" style="display:block">'+esc(dates)+' \u00b7 Not planned yet</span></span>'+
+      '<button class="planit" onclick="planWeek(\''+key+'\')" aria-label="Plan it — '+esc(title)+', '+esc(dates)+'">Plan it \u2192</button></div>';
+  }
+  var prog=planProgress(plan);
+  var counts=dinnerWord(plan.dinners.length)+(plan.breakfasts.length?" + "+breakfastWord(plan.breakfasts.length):"");
+  var badges=(prog.partial?'<span class="badge">In progress</span>':"")+
+    (plan.example?'<span class="badge soft">Example</span>':"");
+  var sub=dates+" \u00b7 "+(prog.partial
+    ? prog.picked+" of "+prog.want+" meals picked \u00b7 "+counts
+    : counts+(plan.people?" \u00b7 for "+plan.people+(plan.people===1?" person":" people"):""));
+  if(prog.partial){
+    return '<article class="weekcard'+thisWeek+'">'+
+      '<div class="wtop"><span class="wmain"><h3>'+esc(title)+badges+'</h3>'+
+      '<span class="wdates" style="display:block">'+esc(sub)+'</span></span></div>'+
+      weekThumbsHTML(plan)+
+      '<div class="weekactions">'+
+      '<button class="planit" onclick="continuePlanning(\''+key+'\')">Continue planning \u2192</button>'+
+      '<button class="btn ghost" onclick="openWeek(\''+key+'\')">View meals</button></div></article>';
+  }
+  return '<button type="button" class="weekcard'+thisWeek+'" onclick="openWeek(\''+key+'\')" '+
+    'aria-label="'+esc(title)+', '+esc(dates)+', '+esc(counts)+' — view meals">'+
+    '<span class="wtop"><span class="wmain"><span class="wtitle">'+esc(title)+badges+'</span>'+
+    '<span class="wdates" style="display:block">'+esc(sub)+'</span></span>'+
+    '<span class="wchev" aria-hidden="true">\u203a</span></span>'+
+    weekThumbsHTML(plan)+'</button>';
+}
+function renderWeeks(){
+  if(!user){
+    $("weeksEmpty").innerHTML=authGateHTML("weeks");
+    $("weeksContent").style.display="none";
+    $("weeksBody").innerHTML="";
+    return;
+  }
+  $("weeksEmpty").innerHTML="";
+  $("weeksContent").style.display="block";
+  syncActiveWeek();
+  var cur=thisWeekStart();
+  var coming=[weekStartOffset(1),weekStartOffset(2)]
+    .concat(Object.keys(weekPlans).filter(function(k){return k>weekStartOffset(2)}).sort());
+  var past=[weekStartOffset(-1),weekStartOffset(-2),weekStartOffset(-3)]
+    .concat(Object.keys(weekPlans).filter(function(k){return k<weekStartOffset(-3)}).sort().reverse());
+  $("weeksBody").innerHTML=
+    '<h3 class="weeksec">This week</h3>'+weekCardHTML(cur)+
+    '<h3 class="weeksec">Coming up</h3>'+coming.map(weekCardHTML).join("")+
+    '<h3 class="weeksec">Past weeks</h3>'+past.map(weekCardHTML).join("");
+}
+/* Tap a planned week: its recipes, exactly like the meal plan view. */
+function openWeek(key){
+  syncActiveWeek();
+  loadWeekIntoState(key);
+  queueSaveProfile();
+  go("recipes");
+}
+/* Plan it: Pick Meals for that week — answers first, then its meals. */
+function planWeek(key){
+  syncActiveWeek();
+  pendingWeekStart=key;
+  if(user) applyProfileToState();
+  go("q1");
+  showToast("Planning "+weekRelativeLabel(key).toLowerCase()+" \u00b7 "+fmtWeekRange(key));
+}
+/* Continue planning an In progress week: open its meals and the
+   picker for the first kind still missing, picks kept. */
+function continuePlanning(key){
+  syncActiveWeek();
+  loadWeekIntoState(key);
+  queueSaveProfile();
+  go("recipes");
+  var prog=planProgress(weekPlans[key]);
+  if(prog&&prog.partial){
+    var missing=[];
+    if(prog.missingDinners) missing.push(dinnerWord(prog.missingDinners));
+    if(prog.missingBreakfasts) missing.push(breakfastWord(prog.missingBreakfasts));
+    showToast("In progress — "+missing.join(" + ")+" to go");
+    openPicker(prog.missingDinners?"dinner":"breakfast",-1);
+  }
+}
 function renderRecipes(){
   if(!user){
     $("planEmpty").innerHTML=authGateHTML("recipes");
@@ -2080,9 +2400,28 @@ function renderRecipes(){
     $("dinnerGrid").innerHTML=""; $("breakfastGrid").innerHTML="";
     return;
   }
-  $("planEmpty").innerHTML = hasPlan?"":emptyHTML("No meal plan yet","Answer 7 little questions and your dinners and breakfasts will live here — swap anything, any time.");
-  $("planContent").style.display = hasPlan?"block":"none";
-  if(!hasPlan) return;
+  if(!hasPlan){
+    $("planEmpty").innerHTML='<div class="weekback"><button class="btn ghost" onclick="go(\'weeks\')">\u2190 Our weekly plans</button>'+
+      '<span class="pill">'+esc(weekRelativeLabel(activeWeekStart))+' \u00b7 '+esc(fmtWeekDates(activeWeekStart))+'</span></div>'+
+      '<div class="empty"><div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></div>'+
+      '<h3>No plan for '+esc(fmtWeekRange(activeWeekStart))+' yet</h3>'+
+      '<p>Answer 7 little questions and this week\u2019s dinners and breakfasts will live here — swap anything, any time.</p>'+
+      '<button class="btn" onclick="planWeek(\''+activeWeekStart+'\')">Plan it \u2192</button></div>';
+    $("planContent").style.display="none";
+    return;
+  }
+  $("planEmpty").innerHTML="";
+  $("planContent").style.display="block";
+  $("recipeWeek").textContent=weekRelativeLabel(activeWeekStart)+" \u00b7 "+fmtWeekDates(activeWeekStart);
+  var prog=planProgress({dinners:state.pickedDinners,breakfasts:state.pickedBreakfasts,
+    wantDinners:activeWantDinners,wantBreakfasts:activeWantBreakfasts});
+  $("recipeProgress").innerHTML=prog.partial
+    ? '<div class="okbox"><span class="badge">In progress</span> <strong>'+prog.picked+' of '+prog.want+' meals picked.</strong> '+
+      'Add '+(prog.missingDinners?dinnerWord(prog.missingDinners):"")+
+      (prog.missingDinners&&prog.missingBreakfasts?" + ":"")+
+      (prog.missingBreakfasts?breakfastWord(prog.missingBreakfasts):"")+
+      ' below to finish this week.</div>'
+    : "";
   $("recipeTitle").textContent = state.pickedBreakfasts.length>0
     ? "Your "+dinnerWord(state.pickedDinners.length)+" + "+breakfastWord(state.pickedBreakfasts.length)+" 🍽️"
     : "Your "+dinnerWord(state.pickedDinners.length)+" 🍽️";
@@ -2094,10 +2433,16 @@ function renderRecipes(){
     .concat(state.allergies.filter(function(a){return a!=="none"}).map(function(a){return "No "+a}))
     .concat(state.dislikes.map(function(d){return d==="vegetarian"?"No vegetarian meals":"No "+d}));
   $("summary").innerHTML = chips.map(function(c){return "<span>"+esc(c)+"</span>"}).join("")+
-    ' <button class="chip" style="min-height:36px;padding:6px 12px;font-size:13px" onclick="go(\'q1\')">Change answers</button>';
+    ' <button class="chip" style="min-height:36px;padding:6px 12px;font-size:13px" onclick="changeAnswers()">Change answers</button>';
   $("dinnerHead").textContent="🍽️ Dinners ("+state.pickedDinners.length+")";
-  $("dinnerGrid").innerHTML = state.pickedDinners.map(function(id,i){return mealCard("dinner",recipeById(id),i)}).join("");
-  $("breakfastSection").style.display = state.pickedBreakfasts.length>0?"block":"none";
+  $("dinnerGrid").innerHTML = state.pickedDinners.length
+    ? state.pickedDinners.map(function(id,i){return mealCard("dinner",recipeById(id),i)}).join("")
+    : '<p class="sub">No dinners picked yet — tap <strong>Add a dinner</strong> below.</p>';
+  $("breakfastSection").style.display = (state.pickedBreakfasts.length>0||prog.missingBreakfasts>0)?"block":"none";
+  if(!state.pickedBreakfasts.length&&prog.missingBreakfasts>0){
+    $("breakfastHead").textContent="☀️ Breakfasts (0)";
+    $("breakfastGrid").innerHTML='<p class="sub">No breakfasts picked yet — tap <strong>Add a breakfast</strong> below.</p>';
+  }
   if(state.pickedBreakfasts.length>0){
     $("breakfastHead").textContent="☀️ Breakfasts ("+state.pickedBreakfasts.length+")";
     $("breakfastGrid").innerHTML = state.pickedBreakfasts.map(function(id,i){return mealCard("breakfast",recipeById(id),i)}).join("");
@@ -2403,7 +2748,7 @@ function renderList(){
   $("listContent").style.display = hasPlan?"block":"none";
   if(!hasPlan) return;
   var list=buildList();
-  $("listSub").textContent="For "+state.people+(state.people===1?" person":" people")+" — one list, everything combined. Here’s what you’re cooking:";
+  $("listSub").textContent=weekRelativeLabel(activeWeekStart)+" ("+fmtWeekRange(activeWeekStart)+"), for "+state.people+(state.people===1?" person":" people")+" — one list, everything combined. Here’s what you’re cooking:";
   $("listMeals").innerHTML=mealGroupsHTML(
     state.pickedDinners.map(recipeById),
     state.pickedBreakfasts.map(recipeById));
@@ -2524,12 +2869,16 @@ function updateSticky(){
 
 /* ---------- past meals ---------- */
 function renderPast(){
+  refreshPastPlans();
   $("pastSub").innerHTML=(user?"Saved to <strong>"+esc(user.name)+"</strong>’s profile. ":"")+
-    "Weeks you’ve already cooked. Tap <strong>Cook again</strong> and that whole week becomes your current meal plan."+
+    "Weeks you’ve already cooked. Tap <strong>Cook again</strong> and that whole week becomes this week’s meal plan."+
     (pastPlans.some(function(p){return p.example})?" The weeks below are examples until your first saved week replaces them.":"");
   $("pastBody").innerHTML=pastPlans.map(function(p,i){
     var d=p.dinners.map(recipeById), b=p.breakfasts.map(recipeById);
+    var prog=planProgress(p);
     return '<article class="pastcard"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3>'+esc(p.label)+'</h3>'+
+      (p.weekStart?'<span class="wdates" style="color:var(--mut);font-weight:600;font-size:14px">'+esc(fmtWeekDates(p.weekStart))+'</span>':"")+
+      (prog&&prog.partial?'<span class="badge">In progress</span>':"")+
       (p.example?'<span class="badge soft">Example</span>':'<span class="badge">Saved</span>')+
       '<span class="pill" style="margin-left:auto">'+dinnerWord(d.length)+(b.length?' + '+breakfastWord(b.length):'')+' · '+p.people+(p.people===1?' person':' people')+'</span></div>'+
       mealGroupsHTML(d,b)+
@@ -2537,14 +2886,22 @@ function renderPast(){
   }).join("");
 }
 function cookAgain(i){
+  refreshPastPlans();
   var p=pastPlans[i]; if(!p) return;
-  archiveCurrent();
+  syncActiveWeek();
+  /* Cook again lands in this week; whatever this week had is archived. */
+  if(weekPlans[thisWeekStart()]&&!(activeWeekStart===thisWeekStart()&&sameIds(state.pickedDinners,p.dinners)&&sameIds(state.pickedBreakfasts,p.breakfasts)))
+    archivePlan(weekPlans[thisWeekStart()]);
+  activeWeekStart=thisWeekStart();
+  pendingWeekStart=null;
   state.people=p.people; state.dinners=p.dinners.length; state.breakfasts=p.breakfasts.length;
   state.pickedDinners=p.dinners.slice(); state.pickedBreakfasts=p.breakfasts.slice();
+  activeWantDinners=p.wantDinners!=null?p.wantDinners:p.dinners.length;
+  activeWantBreakfasts=p.wantBreakfasts!=null?p.wantBreakfasts:p.breakfasts.length;
   state.swappedOutDinners={}; state.swappedOutBreakfasts={}; state.checked={}; state.krogerStep=0;
   hasPlan=true;
   queueSaveProfile();
-  showToast(user?p.label+" is now your meal plan":p.label+" is ready — log in to see your meal plan");
+  showToast(user?p.label+" is now this week’s meal plan":p.label+" is ready — log in to see your meal plan");
   go("recipes");
 }
 
@@ -2744,7 +3101,12 @@ function choosePick(id){
   if(idx>-1){
     var out=meal==="dinner"?state.swappedOutDinners:state.swappedOutBreakfasts;
     out[arr[idx]]=true; arr[idx]=id;
-  }else{ arr.push(id); hasPlan=true; }
+  }else{
+    if(!state.pickedDinners.length&&!state.pickedBreakfasts.length){
+      activeWantDinners=state.dinners; activeWantBreakfasts=state.breakfasts;
+    }
+    arr.push(id); hasPlan=true;
+  }
   closeSheet(); queueSaveProfile(); renderRecipes(); updateSticky(); renderTabs();
   showToast((idx>-1?"Swapped in ":"Added ")+r.name+(isFav(id)?" ♥":""));
 }
@@ -2869,7 +3231,13 @@ function toggleInPlan(id){
   var arr=isDinner?state.pickedDinners:state.pickedBreakfasts;
   var i=arr.indexOf(id), r=recipeById(id);
   if(i>-1){ arr.splice(i,1); showToast(r.name+" removed from your plan"); }
-  else{ arr.push(id); hasPlan=true; showToast(user?r.name+" added — see it in My Meal Plan":r.name+" added — log in to see it in My Meal Plan"); }
+  else{
+    if(!state.pickedDinners.length&&!state.pickedBreakfasts.length){
+      activeWantDinners=state.dinners; activeWantBreakfasts=state.breakfasts;
+    }
+    arr.push(id); hasPlan=true;
+    showToast(user?r.name+" added — see it in My Meal Plan":r.name+" added — log in to see it in My Meal Plan");
+  }
   if(!state.pickedDinners.length&&!state.pickedBreakfasts.length) hasPlan=false;
   queueSaveProfile();
   renderBrowse(); renderTabs();
@@ -3106,16 +3474,35 @@ function answersFromState(){
     store:(user&&user.store)||""};
 }
 function profilePayload(){
+  syncActiveWeek();
+  refreshPastPlans();
+  /* weeks: every dated plan by its Monday. The flat dinners/
+     breakfasts fields mirror this week, so older versions of the
+     app still open on the current plan. */
+  var weeks={};
+  Object.keys(weekPlans).forEach(function(k){
+    var w=weekPlans[k];
+    if(w.example) return;
+    weeks[k]={weekStart:k,people:w.people,dinners:w.dinners.slice(),breakfasts:w.breakfasts.slice(),
+      wantDinners:w.wantDinners,wantBreakfasts:w.wantBreakfasts,
+      checked:w.checked||{},store:w.store,secondStore:w.secondStore};
+  });
+  var cur=weekPlans[thisWeekStart()];
   return {id:user.id,name:user.name,answers:answersFromState(),
     favorites:(user.favorites||[]).slice(),
-    meal_plan:{dinners:state.pickedDinners.slice(),breakfasts:state.pickedBreakfasts.slice(),
-      people:state.people,checked:state.checked,store:state.store,secondStore:state.secondStore,hasPlan:hasPlan},
+    meal_plan:{weeks:weeks,activeWeekStart:activeWeekStart,
+      dinners:cur?cur.dinners.slice():[],breakfasts:cur?cur.breakfasts.slice():[],
+      people:cur?cur.people:state.people,checked:cur?(cur.checked||{}):{},
+      store:state.store,secondStore:state.secondStore,hasPlan:!!cur},
     past_meals:pastPlans.filter(function(p){return !p.example}).map(function(p){
-      return {label:p.label,people:p.people,dinners:p.dinners.slice(),breakfasts:p.breakfasts.slice()};
+      return {label:p.label,weekStart:p.weekStart||null,archived:!!p.archived,people:p.people,
+        dinners:p.dinners.slice(),breakfasts:p.breakfasts.slice(),
+        wantDinners:p.wantDinners,wantBreakfasts:p.wantBreakfasts};
     }),
     updated_at:new Date().toISOString()};
 }
 function queueSaveProfile(){
+  syncActiveWeek(); /* in-memory weeks stay current even logged out */
   if(!sb||!user||!user.id) return;
   clearTimeout(saveTimer);
   saveTimer=setTimeout(function(){ saveProfileNow(); },600);
@@ -3155,6 +3542,28 @@ function cleanSavedAnswers(a){
     dislikes:pick(a.dislikes,q.dislikes||[]),
     store:typeof a.store==="string"?a.store:""};
 }
+function cleanWeekPlan(key,raw){
+  if(!raw||typeof raw!=="object"||!parseISODate(key)) return null;
+  var dinners=validIds(raw.dinners), breakfasts=validIds(raw.breakfasts);
+  if(!dinners.length&&!breakfasts.length) return null;
+  function want(v,actual){ v=parseInt(v,10); return isNaN(v)||v<0?actual:v; }
+  return {weekStart:key,people:raw.people||state.people,dinners:dinners,breakfasts:breakfasts,
+    wantDinners:want(raw.wantDinners,dinners.length),
+    wantBreakfasts:want(raw.wantBreakfasts,breakfasts.length),
+    checked:(raw.checked&&typeof raw.checked==="object")?raw.checked:{},
+    store:(raw.store&&STORES[raw.store])?raw.store:undefined,
+    secondStore:(raw.secondStore&&ALL_STORES[raw.secondStore])?raw.secondStore:undefined};
+}
+/* Legacy past weeks were saved as a label ("Week of Dec 7") with no
+   date field: read the Monday back out of the label when we can. */
+function weekStartFromLabel(label){
+  var m=/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2})/.exec(String(label||""));
+  if(!m) return null;
+  var now=new Date();
+  var d=new Date(now.getFullYear(),MONTHS_SHORT.indexOf(m[1]),+m[2]);
+  if(d>addDays(now,7)) d=new Date(now.getFullYear()-1,MONTHS_SHORT.indexOf(m[1]),+m[2]);
+  return isoDate(mondayOf(d));
+}
 function hydrateProfile(authUser,row,opts){
   opts=opts||{};
   /* First load after email verification there is no profile row yet:
@@ -3164,7 +3573,9 @@ function hydrateProfile(authUser,row,opts){
   var meta=authUser.user_metadata||{};
   var answers=cleanSavedAnswers((row&&row.answers)||meta.answers);
   var plan=(row&&row.meal_plan)||{};
-  var guestPlan=hasPlan?{dinners:state.pickedDinners.slice(),breakfasts:state.pickedBreakfasts.slice(),
+  var guestPlan=hasPlan?{weekStart:activeWeekStart,
+    dinners:state.pickedDinners.slice(),breakfasts:state.pickedBreakfasts.slice(),
+    wantDinners:activeWantDinners,wantBreakfasts:activeWantBreakfasts,people:state.people,
     checked:Object.assign({},state.checked),
     swappedOutDinners:Object.assign({},state.swappedOutDinners),
     swappedOutBreakfasts:Object.assign({},state.swappedOutBreakfasts)}:null;
@@ -3187,37 +3598,72 @@ function hydrateProfile(authUser,row,opts){
     user.allergies=fresh.allergies; user.dislikes=fresh.dislikes;
   }
   applyProfileToState();
-  var planDinners=validIds(plan.dinners), planBreakfasts=validIds(plan.breakfasts);
   var needsSave=!row||!!fresh;
-  /* A plan built as a guest in this session wins over the saved plan
-     when logging in from the Meal Plan / Grocery List gate
-     (keepGuestPlan) or with fresh Start answers — it is the plan
-     they were just looking at, check-offs included, and it is then
-     saved to the profile. A plain log-in with no guest plan loads
-     the saved plan as before. */
-  if(guestPlan&&(fresh||opts.keepGuestPlan||!(planDinners.length||planBreakfasts.length))){
-    state.pickedDinners=guestPlan.dinners; state.pickedBreakfasts=guestPlan.breakfasts;
-    state.checked=guestPlan.checked;
+  /* Saved dated weeks, keyed by Monday. A profile from before weekly
+     plans has one flat plan — that current plan maps to this week,
+     aiming for as many meals as the saved answers asked for (fewer
+     picked than that reads as In progress). */
+  var savedWeeks={};
+  if(plan.weeks&&typeof plan.weeks==="object"){
+    Object.keys(plan.weeks).forEach(function(k){
+      var w=cleanWeekPlan(k,plan.weeks[k]);
+      if(w) savedWeeks[k]=w;
+    });
+  }
+  var planDinners=validIds(plan.dinners), planBreakfasts=validIds(plan.breakfasts);
+  if(!Object.keys(savedWeeks).length&&(planDinners.length||planBreakfasts.length)){
+    var legacy=cleanWeekPlan(thisWeekStart(),{people:plan.people,dinners:planDinners,breakfasts:planBreakfasts,
+      wantDinners:Math.max(state.dinners,planDinners.length),
+      wantBreakfasts:Math.max(state.breakfasts,planBreakfasts.length),
+      checked:plan.checked,store:plan.store,secondStore:plan.secondStore});
+    if(legacy) savedWeeks[thisWeekStart()]=legacy;
+  }
+  /* Past meals: dated past weeks join weekPlans (their photos show
+     on Our weekly plans); archived and dateless weeks stay in the
+     Past Meals archive. Real saved history replaces the examples. */
+  var savedPast=(row&&Array.isArray(row.past_meals))?row.past_meals:[];
+  var cleanHistory=[];
+  savedPast.forEach(function(p){
+    if(!p||typeof p!=="object") return;
+    var dinners=validIds(p.dinners), breakfasts=validIds(p.breakfasts);
+    if(!dinners.length&&!breakfasts.length) return;
+    var key=(p.weekStart&&parseISODate(p.weekStart))?p.weekStart:weekStartFromLabel(p.label);
+    if(key&&key<thisWeekStart()&&!p.archived&&!savedWeeks[key]){
+      var w=cleanWeekPlan(key,p);
+      if(w){ savedWeeks[key]=w; return; }
+    }
+    if(key&&savedWeeks[key]&&!p.archived&&
+       sameIds(savedWeeks[key].dinners,dinners)&&sameIds(savedWeeks[key].breakfasts,breakfasts)) return;
+    cleanHistory.push({label:p.label||(key?fmtWeekRange(key):"Saved week"),weekStart:key||null,
+      archived:true,people:p.people||state.people,dinners:dinners,breakfasts:breakfasts,
+      wantDinners:p.wantDinners,wantBreakfasts:p.wantBreakfasts});
+  });
+  var hasRealPast=cleanHistory.length>0||Object.keys(savedWeeks).some(function(k){return k<thisWeekStart()});
+  weekPlans=hasRealPast?savedWeeks:Object.assign(exampleWeekPlans(),savedWeeks);
+  historyPlans=cleanHistory;
+  /* A plan built as a guest in this session wins for its week when
+     logging in from the Meal Plan / Grocery List gate (keepGuestPlan)
+     or with fresh Start answers — it is the plan they were just
+     looking at, check-offs included, and it is then saved to the
+     profile. Other saved weeks are untouched either way. */
+  var guestWins=guestPlan&&(fresh||opts.keepGuestPlan||!savedWeeks[guestPlan.weekStart]);
+  if(guestWins){
+    weekPlans[guestPlan.weekStart]={weekStart:guestPlan.weekStart,people:guestPlan.people,
+      dinners:guestPlan.dinners.slice(),breakfasts:guestPlan.breakfasts.slice(),
+      wantDinners:guestPlan.wantDinners,wantBreakfasts:guestPlan.wantBreakfasts,
+      checked:Object.assign({},guestPlan.checked),store:state.store,secondStore:state.secondStore};
+    needsSave=true;
+  }
+  var startWeek=(guestWins?guestPlan.weekStart:null)||
+    ((plan.activeWeekStart&&parseISODate(plan.activeWeekStart))?plan.activeWeekStart:thisWeekStart());
+  loadWeekIntoState(startWeek);
+  if(guestWins){
     state.swappedOutDinners=guestPlan.swappedOutDinners;
     state.swappedOutBreakfasts=guestPlan.swappedOutBreakfasts;
-    hasPlan=true; needsSave=true;
-  }else if(planDinners.length||planBreakfasts.length){
-    state.pickedDinners=planDinners; state.pickedBreakfasts=planBreakfasts;
-    state.checked=(plan.checked&&typeof plan.checked==="object")?plan.checked:{};
-    if(plan.store&&STORES[plan.store]) state.store=plan.store;
-    if(plan.secondStore&&ALL_STORES[plan.secondStore]) state.secondStore=plan.secondStore;
-    state.swappedOutDinners={}; state.swappedOutBreakfasts={}; state.krogerStep=0;
-    hasPlan=true;
-  }else{
-    state.pickedDinners=[]; state.pickedBreakfasts=[]; state.checked={}; hasPlan=false;
   }
-  var savedPast=(row&&Array.isArray(row.past_meals))?row.past_meals:[];
-  var cleanPast=savedPast.map(function(p){
-    return {label:p.label||"Saved week",people:p.people||state.people,
-      dinners:validIds(p.dinners),breakfasts:validIds(p.breakfasts)};
-  }).filter(function(p){ return p.dinners.length||p.breakfasts.length; });
-  if(cleanPast.length) pastPlans=cleanPast;
-  else if(pastPlans.some(function(p){return !p.example})) pastPlans=JSON.parse(JSON.stringify(EXAMPLE_PAST));
+  if(plan.store&&STORES[plan.store]) state.store=plan.store;
+  if(plan.secondStore&&ALL_STORES[plan.secondStore]) state.secondStore=plan.secondStore;
+  refreshPastPlans();
   updateFavCounts(); renderProfileBtn(); renderWelcomeBack(); renderTabs();
   if(needsSave) queueSaveProfile();
   return user;
@@ -3243,6 +3689,7 @@ function refreshAfterAuthRestore(){
   if(currentScreen==="profile") renderProfile();
   else if(currentScreen==="browse") renderBrowse();
   else if(currentScreen==="past") renderPast();
+  else if(currentScreen==="weeks") renderWeeks();
   else if(currentScreen==="recipes") renderRecipes();
   else if(currentScreen==="list") renderList();
   else if(currentScreen==="store"){
@@ -3252,8 +3699,13 @@ function refreshAfterAuthRestore(){
   updateSticky();
 }
 function clearLocalUser(){
-  user=null; pendingFav=null;
-  pastPlans=JSON.parse(JSON.stringify(EXAMPLE_PAST));
+  user=null; pendingFav=null; pendingWeekStart=null;
+  /* Back to the example past weeks; the plan in state stays as a
+     guest plan behind the log-in gate, as before. */
+  weekPlans=exampleWeekPlans();
+  historyPlans=[];
+  if(hasPlan) syncActiveWeek();
+  refreshPastPlans();
   updateFavCounts();
 }
 /* Landing back from the verification email: Supabase redirects here
@@ -3402,7 +3854,7 @@ function renderWelcomeBack(){
     box.innerHTML=""; /* new cooks use Start (account is created at the end of the steps); returning cooks use Log in, top right */
   }
 }
-function useSavedAnswers(){ applyProfileToState(); preselect(); go("recipes"); }
+function useSavedAnswers(){ pendingWeekStart=null; applyProfileToState(); preselect(); go("recipes"); }
 function applyProfileToState(){
   if(!user) return;
   state.people=user.people; state.types=(user.types||[]).slice();
@@ -3576,11 +4028,11 @@ function submitAuth(ev){
     if(!authUser) throw new Error("We couldn\u2019t log you in just now. Please try again.");
     $("authPass").value="";
     return loadProfile(authUser,{keepFreshAnswers:authReturn==="plan",
-      keepGuestPlan:authReturn==="recipes"||authReturn==="list"});
+      keepGuestPlan:authReturn==="recipes"||authReturn==="weeks"||authReturn==="list"});
   }).then(function(){
     pendingVerifyEmail="";
     var first=(user.name||"Cook").split(" ")[0];
-    if(authReturn==="recipes"||authReturn==="list"){
+    if(authReturn==="recipes"||authReturn==="weeks"||authReturn==="list"){
       /* Logged in from the Meal Plan / Grocery List gate: back to
          that same tab, guest plan (if any) intact and now saved. */
       var dest=authReturn; authReturn="profile";
@@ -3644,6 +4096,21 @@ function togglePref(group,value){
   queueSaveProfile();
   renderProfile();
 }
+function savedPlansSummary(){
+  syncActiveWeek(); refreshPastPlans();
+  var cur=weekPlans[thisWeekStart()];
+  var coming=Object.keys(weekPlans).filter(function(k){return k>thisWeekStart()&&!weekPlans[k].example}).length;
+  var past=pastPlans.filter(function(p){return !p.example}).length;
+  var text=cur
+    ? "This week ("+fmtWeekRange(thisWeekStart())+"): "+dinnerWord(cur.dinners.length)+
+      (cur.breakfasts.length?" + "+breakfastWord(cur.breakfasts.length):"")+
+      (planProgress(cur).partial?" — in progress.":".")
+    : "No plan for this week ("+fmtWeekRange(thisWeekStart())+") yet.";
+  if(coming) text+=" "+coming+" coming week"+(coming===1?"":"s")+" planned.";
+  text+=" "+past+" past week"+(past===1?"":"s")+" saved. \u2665 "+favCount()+
+    " favorite recipe"+(favCount()===1?"":"s")+".";
+  return text;
+}
 function renderProfile(){
   var box=$("profileBody");
   if(!user){
@@ -3662,9 +4129,8 @@ function renderProfile(){
     '<button class="btn ghost" style="margin-left:auto" onclick="logOut()">Log out</button></div>'+
     '<div class="proto-note">Saved to your account \u2014 your answers, favorites, meal plan, and past meals are here every time you log in.</div>'+
     '<div class="card"><strong style="font-size:17px">Your saved plans</strong>'+
-    '<p class="sub" style="margin-top:6px">'+(hasPlan?"Current plan: "+dinnerWord(state.pickedDinners.length)+(state.pickedBreakfasts.length?" + "+breakfastWord(state.pickedBreakfasts.length):"")+".":"No current meal plan yet.")+
-    ' '+pastPlans.filter(function(p){return !p.example}).length+' past week'+(pastPlans.filter(function(p){return !p.example}).length===1?"":"s")+' saved. ♥ '+favCount()+' favorite recipe'+(favCount()===1?"":"s")+'.</p>'+
-    '<div class="navrow"><button class="btn ghost" onclick="go(\'recipes\')">My Meal Plan</button>'+
+    '<p class="sub" style="margin-top:6px">'+savedPlansSummary()+'</p>'+
+    '<div class="navrow"><button class="btn ghost" onclick="go(\'weeks\')">My Meal Plan</button>'+
     '<button class="btn ghost" onclick="go(\'past\')">Past Meals</button>'+
     '<button class="btn ghost" onclick="openFavorites()">♥ Favorites</button></div></div>'+
     '<div class="prefsec"><h3>Household size</h3><p>How many people are eating \u2014 recipes and the list are sized to match.</p>'+
