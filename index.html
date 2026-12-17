@@ -279,6 +279,8 @@ footer{color:var(--mut);font-size:13px;line-height:1.6;padding:28px 0 10px;borde
 footer .legallinks{justify-content:center}
 h2.sec{font-size:clamp(26px,4.5vw,38px);letter-spacing:-.03em;margin:18px 0 6px;line-height:1.1}
 .sub{color:var(--mut);line-height:1.55;margin:0 0 8px}
+#s-store #handoff{margin-top:14px}
+#s-list #listMeals{margin-top:8px}
 .backbtn{margin-top:14px;padding:11px 18px}
 /* Our weekly plans: the My Meal Plan landing — dated week cards in
    our black-and-white. Planned weeks show their meal photos; weeks
@@ -659,7 +661,6 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
       <div id="weeksEmpty"></div>
       <div id="weeksContent">
         <h2 class="sec">My Meal Plan</h2>
-        <p class="sub">Every week, by its dates. Tap a planned week to see its meals — or tap <strong>Plan it</strong> and we’ll line that week up for you.</p>
         <div id="weeksBody"></div>
       </div>
     </div>
@@ -696,7 +697,6 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
       <div id="groceryEmpty"></div>
       <div id="groceryContent">
         <h2 class="sec">Grocery List</h2>
-        <p class="sub">One combined list for each week. Tap a week to see its grocery list, check things off, and pick your store.</p>
         <div id="groceryBody"></div>
       </div>
     </div>
@@ -711,7 +711,6 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
       <span class="pill" id="listWeek"></span>
     </div>
     <h2 class="sec">Your shopping list 🛒</h2>
-    <p class="sub" id="listSub"></p>
     <div id="listMeals"></div>
     <div class="card">
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
@@ -742,7 +741,6 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
   <section class="screen" id="s-store">
     <button class="btn ghost backbtn" onclick="go('list')">← Pick a different store</button>
     <h2 class="sec" id="storeTitle"></h2>
-    <p class="sub" id="storeSub"></p>
     <div id="handoff"></div>
     <div id="specialtyBox"></div>
     <div class="card" style="margin-top:16px">
@@ -770,14 +768,12 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
   <!-- PAST MEALS -->
   <section class="screen" id="s-past">
     <h2 class="sec">Past meals</h2>
-    <p class="sub" id="pastSub">Weeks you’ve already cooked. View the recipes, or tap <strong>Repeat this week</strong> to cook that week again.</p>
     <div id="pastBody"></div>
   </section>
 
   <!-- BROWSE ALL RECIPES -->
   <section class="screen" id="s-browse">
     <h2 class="sec" id="browseTitle">Recipes</h2>
-    <p class="sub" id="browseSub">Every dinner and breakfast in the library. Tap the <strong>heart on a recipe’s photo</strong> to save it, then flip to Favorites to see just yours.</p>
     <div class="segtoggle" role="group" aria-label="All recipes or favorites">
       <button id="segAll" class="sel" onclick="setBrowseView('all')" aria-pressed="true">All recipes</button>
       <button id="segFav" onclick="setBrowseView('favorites')" aria-pressed="false"><svg class="heartico" viewBox="0 0 24 24" aria-hidden="true"><path class="heartpath" d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Favorites <span class="favcount">0</span></button>
@@ -3924,7 +3920,6 @@ function renderList(){
   if(!hasPlan) return;
   var list=buildList();
   $("listWeek").textContent=weekRelativeLabel(activeWeekStart)+" · "+fmtWeekDates(activeWeekStart);
-  $("listSub").textContent=weekRelativeLabel(activeWeekStart)+" ("+fmtWeekRange(activeWeekStart)+"), for "+state.people+(state.people===1?" person":" people")+" — one list, everything combined. Here’s what you’re cooking:";
   $("listMeals").innerHTML=mealGroupsHTML(
     state.pickedDinners.map(recipeById),
     state.pickedBreakfasts.map(recipeById),
@@ -3966,12 +3961,6 @@ function openStore(s){ state.store=s; if(user){ user.store=s; queueSaveProfile()
 function renderStore(){
   var list=buildList(), s=state.store;
   $("storeTitle").textContent=STORES[s].name+" — "+money(remainingTotal(list,s))+" est.";
-  var specCount=specialtyItems(list,s).length;
-  $("storeSub").textContent={
-    aldi:"Walk the store with the check-off list below, or add it through Instacart."+(specCount?" The specialty items "+STORES[s].name+" doesn’t reliably carry are split out right below — pick another store for just those.":""),
-    kroger:"Your list, ready for a Kroger online cart — pickup or delivery.",
-    walmart:"One tap fills your Walmart cart. Then check items off below as you review."
-  }[s];
   $("storeListTitle").textContent=STORES[s].name+" checklist";
   $("storeCopyBtn").onclick=function(){ copyList(this,s); };
   $("storeListBody").innerHTML=checklistHTML(storeItems(list,s),s);
@@ -4051,9 +4040,6 @@ function updateSticky(){
    never overwritten, and there is no shopping list for a past week. */
 function renderPast(){
   refreshPastPlans();
-  $("pastSub").innerHTML=(user?"Saved to <strong>"+esc(user.name)+"</strong>’s profile. ":"")+
-    "Weeks you’ve already cooked. View the recipes, or tap <strong>Repeat this week</strong> to cook that week again."+
-    (pastPlans.some(function(p){return p.example})?" The weeks below are examples until your first saved week replaces them.":"");
   /* All past weeks ever, 10 per page, pagination at the bottom. */
   var pages=Math.max(1,Math.ceil(pastPlans.length/PAST_PAGE_SIZE));
   pastMealsPage=Math.min(Math.max(0,pastMealsPage),pages-1);
@@ -4345,7 +4331,6 @@ function clearBrowseFilters(){ browseFilter="all"; browseEquip="all"; browseSear
 function openFavorites(){ browseView="favorites"; go("browse"); }
 function renderBrowse(){
   var favView=browseView==="favorites";
-  var dietFilter=(browseFilter==="kosher"||browseFilter==="halal")?browseFilter:null;
   $("browseTitle").textContent=favView?"Your favorites":"Recipes";
   $("segAll").classList.toggle("sel",!favView); $("segAll").setAttribute("aria-pressed",!favView);
   $("segFav").classList.toggle("sel",favView); $("segFav").setAttribute("aria-pressed",favView);
@@ -4354,15 +4339,6 @@ function renderBrowse(){
   ["filterLabelType","browseFilters","filterLabelEquip","browseEquipFilters"].forEach(function(id){
     $(id).style.display=favView?"none":"";
   });
-  $("browseSub").textContent=favView
-    ? (user
-      ? "Just the recipes you saved, newest first. Search to look one up, tap Add to my plan and pick a week, or tap its heart again to remove it."
-      : "Your saved recipes will live here. Favorites save to your profile — log in or create your account, then tap the heart on a recipe’s photo.")
-    : browseFilter==="dairyfree"
-    ? "Dairy-free meals first as written, then the ones a simple swap makes dairy-free — butter → non-dairy butter, milk → oat milk, a little cheese → dairy-free cheese. The swap is shown on each card, the ingredients read as the swap, and with a dairy allergy or No dairy in your answers your shopping list buys the swap. Cheese-heavy meals are left out. Tap Recipe to peek, or tap Add to my plan and pick a week."
-    : dietFilter
-    ? (dietFilter==="kosher"?"Kosher":"Halal")+" meals first as written, then the ones a simple swap makes "+(dietFilter==="kosher"?"kosher":"halal")+" — the swap is shown on each card, and your shopping list buys the swap. Tap Recipe to peek, or tap Add to my plan and pick a week."
-    : "All "+(RECIPES.length+BREAKFASTS.length)+" recipes — "+RECIPES.length+" dinners + "+BREAKFASTS.length+" breakfasts — each labeled with the equipment it needs. Tap the heart on a recipe’s photo to save it to Favorites.";
   $("browseFilters").innerHTML=BROWSE_FILTERS.map(function(f){
     return '<button class="fchip'+(browseFilter===f[0]?" sel":"")+'" onclick="setBrowseFilter(\''+f[0]+'\')" aria-pressed="'+(browseFilter===f[0])+'">'+f[1]+'</button>';
   }).join("");
@@ -5476,9 +5452,7 @@ function renderDashboard(){
   box.innerHTML=
     '<div class="dashgreet"><span class="dhello">'+hello+',</span>'+
     '<h2>'+esc(first)+'</h2>'+
-    '<p>'+dayNames[today.getDay()]+', '+fmtDay(today)+' · '+(hasCur
-      ? "here’s your week at a glance."
-      : "let’s line up this week’s meals.")+'</p></div>'+
+    '<p>'+dayNames[today.getDay()]+', '+fmtDay(today)+'</p></div>'+
     '<section class="dashcard" aria-label="This week summary">'+
     '<span class="dlabel">'+dashIcon("cal")+'This week · '+esc(fmtWeekRange(curKey))+'</span>'+
     '<div class="dashgrid"><div class="dashstats">'+
@@ -5788,7 +5762,6 @@ function renderProfile(){
     '<div class="profilehead"><span class="avatar">'+esc((user.name||"C").charAt(0).toUpperCase())+'</span>'+
     '<div><h2>'+esc(user.name||"Cook")+'</h2><p>'+esc(user.email||"")+'</p></div>'+
     '<button class="btn ghost" style="margin-left:auto" onclick="logOut()">Log out</button></div>'+
-    '<div class="proto-note">Saved to your account \u2014 your answers, favorites, meal plan, and past meals are here every time you log in.</div>'+
     '<div class="card"><strong style="font-size:17px">Your saved plans</strong>'+
     '<p class="sub" style="margin-top:6px">'+savedPlansSummary()+'</p>'+
     '<div class="navrow"><button class="btn ghost" onclick="go(\'weeks\')">My Meal Plan</button>'+
