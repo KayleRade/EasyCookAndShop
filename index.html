@@ -279,6 +279,28 @@ h2.sec{font-size:clamp(26px,4.5vw,38px);letter-spacing:-.03em;margin:18px 0 6px;
 .field input.invalid{border-color:#000;background:#f2f2f2}
 .fielderror{display:none;margin:7px 2px 0;font-size:13.5px;font-weight:800;line-height:1.4}
 .fielderror.show{display:block}
+.fieldhint{margin:7px 2px 0;color:var(--mut);font-size:13.5px;line-height:1.55}
+.fieldhint strong{color:var(--dark)}
+/* Password show/hide eye: 44px tap target inside the field, input
+   padded so typed text never runs under it (phone-safe). */
+.pwwrap{position:relative}
+.pwwrap input{padding-right:58px}
+.eyebtn{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:44px;height:44px;min-height:44px;border:0;background:none;border-radius:50%;display:grid;place-items:center;color:#000;padding:0}
+.eyebtn:hover,.eyebtn:active{background:#f2f2f2}
+.eyebtn svg{width:23px;height:23px;display:block}
+/* Check-your-email verification screen */
+.verifybox{text-align:center;border:2px solid var(--line);background:#fafafa;border-radius:26px;padding:38px 24px 30px;margin-top:18px}
+.verifybox .big{width:64px;height:64px;border-radius:20px;background:var(--mint);color:#000;display:grid;place-items:center;margin:0 auto 16px}
+.verifybox .big svg{width:32px;height:32px}
+.verifybox h2{margin:0 0 10px;font-size:26px;letter-spacing:-.02em;line-height:1.15}
+.verifybox p{color:var(--mut);line-height:1.6;margin:0 auto 14px;max-width:34em}
+.verifybox p strong{color:var(--dark);overflow-wrap:anywhere}
+.verifybox .btn{width:100%;margin-top:8px}
+.verifystatus{display:none;margin:14px auto 0;font-size:14px;font-weight:800;line-height:1.5;max-width:34em}
+.verifystatus.show{display:block}
+.resendrow{display:none;margin:0 0 14px}
+.resendrow.show{display:block}
+.resendrow .btn{width:100%}
 .formerror{display:none;border:2px solid #000;background:#f2f2f2;border-radius:16px;padding:14px 16px;line-height:1.5;font-size:14.5px;font-weight:700;margin:0 0 14px}
 .formerror.show{display:block}
 .proto-note{background:var(--amberbg);border:1.5px dashed #737373;color:#262626;border-radius:16px;padding:14px 16px;line-height:1.55;font-size:14px;margin:16px 0}
@@ -536,6 +558,9 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
   <!-- LOG IN (returning users, top-right button) -->
   <section class="screen" id="s-auth"><div id="authBody"></div></section>
 
+  <!-- CHECK YOUR EMAIL (after sign-up, until the verification link is clicked) -->
+  <section class="screen" id="s-verify"><div id="verifyBody"></div></section>
+
   <!-- TERMS OF SERVICE -->
   <section class="screen" id="s-terms">
     <div class="legal">
@@ -588,7 +613,7 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
       <p>Recipes, swaps, and shopping lists are general guidance, not medical, nutrition, or food-safety advice for your specific situation. You are responsible for the food you buy, prepare, and serve.</p>
       <ul>
         <li><strong>Always check labels.</strong> Ingredients, allergens, and manufacturing practices change. Read the label of every product you buy, every time — especially for allergies. If a label and our list disagree, trust the label.</li>
-        <li><strong>Allergen and “don’t eat” swaps are guidance, not a guarantee.</strong> When you tell us about allergies or foods you avoid (including no sugar, non-dairy, or vegetarian), we try to keep those ingredients out or show a swap and put the swap on your list. We cannot guarantee that a suggested meal, swap, or store product is free of any allergen, or free of cross-contact during manufacturing, packing, or delivery. If you have a serious allergy, verify every ingredient yourself and ask the store or manufacturer when in doubt.</li>
+        <li><strong>Allergen and “don’t eat” exclusions and swaps are guidance, not a guarantee.</strong> When you tell us about allergies or foods you avoid (such as no pork, no spicy, no dairy, or no vegetarian meals), we keep matching meals out of your plan; for no sugar, the meal stays and we show a monk fruit / stevia swap and put the swap on your list. We cannot guarantee that a suggested meal, swap, or store product is free of any allergen, or free of cross-contact during manufacturing, packing, or delivery. If you have a serious allergy, verify every ingredient yourself and ask the store or manufacturer when in doubt.</li>
         <li><strong>Kosher and Halal:</strong> if you choose Kosher or Halal, we swap or keep out ingredients that do not fit those rules as we understand them (for example, pork, and for Kosher also shellfish and meat with dairy). Easy Cook and Shop is <strong>not a certifying authority</strong>. A meal or product is only certified Kosher or Halal if its label carries a certification you trust — check labels for the certification mark that meets your standard.</li>
         <li><strong>Raw fish and seafood:</strong> recipes such as sushi rolls and poke-style bowls may call for raw fish. Only use fish that is sold and labeled as <strong>sushi-grade / safe to eat raw</strong> from a reputable seller, keep it cold, and use it the same day. When in doubt, cook the fish instead. Children, pregnant people, older adults, and anyone with a weakened immune system should avoid raw or undercooked seafood, meat, and eggs.</li>
         <li><strong>Cook to safe temperatures.</strong> Use a food thermometer. As general guidance: poultry to 165°F, ground beef to 160°F, fish to 145°F (or until it flakes and is opaque), and reheat leftovers to 165°F. Refrigerate perishable food promptly, wash hands, surfaces, and produce, and keep raw meat and seafood away from ready-to-eat foods.</li>
@@ -651,7 +676,7 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
       <ul>
         <li><strong>Account information:</strong> your name and email address. Accounts currently require an email address ending in .com.</li>
         <li><strong>Password:</strong> your password is handled by our authentication provider, Supabase Auth, and is stored <strong>hashed</strong> (scrambled), never in plain text. We cannot see or recover your password.</li>
-        <li><strong>Your answers and preferences:</strong> household size; how many dinners and breakfasts you want; favorite dinner types (including Kosher or Halal if you choose them); kitchen equipment; allergies; and foods you do not eat (such as no sugar, non-dairy, or vegetarian). Allergy and dietary information is used only to pick and swap meals for you.</li>
+        <li><strong>Your answers and preferences:</strong> household size; how many dinners and breakfasts you want; favorite dinner types (including Kosher or Halal if you choose them); kitchen equipment; allergies; and foods you do not eat (such as no sugar, no dairy, or no vegetarian meals). Allergy and dietary information is used only to pick and swap meals for you.</li>
         <li><strong>Your saved activity:</strong> favorite recipes, your current meal plan, past meals, your preferred store, and grocery-list check-offs.</li>
         <li><strong>Basic technical information:</strong> when you use the service, our hosting and authentication providers may automatically receive standard technical data such as your IP address, browser or device type, and log information needed to operate and secure the service. A sign-in session token may be stored on your device so you stay logged in.</li>
       </ul>
@@ -1180,8 +1205,8 @@ var QUESTIONS = [
   opts:[["stovetop",equipIcon("stovetop")+"Stove top","pan & pots"],["oven",equipIcon("oven")+"Oven"],["airfryer",equipIcon("airfryer")+"Air fryer"],["slowcooker",equipIcon("slowcooker")+"Slow cooker","set & forget"],["ricemaker",equipIcon("ricemaker")+"Rice maker"],["microwave",equipIcon("microwave")+"Microwave","heat-ups count"],["blender",equipIcon("blender")+"Blender","smoothies & sauces"],["sushikit",equipIcon("sushikit")+"Sushi kit","rolling mat for sushi rolls"]]},
  {key:"allergies",title:"Any allergies?",sub:"We’ll keep dinners and breakfasts with these at the back of the line.",multi:true,
   opts:[["none","None"],["dairy","Dairy"],["egg","Egg"],["gluten","Gluten"],["peanut","Peanuts"],["shellfish","Shellfish"],["seafood","Seafood"],["nut","Tree nuts"],["soy","Soy"]]},
- {key:"dislikes",title:"Anything you don’t eat?",sub:"No judgment. We’ll keep these off your list — except sugar and dairy: sweet or dairy recipes stay, with a no-sugar / non-dairy swap shown on each one and bought on your list.",multi:true,
-  opts:[["pork","No pork"],["seafood","No seafood"],["beef","No beef"],["spicy","No spicy"],["sugar","No sugar"],["dairy","Non-dairy"],["vegetarian","Vegetarian"]]}
+ {key:"dislikes",title:"Anything you don’t eat?",sub:"No judgment. Tap anything you don’t want and those meals are kept out of your plan — no vegetarian meals means no tofu or plant-based dinners, no spicy means nothing with heat. One exception: No sugar keeps the meal and swaps sugar and honey for a monk fruit / stevia substitute, shown on the card and bought on your list.",multi:true,
+  opts:[["pork","No pork"],["seafood","No seafood"],["beef","No beef"],["spicy","No spicy"],["sugar","No sugar","swap, meal stays"],["dairy","No dairy"],["vegetarian","No vegetarian meals"]]}
 ];
 
 var state = {people:4,dinners:4,breakfasts:4,types:[],equipment:["stovetop","oven","microwave"],allergies:[],dislikes:[],
@@ -1202,8 +1227,8 @@ function $(id){return document.getElementById(id)}
 function money(x){return "$"+x.toFixed(2)}
 function dinnerWord(n){return n+(n===1?" dinner":" dinners")}
 function breakfastWord(n){return n+(n===1?" breakfast":" breakfasts")}
-function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
-function escAttr(s){return esc(s).replace(/"/g,"&quot;")}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function escAttr(s){return esc(s).replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
 function recipeById(id){
   var all=RECIPES.concat(BREAKFASTS);
   for(var i=0;i<all.length;i++) if(all[i].id===id) return all[i];
@@ -1214,7 +1239,7 @@ function recipeById(id){
 var LOGO_SVG='<path d="M46 6c-9 0-16 6-16 15 9 0 16-6 16-15Z" fill="currentColor" stroke="none"/><path d="M30 21c-.6 2.4-1.8 4-3.6 5"/><path d="M6 18h7l3.2 8"/><path d="M16 26h40l-4 17H21L16 26Z"/><path d="M28 26l1.4 17M40 26l-1 17"/><circle cx="24" cy="51" r="3.6" fill="currentColor" stroke="none"/><circle cx="46" cy="51" r="3.6" fill="currentColor" stroke="none"/>';
 $("brandMark").innerHTML='<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+LOGO_SVG+'</svg>';
 
-var TAB_OF={welcome:"pick",q:"pick",signup:"pick",recipes:"plan",list:"grocery",store:"grocery",past:"past",browse:"browse",profile:"profile",auth:"profile",terms:"pick",privacy:"pick"};
+var TAB_OF={welcome:"pick",q:"pick",signup:"pick",verify:"pick",recipes:"plan",list:"grocery",store:"grocery",past:"past",browse:"browse",profile:"profile",auth:"profile",terms:"pick",privacy:"pick"};
 /* Terms / Privacy open over whatever screen you were on; Back returns
    to that exact screen (and scroll spot), with any half-typed account
    form restored — reading the legal text never loses your place. */
@@ -1291,7 +1316,8 @@ function go(screen){
   if(screen==="browse") renderBrowse();
   if(screen==="profile") renderProfile();
   if(screen==="auth") renderAuth();
-  ["welcome","q","signup","recipes","list","store","past","browse","profile","auth","terms","privacy"].forEach(function(s){ $("s-"+s).classList.toggle("active", s===screen || (screen.indexOf("q")===0 && s==="q")); });
+  if(screen==="verify") renderVerify();
+  ["welcome","q","signup","verify","recipes","list","store","past","browse","profile","auth","terms","privacy"].forEach(function(s){ $("s-"+s).classList.toggle("active", s===screen || (screen.indexOf("q")===0 && s==="q")); });
   clearHeavyScreens(screen);
   renderTabs(); renderProfileBtn();
   updateSticky();
@@ -1476,12 +1502,16 @@ function equipDetailHTML(r){
 }
 
 /* ---------- ranking: always enough meals, best matches first ----------
-   Penalty points, lowest first: allergy clash is worst, then a
-   "don't eat" clash, then needing equipment they didn't pick.
-   Matching a chosen dinner type (and using their air fryer / slow
-   cooker / rice maker / blender) earns points back. Nothing is ever
-   removed from the pool, so the screen ALWAYS shows exactly as many
-   meals as requested — clashes just sink to the back and get flagged. */
+   "Anything you don't eat?" is an EXCLUSION list: a meal matching a
+   tapped don't-eat (pork, seafood, beef, spicy, dairy, vegetarian
+   meals) is kept out of the plan — see dislikeTraits(). The one
+   exception is No sugar, which swaps instead (below). Penalty
+   points, lowest first: an allergy clash sinks furthest, then a
+   don't-eat clash, then needing equipment they didn't pick;
+   matching a chosen dinner type earns points back. Excluded meals
+   only surface when the clean pool cannot fill the requested count
+   (the closest ones, flagged on the card), so the screen still
+   shows exactly as many meals as requested. */
 var MEAT=["groundBeef","groundTurkey","groundPork","chickenBreast","chickenThigh","rotisserieChicken","salmon","tilapia","bacon","turkeyBacon","sausage","smokedSausage","hamDiced","pepperoni","beefStewMeat","flankSteak","porkChops","shrimp","cannedTuna","imitationCrab","frozenDumplings"];
 /* No sugar = swap, don't exclude. Sweet ingredients get a no-sugar
    substitution shown on the recipe and used on the shopping list, so
@@ -1691,15 +1721,13 @@ function glutenFreeSwapHTML(r){
     lines.map(function(s){return "<li>"+esc(s)+"</li>"}).join("")+
     '</ul><span class="dietnote">Always check labels — sauces, seasonings, and oats can pick up gluten in manufacturing.</span></div>';
 }
-/* ---------- Non-dairy: swap, don't exclude (same idea as No sugar) ----------
-   Dairy recipes stay in the plan with the substitution shown on the
-   card, and the shopping list buys the non-dairy version. List names
+/* ---------- No dairy: exclude, with swaps as the safety net ----------
+   Dairy recipes are kept out of the plan (dislikeTraits). These
+   substitutions still matter for the rare fallback meal that fills
+   an otherwise-empty pool and for browsing: the swap is shown on the
+   card and the shopping list buys the non-dairy version. List names
    and codes match the Kosher dairy swaps above, so one dairy-free
-   cheddar line serves a kosher meat dish and a non-dairy week alike.
-   Only a recipe in DAIRY_ESSENTIAL — dairy is the whole dish and no
-   sensible swap exists — is pushed to the back; none in the current
-   library qualifies (the library has no cream or ice-cream ingredient
-   yet; those mappings are here so future recipes swap automatically).
+   cheddar line serves a kosher meat dish and a no-dairy week alike.
    Combined picks: where Kosher already swaps a dairy ingredient in a
    meat dish (tahini sauce for yogurt, parmesan skipped), that entry
    wins and the dairy box doesn't repeat it; Halal has no dairy rule,
@@ -1730,7 +1758,6 @@ var DAIRY_RECIPE_NOTES={
  "egg-fried-rice":"Butter or oil → use the oil (or dairy-free butter) — same amount",
  "salmon-sushi-rolls":"Optional cream cheese strips → dairy-free cream cheese, or skip them"
 };
-var DAIRY_ESSENTIAL=[];
 function dairySwapsFor(r){
   /* Ingredients the Kosher swap already handles in this dish are
      covered there — repeating them here would double up the boxes. */
@@ -1752,7 +1779,7 @@ function dairySwapHTML(r){
   if(state.dislikes.indexOf("dairy")===-1) return "";
   var swaps=dairySwapsFor(r);
   if(!swaps.length) return "";
-  return '<div class="dairyswap"><strong>Non-dairy swap — this meal stays in your plan:</strong><ul>'+
+  return '<div class="dairyswap"><strong>No-dairy swap:</strong><ul>'+
     swaps.map(function(s){return "<li>"+esc(s)+"</li>"}).join("")+'</ul></div>';
 }
 /* Naturally dairy-free = no dairy ingredient and no dairy hiding in
@@ -1762,17 +1789,53 @@ function isDairyFree(r){
   return !DAIRY_RECIPE_NOTES[r.id] && !r.ing.some(function(p){return !!NONDAIRY_SWAPS[p[0]]});
 }
 function dairyFreeTagHTML(r){ return isDairyFree(r)?"<span>Dairy-free</span>":""; }
+/* ---------- "Anything you don't eat?" = hard exclusion ----------
+   Each tapped option removes matching meals from the plan:
+   - No pork / No seafood / No beef: the recipe's ex tags, backed up
+     by an ingredient audit (fish sauce counts as seafood, sausage
+     and dumplings as pork, beef broth as beef).
+   - No spicy: the spicy flag, plus heat ingredients the flag missed
+     (sriracha, chili/taco seasoning, curry paste).
+   - No dairy: any dairy ingredient or dairy hiding in the text.
+   - No vegetarian meals: any meal with no meat or fish in it —
+     tofu, plant-based, bean, egg and cheese meals alike. (This is
+     the opposite of the old reading, where "Vegetarian" meant the
+     cook IS vegetarian; the option now says what it does.)
+   - No sugar is the one exception: it is a SWAP, not an exclusion.
+     Sweet meals stay, sugar/honey become monk fruit / stevia on the
+     card and on the shopping list. Only a SUGAR_ESSENTIAL recipe
+     (none today) would sink. */
+var FLESH_ING=MEAT.concat(["chickenBroth","beefBroth","creamChickenSoup","fishSauce"]);
+var DISLIKE_ING={
+  pork:["groundPork","porkChops","bacon","hamDiced","pepperoni","sausage","smokedSausage","frozenDumplings"],
+  seafood:["salmon","tilapia","shrimp","cannedTuna","imitationCrab","fishSauce"],
+  beef:["groundBeef","beefStewMeat","flankSteak","beefBroth"]
+};
+var SPICY_ING=["sriracha","chiliSeason","curryPaste","tacoSeason"];
+var DISLIKE_LABEL={pork:"pork",seafood:"seafood",beef:"beef",spicy:"spice",
+  dairy:"dairy",vegetarian:"a vegetarian meal",sugar:"sugar"};
+function recipeHasIng(r,list){
+  return r.ing.some(function(p){return list.indexOf(p[0])>-1});
+}
+function isVegetarianMeal(r){ return !recipeHasIng(r,FLESH_ING); }
+function dislikeTraits(r){
+  var out=[];
+  state.dislikes.forEach(function(d){
+    if(d==="sugar") return; /* swap, not exclusion */
+    if(d==="vegetarian"){ if(isVegetarianMeal(r)) out.push(d); }
+    else if(d==="spicy"){ if(r.spicy||recipeHasIng(r,SPICY_ING)) out.push(d); }
+    else if(d==="dairy"){ if(!isDairyFree(r)) out.push(d); }
+    else if((r.ex||[]).indexOf(d)>-1||(DISLIKE_ING[d]&&recipeHasIng(r,DISLIKE_ING[d]))) out.push(d);
+  });
+  return out;
+}
 function conflicts(r){
   var al = state.allergies.filter(function(a){return a!=="none"});
   var allergy=(r.al||[]).filter(function(a){return al.indexOf(a)>-1});
-  var dislike=(r.ex||[]).filter(function(a){return state.dislikes.indexOf(a)>-1});
-  if(state.dislikes.indexOf("vegetarian")>-1 && r.ing.some(function(p){return MEAT.indexOf(p[0])>-1}) && dislike.indexOf("meat")===-1) dislike.push("meat");
-  if(state.dislikes.indexOf("spicy")>-1 && r.spicy) dislike.push("spicy");
+  var dislike=dislikeTraits(r);
   /* No sugar only pushes a recipe back when no swap can save it;
      swappable sweet recipes stay and show their substitution. */
   if(state.dislikes.indexOf("sugar")>-1 && SUGAR_ESSENTIAL.indexOf(r.id)>-1) dislike.push("sugar");
-  /* Non-dairy likewise: dairy recipes stay with their substitution. */
-  if(state.dislikes.indexOf("dairy")>-1 && DAIRY_ESSENTIAL.indexOf(r.id)>-1) dislike.push("dairy");
   /* Kosher/Halal only clash when no swap can make the meal compliant. */
   var dietBlocked=selectedDiets().filter(function(d){return dietStatus(r,d).status==="blocked"});
   return {allergy:allergy,dislike:dislike,dietBlocked:dietBlocked,equipMissing:chosenWay(r).missing};
@@ -1810,11 +1873,16 @@ function healthyDietPenalty(r){
 function ranked(pool,meal){
   return pool.map(function(r,i){
     var c=conflicts(r);
-    var penalty = (c.allergy.length?100:0) + (c.dislike.length?40:0) + (c.equipMissing.length?25:0)
+    /* Don't-eat and allergy clashes are hard exclusions: the penalty
+       is far beyond anything type/favorite/equipment points can earn
+       back, so a clean meal always fills the plan first. Excluded
+       meals only appear when the clean pool runs out before the
+       requested count is reached — closest (fewest clashes) first,
+       flagged on the card by the warn box. */
+    var penalty = (c.allergy.length?10000:0) + c.dislike.length*1000 + (c.equipMissing.length?25:0)
       + healthyDietPenalty(r)
       - typeScore(r,meal)*2 - (usesSpecialEquip(r)?1:0) + dietScore(r)
-      - (isFav(r.id)?3:0) /* favorites lean to the front, never past an allergy/dislike/equipment clash */
-      - (state.dislikes.indexOf("dairy")>-1&&isDairyFree(r)?2:0);
+      - (isFav(r.id)?3:0); /* favorites lean to the front, never past an allergy/dislike/equipment clash */
     return {r:r,penalty:penalty,i:i};
   }).sort(function(a,b){ return a.penalty-b.penalty || (a.r.ord||0)-(b.r.ord||0) || a.i-b.i; })
     .map(function(x){return x.r});
@@ -1940,7 +2008,7 @@ function mealCard(meal,r,idx){
   var c=conflicts(r);
   var warn="";
   if(c.allergy.length) warn+='<div class="warn">⚠ Contains '+esc(c.allergy.join(", "))+' — it only showed up because your answers left too few options. Swap it, or change your answers.</div>';
-  else if(c.dislike.length) warn+='<div class="warn">⚠ Has '+esc(c.dislike.join(", "))+' — it only showed up because your answers left too few options. Tap Swap for another.</div>';
+  else if(c.dislike.length) warn+='<div class="warn">⚠ This is '+esc(c.dislike.map(function(d){return DISLIKE_LABEL[d]||d}).join(", "))+' — you asked to keep that out, and it only showed up because your answers left too few options. Tap Swap for another.</div>';
   if(c.dietBlocked.length) warn+='<div class="warn">⚠ Not '+esc(c.dietBlocked.map(function(d){return d==="kosher"?"Kosher":"Halal"}).join(" or "))+' as written, and no simple swap fixes it — it only showed up because your answers left too few options. Tap Swap for another.</div>';
   if(c.equipMissing.length) warn+='<div class="warn">⚠ Needs '+esc(c.equipMissing.map(equipShort).join(", ").toLowerCase())+' — you didn’t pick that equipment. Tap Swap, or update your kitchen in the questions.</div>';
   var ings = r.ing.map(function(p){return ING[p[0]].n}).join(", ");
@@ -2023,7 +2091,7 @@ function renderRecipes(){
     .concat(state.types.map(function(t){return TYPE_LABEL[t]}))
     .concat(state.equipment.length?["Kitchen: "+state.equipment.map(equipShort).join(", ")] : ["Kitchen: everything"])
     .concat(state.allergies.filter(function(a){return a!=="none"}).map(function(a){return "No "+a}))
-    .concat(state.dislikes.map(function(d){return d==="vegetarian"?"Vegetarian":d==="dairy"?"Non-dairy":"No "+d}));
+    .concat(state.dislikes.map(function(d){return d==="vegetarian"?"No vegetarian meals":"No "+d}));
   $("summary").innerHTML = chips.map(function(c){return "<span>"+esc(c)+"</span>"}).join("")+
     ' <button class="chip" style="min-height:36px;padding:6px 12px;font-size:13px" onclick="go(\'q1\')">Change answers</button>';
   $("dinnerHead").textContent="🍽️ Dinners ("+state.pickedDinners.length+")";
@@ -2620,6 +2688,10 @@ function pickerItems(){
   var pool=picker.meal==="dinner"?RECIPES:BREAKFASTS;
   var inPlan=picker.meal==="dinner"?state.pickedDinners:state.pickedBreakfasts;
   var items=ranked(pool,picker.meal).filter(function(r){ return inPlan.indexOf(r.id)===-1; });
+  /* Don't-eat meals are not offered for swapping in either — unless
+     every remaining meal clashes, in which case the closest show. */
+  var cleanItems=items.filter(function(r){ return !dislikeTraits(r).length; });
+  if(cleanItems.length) items=cleanItems;
   if(picker.view==="favorites") items=items.filter(function(r){ return isFav(r.id); });
   else if(favCount()) items=items.filter(function(r){return isFav(r.id);}).concat(items.filter(function(r){return !isFav(r.id);}));
   var q=picker.search.trim().toLowerCase();
@@ -2817,13 +2889,25 @@ var SUPABASE_KEY="sb_publishable_KS5H1ThxkCbU9sp9AkZdIA_0W2D4MV5";
 var sb=null, authBusy=false, profileLoadId=null, profileLoadPromise=null;
 var saveTimer=null, saveInFlight=false, saveQueued=false, lastSaveErrorAt=0;
 try{ if(window.supabase&&window.supabase.createClient) sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY); }catch(e){ sb=null; }
+/* Email verification: Supabase mails the confirmation link and sends
+   the cook back to this canonical app address (the og:url above) —
+   it must also be allowlisted in Supabase Auth > URL Configuration,
+   or Supabase falls back to its configured Site URL. We never build
+   this from the page's own address: inside the Muse shell that is an
+   internal gateway URL no email link could open. */
+var AUTH_REDIRECT_URL="https://kaylerade.github.io/EasyCookAndShop/";
+var pendingVerifyEmail="", resendCooldownUntil=0, resendTimer=null;
+var verifiedReturn=false, verifyRedirectError="";
 
 /* Email must be name@domain.com — the ".com" ending is mandatory
    (Kate's rule). Rejects a@b, a@b.org, a@.com, a@b..com, spaces,
-   double @, and anything without a name before the @. */
+   double @, and anything without a name before the @. Only letters,
+   numbers and @ . _ - may appear at all (see the character rules
+   below), so + and % addresses are turned away with the character
+   named. */
 function isValidEmailCom(email){
   if(!email||/\s/.test(email)) return false;
-  var m=/^([A-Za-z0-9._%+-]+)@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)\.com$/i.exec(email);
+  var m=/^([A-Za-z0-9._-]+)@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)\.com$/i.exec(email);
   if(!m) return false;
   var local=m[1], labels=m[2].split(".");
   if(local.charAt(0)==="."||local.charAt(local.length-1)==="."||local.indexOf("..")>-1) return false;
@@ -2839,14 +2923,147 @@ function setFieldError(inputId,errorId,msg){
   if(err){ err.textContent=msg||""; err.classList.toggle("show",!!msg); }
   return !msg;
 }
-function validateEmailField(inputId,errorId,force){
-  var input=$(inputId); if(!input) return false;
-  var v=input.value.trim();
-  if(!v&&!force) return setFieldError(inputId,errorId,"");
-  return setFieldError(inputId,errorId,isValidEmailCom(v)?"":EMAIL_ERROR);
+/* ---------- character rules for name / email / password ----------
+   Kate's security check: code-injection characters are banned in
+   every account field. Allowed — name: letters, numbers, spaces.
+   Email: letters, numbers and @ . _ - . Password: letters, numbers
+   and @ ! * # $ % ^ & + = ? . , : ; - _ ~ (no spaces). Everything
+   else is refused with the character named: backslash, < >, quotes
+   ' ", backtick, pipe |, braces { }, brackets [ ], parentheses,
+   slash, semicolon in name/email, and control characters — plus
+   script/SQL patterns (<script, javascript:, union select, --,
+   /*, or 1=1, ...). Submit is blocked until the field is clean.
+   Note: this client-side check is a UX guardrail, not the security
+   boundary. Real injection protection is Supabase Auth (hashed
+   passwords, never plain text) plus parameterized queries through
+   PostgREST and row-level security on profiles — values from these
+   fields are never spliced into SQL or HTML (the name is rendered
+   through esc()/escAttr() wherever it appears). */
+var PW_SPECIALS="@!*#$%^&+=?.,:;-_~";
+var PW_RULES_TEXT="at least 8 characters, at least 1 letter and 1 number";
+function isAllowedAuthChar(kind,ch){
+  if(/[\u0000-\u001F\u007F]/.test(ch)) return false; /* control characters */
+  if(kind==="name") return /[\p{L}\p{N} ]/u.test(ch);
+  if(kind==="email") return /[A-Za-z0-9@._-]/.test(ch);
+  return /[\p{L}\p{N}]/u.test(ch)||PW_SPECIALS.indexOf(ch)>-1; /* password */
 }
-function emailFieldBlur(inputId,errorId){ var input=$(inputId); if(input&&input.value.trim()) validateEmailField(inputId,errorId,true); }
-function emailFieldInput(inputId,errorId){ var err=$(errorId); if(err&&err.classList.contains("show")) validateEmailField(inputId,errorId,true); }
+function firstBannedAuthChar(kind,value){
+  var chars=Array.from(String(value||""));
+  for(var i=0;i<chars.length;i++)
+    if(!isAllowedAuthChar(kind,chars[i])) return chars[i];
+  return "";
+}
+function hasInjectionPattern(value){
+  var v=String(value||"").toLowerCase();
+  var pats=[/<\s*script/,/javascript\s*:/,/data\s*:\s*text\/html/,/\bon\w+\s*=/,
+    /\bunion\s+(all\s+)?select\b/,/\bdrop\s+table\b/,/\binsert\s+into\b/,
+    /\bdelete\s+from\b/,/\bupdate\s+\w+\s+set\b/,/--/,/\/\*/,/\*\//,
+    /\bxp_\w+/,/\b(or|and)\s+1\s*=\s*1\b/];
+  for(var i=0;i<pats.length;i++) if(pats[i].test(v)) return true;
+  return false;
+}
+function allowedAuthText(kind){
+  if(kind==="name") return "only letters, numbers and spaces are allowed in your name";
+  if(kind==="email") return "only letters, numbers and @ . _ - are allowed in your email";
+  return "only letters, numbers and @ ! * # $ % ^ & + = ? . , : ; - _ ~ are allowed in your password (no spaces)";
+}
+function bannedAuthError(kind,value){
+  var ch=firstBannedAuthChar(kind,value);
+  if(ch){
+    var shown=ch===" "?"the space":/[\u0000-\u001F\u007F]/.test(ch)?"that control character":"\u201C"+ch+"\u201D";
+    return "Remove "+shown+" — "+allowedAuthText(kind)+".";
+  }
+  if(hasInjectionPattern(value))
+    return "Remove that — it looks like code, and "+allowedAuthText(kind)+".";
+  return "";
+}
+/* One validator for all three fields. mode is "signup" or "login";
+   the 8+ / letter / number password rules apply when CREATING a
+   password — log-in only refuses banned characters, so an account
+   made under the old 6-character rule can still sign in. */
+function authFieldError(kind,value,mode){
+  var v=kind==="password"?String(value||""):String(value||"").trim();
+  if(kind==="name"){
+    if(!v) return "Enter your name";
+    return bannedAuthError(kind,v);
+  }
+  if(kind==="email"){
+    if(!v) return EMAIL_ERROR;
+    return bannedAuthError(kind,v)||(isValidEmailCom(v)?"":EMAIL_ERROR);
+  }
+  if(!v) return "Enter your password";
+  var banned=bannedAuthError(kind,v);
+  if(banned) return banned;
+  if(mode==="signup"){
+    if(Array.from(v).length<8) return "Use a password with "+PW_RULES_TEXT+".";
+    if(!/\p{L}/u.test(v)) return "Add at least 1 letter — passwords need "+PW_RULES_TEXT+".";
+    if(!/\p{N}/u.test(v)) return "Add at least 1 number — passwords need "+PW_RULES_TEXT+".";
+  }
+  return "";
+}
+function validateAuthField(kind,inputId,errorId,mode,force){
+  var input=$(inputId); if(!input) return false;
+  if(!input.value&&!force) return setFieldError(inputId,errorId,"");
+  return setFieldError(inputId,errorId,authFieldError(kind,input.value,mode));
+}
+function validateEmailField(inputId,errorId,force){
+  return validateAuthField("email",inputId,errorId,"login",force);
+}
+function focusFirstInvalidField(ids){
+  for(var i=0;i<ids.length;i++){
+    var el=$(ids[i]);
+    if(el&&el.classList.contains("invalid")){ el.focus(); return; }
+  }
+}
+/* Live feedback: a banned character is called out the moment it is
+   typed or pasted; other rules wait for blur/submit so nobody is
+   nagged mid-typing, but once an error is showing it updates live. */
+function authFieldInput(kind,inputId,errorId,mode){
+  var input=$(inputId), err=$(errorId); if(!input) return;
+  var v=kind==="password"?input.value:input.value.trim();
+  var banned=bannedAuthError(kind,v);
+  if(banned){ setFieldError(inputId,errorId,banned); return; }
+  if(err&&err.classList.contains("show")) validateAuthField(kind,inputId,errorId,mode,true);
+}
+function authFieldBlur(kind,inputId,errorId,mode){
+  var input=$(inputId);
+  if(input&&input.value) validateAuthField(kind,inputId,errorId,mode,true);
+}
+function emailFieldBlur(inputId,errorId){ authFieldBlur("email",inputId,errorId,"login"); }
+function emailFieldInput(inputId,errorId){ authFieldInput("email",inputId,errorId,"login"); }
+/* Password field with the show/hide eye. The eye is a real button
+   (44px tap target, labelled, aria-pressed) that flips the input
+   between password and text without losing the typed value. */
+var EYE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="3.2"/></svg>';
+var EYE_OFF_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.2A9.8 9.8 0 0 1 12 5c6 0 9.5 7 9.5 7a17.6 17.6 0 0 1-3.2 3.9M6.6 6.9A16.9 16.9 0 0 0 2.5 12S6 19 12 19c1.5 0 2.9-.4 4.1-1"/><path d="M9.9 9.9a3.2 3.2 0 0 0 4.2 4.2"/></svg>';
+function togglePasswordVisibility(inputId,btn){
+  var input=$(inputId); if(!input||!btn) return;
+  var show=input.type==="password";
+  var start=null,end=null;
+  try{ start=input.selectionStart; end=input.selectionEnd; }catch(e){}
+  input.type=show?"text":"password";
+  btn.innerHTML=show?EYE_OFF_SVG:EYE_SVG;
+  btn.setAttribute("aria-pressed",show?"true":"false");
+  btn.setAttribute("aria-label",show?"Hide password":"Show password");
+  if(start!==null&&document.activeElement===input){
+    try{ input.setSelectionRange(start,end); }catch(e){}
+  }
+}
+function passwordFieldHTML(id,label,autocomplete,mode){
+  var hint=mode==="signup"
+    ? '<p class="fieldhint" id="'+id+'Hint"><strong>Password rules:</strong> '+PW_RULES_TEXT+
+      '. You may use <strong>@ ! * # $ % ^ &amp; + = ? . , : ; - _ ~</strong>. '+
+      'Not allowed: spaces, backslash \\, &lt; &gt;, quotes, backtick, |, { } [ ] ( ) or slash.</p>'
+    : "";
+  return '<div class="field"><label for="'+id+'">'+label+'</label>'+
+    '<div class="pwwrap"><input id="'+id+'" type="password" autocomplete="'+autocomplete+'" placeholder="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" required '+
+    'aria-describedby="'+id+'Error'+(hint?" "+id+"Hint":"")+'" '+
+    'oninput="authFieldInput(\'password\',\''+id+'\',\''+id+'Error\',\''+mode+'\')" '+
+    'onblur="authFieldBlur(\'password\',\''+id+'\',\''+id+'Error\',\''+mode+'\')">'+
+    '<button type="button" class="eyebtn" id="'+id+'Eye" aria-label="Show password" aria-pressed="false" '+
+    'onclick="togglePasswordVisibility(\''+id+'\',this)">'+EYE_SVG+'</button></div>'+
+    hint+'<p class="fielderror" id="'+id+'Error" role="alert"></p></div>';
+}
 function setFormError(id,msg){
   var el=$(id); if(!el) return;
   el.textContent=msg||""; el.classList.toggle("show",!!msg);
@@ -2863,9 +3080,9 @@ function friendlyAuthError(error,mode){
   if(low.indexOf("invalid login")>-1||low.indexOf("invalid credentials")>-1)
     return "That email and password don\u2019t match an account. Check both and try again.";
   if(low.indexOf("email not confirmed")>-1)
-    return "Please confirm your email first — check your inbox for the confirmation link, then log in.";
-  if(low.indexOf("password")>-1&&(low.indexOf("6")>-1||low.indexOf("short")>-1||low.indexOf("weak")>-1))
-    return "Use a password with at least 6 characters.";
+    return "Your email isn\u2019t verified yet — click the verification link we emailed you, then log in. Need a new link? Tap \u201CResend verification email\u201D below.";
+  if(low.indexOf("password")>-1&&(low.indexOf("6")>-1||low.indexOf("8")>-1||low.indexOf("short")>-1||low.indexOf("weak")>-1))
+    return "Use a password with "+PW_RULES_TEXT+".";
   if(low.indexOf("rate limit")>-1||low.indexOf("too many")>-1)
     return "Too many tries just now — wait a minute and try again.";
   if(low.indexOf("fetch")>-1||low.indexOf("network")>-1||low.indexOf("failed to")>-1)
@@ -2921,16 +3138,38 @@ function saveProfileNow(){
     return ok;
   });
 }
+/* Saved answers are only ever the known option values — anything
+   else (a hand-edited profile row or sign-up metadata) is dropped
+   instead of reaching the UI. */
+function cleanSavedAnswers(a){
+  if(!a||typeof a!=="object") return {};
+  function pick(list,allowed){
+    return Array.isArray(list)?list.filter(function(v){return allowed.indexOf(v)>-1}):null;
+  }
+  var q={}; QUESTIONS.forEach(function(x){ q[x.key]=x.opts.map(function(o){return o[0]}); });
+  return {people:a.people,dinners:a.dinners,breakfasts:a.breakfasts,
+    types:pick(a.types,Object.keys(TYPE_LABEL)),
+    equipment:pick(a.equipment,Object.keys(EQUIP)),
+    allergies:pick(a.allergies,q.allergies||[]),
+    dislikes:pick(a.dislikes,q.dislikes||[]),
+    store:typeof a.store==="string"?a.store:""};
+}
 function hydrateProfile(authUser,row,opts){
   opts=opts||{};
-  var answers=(row&&row.answers)||{}, plan=(row&&row.meal_plan)||{};
+  /* First load after email verification there is no profile row yet:
+     the answers ride along in sign-up metadata, so the plan the cook
+     was promised is still built. They are copied into the profile
+     row by the save below. */
+  var meta=authUser.user_metadata||{};
+  var answers=cleanSavedAnswers((row&&row.answers)||meta.answers);
+  var plan=(row&&row.meal_plan)||{};
   var guestPlan=hasPlan?{dinners:state.pickedDinners.slice(),breakfasts:state.pickedBreakfasts.slice(),
     checked:Object.assign({},state.checked),
     swappedOutDinners:Object.assign({},state.swappedOutDinners),
     swappedOutBreakfasts:Object.assign({},state.swappedOutBreakfasts)}:null;
   var fresh=opts.keepFreshAnswers?answersFromState():null;
   user={id:authUser.id,
-    name:(row&&row.name)||(authUser.user_metadata&&authUser.user_metadata.name)||nameFromEmail(authUser.email),
+    name:String((row&&row.name)||meta.name||nameFromEmail(authUser.email)).slice(0,80),
     email:authUser.email||"",
     people:answers.people||state.people,
     dinners:answers.dinners||state.dinners,
@@ -3016,6 +3255,37 @@ function clearLocalUser(){
   pastPlans=JSON.parse(JSON.stringify(EXAMPLE_PAST));
   updateFavCounts();
 }
+/* Landing back from the verification email: Supabase redirects here
+   with #access_token=...&type=signup (its client turns that into a
+   session and cleans the hash) or with an error when the link has
+   expired or was already used. We only READ the type/error — token
+   handling stays with the Supabase client. */
+function parseAuthRedirect(){
+  var hash=window.location.hash||"", search=window.location.search||"";
+  var hp=new URLSearchParams(hash.charAt(0)==="#"?hash.slice(1):hash);
+  var qp=new URLSearchParams(search);
+  var type=hp.get("type")||qp.get("type");
+  var err=hp.get("error_description")||hp.get("error")||qp.get("error_description")||qp.get("error");
+  if(err&&(type==="signup"||type==="email"||hp.get("error_code")||qp.get("error_code"))){
+    verifyRedirectError="That verification link didn\u2019t work — it may have expired or already been used. Log in below, or enter your email and tap \u201CResend verification email\u201D for a fresh link.";
+    try{ window.history.replaceState(null,"",window.location.pathname); }catch(e){}
+    return;
+  }
+  if(hp.get("access_token")&&(type==="signup"||type==="email")) verifiedReturn=true;
+}
+function afterProfileRestore(){
+  if(verifiedReturn){
+    verifiedReturn=false;
+    pendingVerifyEmail="";
+    /* Answers saved at sign-up (user metadata, copied into the
+       profile on this first load) build the plan they were promised. */
+    if(!hasPlan) preselect();
+    go("recipes");
+    showToast("Email verified — you\u2019re logged in 🎉");
+    return;
+  }
+  refreshAfterAuthRestore();
+}
 function handleAuthEvent(event,session){
   if(event==="SIGNED_OUT"){
     if(user){ clearLocalUser(); refreshAfterAuthRestore(); }
@@ -3024,10 +3294,12 @@ function handleAuthEvent(event,session){
   if((event==="SIGNED_IN"||event==="INITIAL_SESSION")&&session&&session.user){
     if(authBusy) return; /* the form handler is already loading the profile */
     if(user&&user.id===session.user.id) return;
-    loadProfile(session.user,{}).then(refreshAfterAuthRestore).catch(function(){});
+    loadProfile(session.user,{}).then(afterProfileRestore).catch(function(){});
   }
 }
 function initAuth(){
+  parseAuthRedirect();
+  if(verifyRedirectError) openAuth("plan");
   if(!sb) return;
   sb.auth.onAuthStateChange(function(event,session){
     setTimeout(function(){ handleAuthEvent(event,session); },0);
@@ -3035,8 +3307,79 @@ function initAuth(){
   sb.auth.getSession().then(function(res){
     var session=res.data&&res.data.session;
     if(session&&session.user&&!(user&&user.id===session.user.id))
-      return loadProfile(session.user,{}).then(refreshAfterAuthRestore);
+      return loadProfile(session.user,{}).then(afterProfileRestore);
   }).catch(function(){ /* guest browsing still works offline */ });
+}
+/* ---------- check-your-email verification screen ---------- */
+function showVerifyScreen(email){
+  pendingVerifyEmail=email||pendingVerifyEmail;
+  go("verify");
+}
+function renderVerify(){
+  var email=pendingVerifyEmail;
+  $("verifyBody").innerHTML='<div class="authwrap"><div class="verifybox">'+
+    '<div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg></div>'+
+    '<h2>Check your email</h2>'+
+    '<p>We sent a verification link'+(email?' to <strong>'+esc(email)+'</strong>':'')+
+    '. Click the verification link in that email, then log in — your answers are saved and your meals will be ready.</p>'+
+    '<p>Don\u2019t see it? Check spam or promotions. The link can only be used once, so if it stops working, send yourself a fresh one below.</p>'+
+    '<button class="btn" onclick="openAuth(\'plan\')">I\u2019ve verified — log in →</button>'+
+    '<button class="btn ghost" id="resendBtn" onclick="resendVerification(\'verify\')">Resend verification email</button>'+
+    '<p class="verifystatus" id="verifyStatus" role="status"></p>'+
+    '<button class="btn ghost" onclick="go(\'signup\')">Use a different email</button>'+
+    '</div></div>';
+  updateResendButtons();
+}
+function setVerifyStatus(id,msg){
+  var el=$(id); if(!el) return;
+  el.textContent=msg||""; el.classList.toggle("show",!!msg);
+}
+function updateResendButtons(){
+  var left=Math.ceil((resendCooldownUntil-Date.now())/1000);
+  ["resendBtn","authResendBtn"].forEach(function(id){
+    var b=$(id); if(!b) return;
+    if(left>0){ b.disabled=true; b.textContent="Resend verification email ("+left+"s)"; }
+    else{ b.disabled=false; b.textContent="Resend verification email"; }
+  });
+  if(left<=0&&resendTimer){ clearInterval(resendTimer); resendTimer=null; }
+}
+function startResendCooldown(){
+  resendCooldownUntil=Date.now()+60000;
+  updateResendButtons();
+  if(resendTimer) clearInterval(resendTimer);
+  resendTimer=setInterval(updateResendButtons,1000);
+}
+function resendVerification(source){
+  var statusId=source==="verify"?"verifyStatus":"authResendStatus";
+  var email=pendingVerifyEmail;
+  if(source!=="verify"){
+    var input=$("authEmail");
+    email=input?input.value.trim():"";
+    if(!validateEmailField("authEmail","authEmailError",true)){
+      setVerifyStatus(statusId,"Enter the email you signed up with, then tap resend.");
+      return;
+    }
+  }
+  if(!email){ setVerifyStatus(statusId,"Enter the email you signed up with, then tap resend."); return; }
+  if(Date.now()<resendCooldownUntil){ updateResendButtons(); return; }
+  if(!sb||!sb.auth.resend){
+    setVerifyStatus(statusId,"We couldn\u2019t reach the account service. Check your connection and try again.");
+    return;
+  }
+  pendingVerifyEmail=email;
+  ["resendBtn","authResendBtn"].forEach(function(id){ var b=$(id); if(b) b.disabled=true; });
+  setVerifyStatus(statusId,"Sending a fresh verification link…");
+  sb.auth.resend({type:"signup",email:email,options:{emailRedirectTo:AUTH_REDIRECT_URL}}).then(function(res){
+    if(res.error) throw res.error;
+    setVerifyStatus(statusId,"Verification email sent to "+email+" — click the link in it, then log in. Check spam if it doesn\u2019t arrive in a few minutes.");
+    startResendCooldown();
+  }).catch(function(err){
+    var msg=(err&&err.message)||"";
+    setVerifyStatus(statusId,/rate|too many|seconds/i.test(msg)
+      ? "Too many tries just now — wait a minute, then tap resend again."
+      : "We couldn\u2019t send that just now. Check your connection and try again.");
+    startResendCooldown();
+  });
 }
 function renderProfileBtn(){
   var b=$("profileBtn"); if(!b) return;
@@ -3097,13 +3440,13 @@ function answersSummaryHTML(){
     .concat(state.types.map(function(t){return TYPE_LABEL[t]}))
     .concat(state.equipment.length?["Kitchen: "+state.equipment.map(equipShort).join(", ")] : ["Kitchen: everything"])
     .concat(state.allergies.filter(function(a){return a!=="none"}).map(function(a){return "No "+a}))
-    .concat(state.dislikes.map(function(d){return d==="vegetarian"?"Vegetarian":d==="dairy"?"Non-dairy":"No "+d}));
+    .concat(state.dislikes.map(function(d){return d==="vegetarian"?"No vegetarian meals":"No "+d}));
   return '<div class="summary" style="justify-content:center">'+chips.map(function(c){return "<span>"+esc(c)+"</span>"}).join("")+'</div>';
 }
 function emailFieldHTML(id,label){
   return '<div class="field"><label for="'+id+'">'+label+'</label>'+
     '<input id="'+id+'" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" required '+
-    'pattern="[^\\s@]+@[^\\s@]+\\.com" title="Enter a valid email ending in .com, like you@example.com" '+
+    'pattern="[A-Za-z0-9._-]+@[A-Za-z0-9.-]+\\.com" title="Enter a valid email ending in .com, like you@example.com" '+
     'aria-describedby="'+id+'Error" onblur="emailFieldBlur(\''+id+'\',\''+id+'Error\')" '+
     'oninput="emailFieldInput(\''+id+'\',\''+id+'Error\')">'+
     '<p class="fielderror" id="'+id+'Error" role="alert"></p></div>';
@@ -3114,12 +3457,14 @@ function renderSignup(){
     '<div class="authwrap">'+
     '<div class="qnum" style="text-align:center">Last step</div>'+
     '<h2 class="sec" style="text-align:center;margin-top:6px">Create your account</h2>'+
-    '<p class="sub" style="text-align:center">Your meals are ready. Add your name and email and we\u2019ll save all your answers to your profile \u2014 so next time you never answer the questions twice.</p>'+
+    '<p class="sub" style="text-align:center">Your meals are ready. Add your name and email and we\u2019ll save all your answers to your profile \u2014 so next time you never answer the questions twice. We\u2019ll email you a verification link to click before your first log in.</p>'+
     answersSummaryHTML()+
     '<form novalidate onsubmit="return submitSignup(event)" style="margin-top:18px">'+
-    '<div class="field"><label for="signupName">Your name</label><input id="signupName" autocomplete="name" placeholder="e.g. Kate" required aria-describedby="signupNameError"><p class="fielderror" id="signupNameError" role="alert"></p></div>'+
+    '<div class="field"><label for="signupName">Your name</label><input id="signupName" autocomplete="name" maxlength="80" placeholder="e.g. Kate" required aria-describedby="signupNameError" '+
+    'oninput="authFieldInput(\'name\',\'signupName\',\'signupNameError\',\'signup\')" onblur="authFieldBlur(\'name\',\'signupName\',\'signupNameError\',\'signup\')">'+
+    '<p class="fielderror" id="signupNameError" role="alert"></p></div>'+
     emailFieldHTML("signupEmail","Email")+
-    '<div class="field"><label for="signupPass">Password</label><input id="signupPass" type="password" autocomplete="new-password" placeholder="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" required aria-describedby="signupPassError"><p class="fielderror" id="signupPassError" role="alert"></p></div>'+
+    passwordFieldHTML("signupPass","Password","new-password","signup")+
     '<div class="formerror" id="signupError" role="alert"></div>'+
     '<p class="agreenote">By creating an account you agree to our <a href="#" onclick="openLegal(\'terms\');return false">Terms of Service</a> and <a href="#" onclick="openLegal(\'privacy\');return false">Privacy Policy</a>.</p>'+
     '<button class="btn" id="signupBtn" style="width:100%" type="submit">Create my account &amp; show my meals 🍽️</button></form>'+
@@ -3133,23 +3478,38 @@ function submitSignup(ev){
   var email=$("signupEmail").value.trim();
   var pass=$("signupPass").value;
   var ok=true;
-  if(!setFieldError("signupName","signupNameError",name?"":"Enter your name")) ok=false;
+  if(!validateAuthField("name","signupName","signupNameError","signup",true)) ok=false;
   if(!validateEmailField("signupEmail","signupEmailError",true)) ok=false;
-  if(!setFieldError("signupPass","signupPassError",pass.length>=6?"":"Use a password with at least 6 characters")) ok=false;
+  if(!validateAuthField("password","signupPass","signupPassError","signup",true)) ok=false;
   setFormError("signupError","");
-  if(!ok) return false;
+  if(!ok){ focusFirstInvalidField(["signupName","signupEmail","signupPass"]); return false; }
   if(!sb){
     setFormError("signupError","We couldn\u2019t reach the account service. Check your connection and try again \u2014 your answers are still here.");
     return false;
   }
   authBusy=true; setBusy("signupBtn",true,"Creating your account\u2026");
-  sb.auth.signUp({email:email,password:pass,options:{data:{name:name}}}).then(function(res){
+  /* Answers ride in sign-up metadata so they survive the trip to the
+     inbox and back; hydrateProfile copies them into the profile row
+     on the first verified load. */
+  sb.auth.signUp({email:email,password:pass,options:{
+    emailRedirectTo:AUTH_REDIRECT_URL,
+    data:{name:name,answers:answersFromState()}
+  }}).then(function(res){
     if(res.error) throw res.error;
     var authUser=res.data&&res.data.user, session=res.data&&res.data.session;
     $("signupPass").value="";
     if(!authUser) throw new Error("We couldn\u2019t create your account just now. Please try again.");
+    /* Supabase hides whether an email is taken: a repeat sign-up for
+       a confirmed account comes back with no identities and no
+       session. That is not a verification email on its way — say so. */
+    if(!session&&Array.isArray(authUser.identities)&&authUser.identities.length===0){
+      setFormError("signupError","That email already has an account — tap \u201CI already have an account\u201D below and log in instead.");
+      return null;
+    }
     if(!session){
-      setFormError("signupError","Almost there \u2014 check "+email+" to confirm your account, then log in and your meals will be ready.");
+      /* Verification email sent: dedicated check-your-email screen
+         with a resend button, instead of a line of form error. */
+      showVerifyScreen(email);
       return null;
     }
     user={id:authUser.id,name:name,email:email,people:state.people,dinners:state.dinners,breakfasts:state.breakfasts,
@@ -3178,12 +3538,22 @@ function renderAuth(){
     '<p class="sub" style="text-align:center">Log in to get your saved answers, favorites, meal plans, and past meals back.</p>'+
     '<form novalidate onsubmit="return submitAuth(event)" style="margin-top:18px">'+
     emailFieldHTML("authEmail","Email")+
-    '<div class="field"><label for="authPass">Password</label><input id="authPass" type="password" autocomplete="current-password" placeholder="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" required aria-describedby="authPassError"><p class="fielderror" id="authPassError" role="alert"></p></div>'+
+    passwordFieldHTML("authPass","Password","current-password","login")+
     '<div class="formerror" id="authError" role="alert"></div>'+
+    '<div class="resendrow" id="authResendRow">'+
+    '<button class="btn ghost" type="button" id="authResendBtn" onclick="resendVerification(\'login\')">Resend verification email</button>'+
+    '<p class="verifystatus" id="authResendStatus" role="status"></p></div>'+
     '<button class="btn" id="authBtn" style="width:100%" type="submit">Log in \u2192</button></form>'+
     '<div class="proto-note">Use the email and password you created your account with \u2014 your answers, favorites, and plans sync back automatically.</div>'+
     '<p class="sub" style="text-align:center">New here? Your account is created at the end of the Start steps.</p>'+
     '<button class="btn ghost" style="width:100%" onclick="go(\'q1\')">Start \u2014 it takes 30 seconds \u2192</button></div>';
+  if(pendingVerifyEmail) $("authEmail").value=pendingVerifyEmail;
+  if(verifyRedirectError){
+    setFormError("authError",verifyRedirectError);
+    $("authResendRow").classList.add("show");
+    verifyRedirectError="";
+  }
+  updateResendButtons();
 }
 function submitAuth(ev){
   ev.preventDefault();
@@ -3191,9 +3561,9 @@ function submitAuth(ev){
   var pass=$("authPass").value;
   var ok=true;
   if(!validateEmailField("authEmail","authEmailError",true)) ok=false;
-  if(!setFieldError("authPass","authPassError",pass?"":"Enter your password")) ok=false;
+  if(!validateAuthField("password","authPass","authPassError","login",true)) ok=false;
   setFormError("authError","");
-  if(!ok) return false;
+  if(!ok){ focusFirstInvalidField(["authEmail","authPass"]); return false; }
   if(!sb){
     setFormError("authError","We couldn\u2019t reach the account service. Check your connection and try again.");
     return false;
@@ -3207,6 +3577,7 @@ function submitAuth(ev){
     return loadProfile(authUser,{keepFreshAnswers:authReturn==="plan",
       keepGuestPlan:authReturn==="recipes"||authReturn==="list"});
   }).then(function(){
+    pendingVerifyEmail="";
     var first=(user.name||"Cook").split(" ")[0];
     if(authReturn==="recipes"||authReturn==="list"){
       /* Logged in from the Meal Plan / Grocery List gate: back to
@@ -3235,6 +3606,13 @@ function submitAuth(ev){
     }
   }).catch(function(err){
     setFormError("authError",friendlyAuthError(err,"login"));
+    /* Unverified accounts are blocked here with the way out in
+       reach: a fresh verification link to the email just entered. */
+    if(err&&/email not confirmed/i.test(err.message||"")){
+      pendingVerifyEmail=email;
+      var row=$("authResendRow"); if(row) row.classList.add("show");
+      updateResendButtons();
+    }
   }).then(function(){
     authBusy=false; setBusy("authBtn",false);
   });
@@ -3296,7 +3674,7 @@ function renderProfile(){
       prefChips("equipment",q.equipment.opts,user.equipment||[],true)+'</div>'+
     '<div class="prefsec"><h3>Allergies</h3><p>Meals with these stay at the back of the line.</p>'+
       prefChips("allergies",q.allergies.opts,user.allergies,true)+'</div>'+
-    '<div class="prefsec"><h3>Things you don\u2019t eat</h3><p>Kept off your list, no judgment. No sugar and Non-dairy swap those ingredients instead of dropping the meal \u2014 your list buys the swap.</p>'+
+    '<div class="prefsec"><h3>Things you don\u2019t eat</h3><p>Kept out of your plan, no judgment \u2014 including vegetarian meals, if you tap that. No sugar is the exception: the meal stays and sugar and honey swap for a monk fruit / stevia substitute your list buys instead.</p>'+
       prefChips("dislikes",q.dislikes.opts,user.dislikes,true)+'</div>'+
     '<div class="prefsec"><h3>Preferred store</h3><p>Marked as your usual store on the grocery list. Prices still show for all three.</p>'+
       prefChips("store",[["aldi","Aldi"],["kroger","Kroger"],["walmart","Walmart"],["","No preference"]],user.store,false)+'</div>'+
