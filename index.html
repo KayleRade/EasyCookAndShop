@@ -26,13 +26,15 @@ html{scroll-behavior:smooth}
 body{margin:0;font-family:"Plus Jakarta Sans",system-ui,-apple-system,sans-serif;color:var(--ink);background:#fff;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
 button{font:inherit;cursor:pointer;min-height:44px}
 a{color:#000;text-decoration-thickness:1.5px;text-underline-offset:3px}
-figcaption,h2,h3,.chip,.fchip,.btn,.okbox,.warn,.daylabel,.equipnote,.welcomeback,.modebtns button{filter:grayscale(1)}
+figcaption,h2,h3,.chip,.fchip,.btn,.okbox,.warn,.daylabel,.equipnote,.modebtns button{filter:grayscale(1)}
 ::selection{background:#000;color:#fff}
 :focus-visible{outline:3px solid #000;outline-offset:2px}
 .wrap{max-width:1080px;margin:0 auto;padding:0 18px 170px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 8px}
 /* Logo/header is always a home button: logged out it lands on the
-   welcome screen, logged in on the Pick Meals tab (same screen). */
+   welcome homepage (the Pick Meals tab), logged in on the member
+   dashboard (the first tab, renamed Dashboard). Members never see
+   the homepage again. */
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.02em;background:none;border:0;padding:0;color:inherit;text-align:left;cursor:pointer;min-height:44px}
 .brand .mark{width:42px;height:42px;border-radius:13px;background:var(--green);color:#fff;display:grid;place-items:center;flex:none}
 .brand .mark svg{width:30px;height:30px;display:block}
@@ -291,7 +293,7 @@ button.weekcard:active{transform:translateY(1px)}
 .weekback .pill{white-space:normal}
 @media(max-width:540px){.weekcard{padding:15px}.weekcard h3,.weekcard .wtitle{font-size:19px}.weekcard.unplanned{gap:11px}.weekcard .wicon{width:44px;height:44px;border-radius:14px}.planit{padding:11px 15px;font-size:14px}.weekthumbs{gap:7px}.weekthumbs img,.weekthumbs .wmore{border-radius:12px}}
 
-/* Member dashboard (logo home, logged in): greeting, one black
+/* Member dashboard (first tab + logo home, logged in): greeting, one black
    This-week summary card, tonight's dinner photo, next-step alerts,
    and quick buttons — our black-and-white, food in color. */
 .dashcol{max-width:760px;margin:0 auto}
@@ -445,9 +447,6 @@ button.weekcard:active{transform:translateY(1px)}
 .prefsec p{margin:0 0 12px;color:var(--mut);font-size:14px;line-height:1.5}
 .prefsec .chip{font-size:15px}
 .prefsec .chips .chip{height:64px;min-height:64px}
-.welcomeback{max-width:640px;margin:20px auto 0;background:var(--mint);border:1px solid var(--mint2);border-radius:20px;padding:18px}
-.welcomeback strong{display:block;font-size:17px;color:var(--dark);margin-bottom:4px}
-.welcomeback p{margin:0 0 14px;font-size:14.5px}
 .toast{position:fixed;left:50%;transform:translate(-50%,16px);bottom:calc(195px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:40;background:var(--dark);color:#fff;font-weight:700;padding:13px 20px;border-radius:24px;box-shadow:0 12px 30px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:min(440px,calc(100vw - 36px));text-align:center;font-size:14.5px;line-height:1.4}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 /* ---------- favorites: heart on the photo, All/Favorites toggle, swap picker ----------
@@ -575,8 +574,9 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
   </section>
 
 
-  <!-- MEMBER DASHBOARD (logo home when logged in) -->
-  <section class="screen" id="s-home"><div class="dashcol" id="homeBody"></div></section>
+  <!-- MEMBER DASHBOARD (first tab + logo home when logged in;
+       the welcome homepage above is for logged-out visitors only) -->
+  <section class="screen" id="s-home" aria-label="Dashboard"><div class="dashcol" id="homeBody"></div></section>
 
   <!-- QUESTIONS (rendered by JS) -->
   <section class="screen" id="s-q"><div id="qbox"></div></section>
@@ -1598,8 +1598,18 @@ var TAB_OF={home:"pick",welcome:"pick",q:"pick",signup:"pick",verify:"pick",week
    to that exact screen (and scroll spot), with any half-typed account
    form restored — reading the legal text never loses your place. */
 var legalReturn="welcome", legalScroll=0, legalForm={};
+/* The first tab is two tabs in one: logged out it is Pick Meals,
+   the welcome homepage with the Start questions; logged in it is
+   Dashboard — the member's profile-and-meals summary — and it
+   always lands there, never back on the homepage. Picking meals
+   stays one tap away on the dashboard itself (Pick meals button,
+   Plan it alerts) and in the questions flow. */
+var FIRST_TAB={
+  guest:{label:"Pick Meals",screen:"welcome",icon:'<path d="M7 3v8M4 3v4a3 3 0 0 0 6 0V3M7 11v10"/><path d="M17 3c-1.8 1.6-2.6 4.2-2.6 7 0 2 .9 3 2.6 3v8M17 3v18"/>'},
+  member:{label:"Dashboard",screen:"home",icon:'<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2"/><rect x="13" y="13" width="7.5" height="7.5" rx="2"/>'}
+};
 var TABS=[
- {id:"pick",label:"Pick Meals",screen:"welcome",icon:'<path d="M7 3v8M4 3v4a3 3 0 0 0 6 0V3M7 11v10"/><path d="M17 3c-1.8 1.6-2.6 4.2-2.6 7 0 2 .9 3 2.6 3v8M17 3v18"/>'},
+ {id:"pick"}, /* label/screen/icon come from FIRST_TAB, by log-in state */
  {id:"plan",label:"My Meal Plan",screen:"weeks",icon:'<rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M7.5 14.5h3M7.5 17.5h6"/>'},
  {id:"grocery",label:"Grocery List",screen:"grocery",icon:'<path d="M3 4h2.4l2.2 11h10.6l2-8H6.2"/><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/>'},
  {id:"past",label:"Past Meals",screen:"past",icon:'<path d="M4.5 5.5A9 9 0 1 1 3 13"/><path d="M3 4v5h5M12 8v4.5l3 2"/>'},
@@ -1611,6 +1621,7 @@ function renderTabs(){
     ? (TAB_OF[legalReturn]||TAB_OF[legalReturn.replace(/[0-9]+$/,"")]||"pick")
     : (TAB_OF[currentScreen]||TAB_OF[currentScreen.replace(/[0-9]+$/,"")]||"pick");
   var html=TABS.map(function(t){
+    if(t.id==="pick") t=Object.assign({id:"pick"},user?FIRST_TAB.member:FIRST_TAB.guest);
     var count="";
     if(t.id==="plan"&&user&&(hasPlan||pastView)){
       var curPlan=pastView?weekPlans[thisWeekStart()]:null;
@@ -1648,7 +1659,7 @@ function clearHeavyScreens(active){
     if(s==="store"){ lastHandoffHTML=""; lastSpecialtyHTML=""; }
   });
 }
-/* Logo/header home: logged out it lands on the welcome screen;
+/* Logo/header home: logged out it lands on the welcome homepage;
    logged in it lands on the member dashboard — from the login and
    signup screens, every tab and question step, and the legal pages. */
 function goHome(){ go(user?"home":"welcome"); }
@@ -1659,7 +1670,13 @@ function go(screen){
      gate instead of showing a store checklist. */
   if(screen==="store"&&!user) screen="grocery";
   if(screen==="home"&&!user) screen="welcome"; /* the dashboard is for members */
-  /* Landing back on Pick Meals or Our weekly plans abandons a
+  /* And the mirror image: the welcome homepage (Pick Meals) is for
+     logged-out visitors only. A member heading there — first tab,
+     logo, Start over, Back from question 1, legal-page Back — lands
+     on their dashboard instead, every time. Picking meals is still
+     right there on the dashboard (Pick meals / Plan it). */
+  if(screen==="welcome"&&user) screen="home";
+  /* Landing back on the first tab or My Meal Plan abandons a
      half-finished Plan it flow — the next generic plan is this week's. */
   if(screen==="welcome"||screen==="weeks"||screen==="home") pendingWeekStart=null;
   if(pastView&&screen!=="recipes"&&screen!=="terms"&&screen!=="privacy") exitPastView();
@@ -2591,9 +2608,11 @@ function mealGroupsHTML(dinners,breakfasts){
   return '<div class="mealgroups'+(groups.length===1?' single':'')+'">'+groups.join("")+'</div>';
 }
 function emptyHTML(title,body){
+  /* Members pick straight away with their saved answers; the
+     homepage Start flow is for logged-out visitors. */
   return '<div class="empty"><div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M4 3v4a3 3 0 0 0 6 0V3M7 11v10"/><path d="M17 3c-1.8 1.6-2.6 4.2-2.6 7 0 2 .9 3 2.6 3v8M17 3v18"/></svg></div>'+
     '<h3>'+title+'</h3><p>'+body+'</p>'+
-    '<button class="btn" onclick="go(\'welcome\')">Pick my meals →</button></div>';
+    '<button class="btn" onclick="'+(user?"useSavedAnswers()":"go('welcome')")+'">Pick my meals →</button></div>';
 }
 /* Log-in gate for My Meal Plan and Grocery List — the same card,
    wording pattern, and buttons as the Favorites gate in Recipes
@@ -4326,7 +4345,7 @@ function renderProfileBtn(){
   else{ b.innerHTML='<span class="avatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.4-3.4 4.2-5 7.5-5s6.1 1.6 7.5 5"/></svg></span>Log in'; b.setAttribute("aria-label","Log in"); }
 }
 function topProfileClick(){ if(user) go("profile"); else openAuth(); }
-/* ---------- member dashboard (logo home, logged in) ----------
+/* ---------- member dashboard (first tab, logged in) ----------
    A summary of the member's week at a glance: meals planned, items
    still to buy, the approximate total (cheapest combined store
    estimate, specialty split included), an optional weekly budget
@@ -4554,19 +4573,13 @@ function renderDashboard(){
 }
 
 function renderWelcomeBack(){
-  var box=$("welcomeBack"); if(!box) return;
-  if(user){
-    box.innerHTML='<div class="welcomeback"><strong>Welcome back, '+esc((user.name||"Cook").split(" ")[0])+' 👋</strong>'+
-      '<p>Your answers are saved — '+user.people+(user.people===1?' person':' people')+
-      ((user.types||[]).length?', '+esc(user.types.map(function(t){return TYPE_LABEL[t]}).join(", ").toLowerCase()):'')+
-      ((user.equipment||[]).length?', kitchen: '+esc(user.equipment.map(equipShort).join(", ").toLowerCase()):'')+
-      (user.store&&STORES[user.store]?', usually '+STORES[user.store].name:'')+
-      (favCount()?', ♥ '+favCount()+' favorite recipe'+(favCount()===1?'':'s')+' saved':'')+'. No need to answer again.</p>'+
-      '<button class="btn" onclick="go(\'home\')">My dashboard →</button> '+
-      '<button class="btn ghost" onclick="useSavedAnswers()">Pick my meals with my saved answers</button></div>';
-  }else{
-    box.innerHTML=""; /* new cooks use Start (account is created at the end of the steps); returning cooks use Log in, top right */
-  }
+  /* The welcome homepage is for logged-out visitors only — new
+     cooks use Start (the account is created at the end of the
+     steps) and returning cooks use Log in, top right. Members
+     never land here: go() sends them to their dashboard, where
+     their saved answers and Pick meals button live. This only
+     clears any stale box left from before a log-in. */
+  var box=$("welcomeBack"); if(box) box.innerHTML="";
 }
 function useSavedAnswers(){ pendingWeekStart=null; applyProfileToState(); preselect(); go("recipes"); }
 function applyProfileToState(){
