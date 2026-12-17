@@ -106,8 +106,14 @@ footer .legallinks .downloadbtn{border:2px solid #000;background:#fff;color:#000
 .screen.active{display:block;animation:in .25s ease}
 @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.screen.active{animation:none}html{scroll-behavior:auto}}
-.summary{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px;align-items:center}
+/* Selected filters/preferences: one row, swipe/scroll left-right
+   instead of wrapping into a stack of chips. */
+.summary{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;margin:12px 0 2px;padding:2px 2px 8px;align-items:center;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-snap-type:x proximity}
+.summary::-webkit-scrollbar{display:none}
 .summary span{background:var(--mint);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;color:var(--dark)}
+.summary span,.summary .chip{flex:none;white-space:nowrap;scroll-snap-align:start}
+.summary.center>:first-child{margin-left:auto}
+.summary.center>:last-child{margin-right:auto}
 .mealhead{font-size:24px;letter-spacing:-.02em;margin:28px 0 4px}
 .mealsub{color:var(--mut);margin:0 0 14px;line-height:1.5}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
@@ -293,8 +299,17 @@ button.weekcard:active{transform:translateY(1px)}
 .pastcard h3{margin:0;font-size:20px;letter-spacing:-.02em}
 .pastcard .pill{white-space:normal;text-align:center}
 .pastcard .mealgroups{margin-bottom:16px}
-.filterrow{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 20px}
-.fchip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:10px 16px;font-weight:800;font-size:14px;min-height:44px;display:inline-flex;align-items:center;gap:6px}
+.pastactions{display:flex;gap:10px;flex-wrap:wrap}
+.pastactions .btn{flex:1;min-width:160px;padding:13px 18px}
+/* Past week detail: the one action is Repeat this week. */
+.repeatbox{margin:14px 0 2px;max-width:560px}
+.repeatbox .btn{width:100%;padding:16px 20px;font-size:17px}
+.repeatbox p{color:var(--mut);font-size:13.5px;font-weight:600;line-height:1.5;margin:8px 2px 0}
+.view.viewonly{flex:1;background:#000;color:#fff;border-color:#000;font-weight:800}
+/* Recipe filters: one swipeable row each, selected chip centered. */
+.filterrow{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;margin:16px 0 14px;padding:2px 2px 8px;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-snap-type:x proximity}
+.filterrow::-webkit-scrollbar{display:none}
+.fchip{flex:none;white-space:nowrap;scroll-snap-align:start;border:2px solid var(--line);background:#fff;border-radius:999px;padding:10px 16px;font-weight:800;font-size:14px;min-height:44px;display:inline-flex;align-items:center;gap:6px}
 .fchip svg{width:17px;height:17px;color:var(--green);flex:none}
 .fchip.sel{border-color:var(--green);background:var(--mint);color:var(--dark)}
 .addbtn{flex:1;border-radius:13px;border:0;background:var(--green);color:#fff;font-weight:800;padding:12px}
@@ -492,26 +507,27 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
     <div id="planEmpty"></div>
     <div id="planContent">
     <div class="weekback">
-      <button class="btn ghost" onclick="go('weeks')">← Our weekly plans</button>
+      <button class="btn ghost" id="recipeBack" onclick="backFromRecipes()">← Our weekly plans</button>
       <span class="pill" id="recipeWeek"></span>
     </div>
     <h2 class="sec" id="recipeTitle">Your meals 🍽️</h2>
     <p class="sub" id="recipeSub"></p>
     <div id="recipeProgress"></div>
-    <div class="summary" id="summary"></div>
+    <div class="summary" id="summary" aria-label="Your selected filters"></div>
+    <div class="repeatbox" id="pastRepeat" style="display:none"></div>
     <h3 class="mealhead" id="dinnerHead">🍽️ Dinners</h3>
-    <p class="mealsub">Don’t like one? Tap <strong>Swap</strong> to pick a different dinner — all recipes, or just your favorites. Tap the <strong>♥</strong> on any meal to save it to Favorites.</p>
+    <p class="mealsub" id="dinnerSub">Don’t like one? Tap <strong>Swap</strong> to pick a different dinner — all recipes, or just your favorites. Tap the <strong>♥</strong> on any meal to save it to Favorites.</p>
     <div class="mealplanlist" id="dinnerGrid"></div>
     <div id="breakfastSection">
       <h3 class="mealhead" id="breakfastHead">☀️ Breakfasts</h3>
-      <p class="mealsub">Same deal — tap <strong>Swap</strong> and pick from all breakfasts or your favorites.</p>
+      <p class="mealsub" id="breakfastSub">Same deal — tap <strong>Swap</strong> and pick from all breakfasts or your favorites.</p>
       <div class="mealplanlist" id="breakfastGrid"></div>
     </div>
-    <div class="addrow">
+    <div class="addrow" id="addRow">
       <button class="btn ghost" onclick="openPicker('dinner',-1)">＋ Add a dinner</button>
       <button class="btn ghost" onclick="openPicker('breakfast',-1)">＋ Add a breakfast</button>
     </div>
-    <p class="sub" style="margin-top:18px">Prices are estimated per serving in this prototype — at launch they’ll be the real prices at your store.</p>
+    <p class="sub" id="priceNote" style="margin-top:18px">Prices are estimated per serving in this prototype — at launch they’ll be the real prices at your store.</p>
     </div>
   </section>
 
@@ -577,7 +593,7 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
   <!-- PAST MEALS -->
   <section class="screen" id="s-past">
     <h2 class="sec">Past meals</h2>
-    <p class="sub" id="pastSub">Weeks you’ve already cooked. Tap <strong>Cook again</strong> and that whole week becomes your current meal plan.</p>
+    <p class="sub" id="pastSub">Weeks you’ve already cooked. View the recipes, or tap <strong>Repeat this week</strong> to cook that week again.</p>
     <div id="pastBody"></div>
   </section>
 
@@ -1347,12 +1363,20 @@ var pastPlans=[];
 var activeWeekStart=thisWeekStart();
 var activeWantDinners=state.dinners, activeWantBreakfasts=state.breakfasts;
 var pendingWeekStart=null; /* week a Plan it / Change answers flow is planning */
+/* Past week detail is read-only: pastView holds the week being looked
+   at (its meals sit in the state buffer for rendering), while
+   activeWeekStart stays on the current/future week being planned.
+   Nothing about a past week is synced, swapped, or shopped from —
+   the only action is Repeat this week. */
+var pastView=null;
+var recipesReturn="weeks"; /* where the recipes back button goes */
 function sameIds(a,b){
   return a.length===b.length&&a.every(function(id,i){return id===b[i]});
 }
 /* The state buffer -> its week. An example week stays an example
    while its meals are untouched; swapping a meal makes it real. */
 function syncActiveWeek(){
+  if(pastView) return; /* viewing a past week never rewrites a plan */
   if(!activeWeekStart) activeWeekStart=thisWeekStart();
   if(hasPlan&&(state.pickedDinners.length||state.pickedBreakfasts.length)){
     var prev=weekPlans[activeWeekStart];
@@ -1374,6 +1398,7 @@ function syncActiveWeek(){
   }
 }
 function loadWeekIntoState(key){
+  pastView=null;
   activeWeekStart=key;
   var plan=weekPlans[key];
   state.swappedOutDinners={}; state.swappedOutBreakfasts={}; state.krogerStep=0;
@@ -1407,6 +1432,40 @@ function refreshPastPlans(){
 }
 refreshPastPlans();
 
+function isPastWeekKey(key){ return !!key&&key<thisWeekStart(); }
+/* Repeat lands in the first week with no plan yet — this week if it
+   is open, otherwise next week, and so on. A planned week (even an
+   In progress one) is never overwritten. */
+function repeatTargetWeek(){
+  for(var i=0;i<104;i++){
+    var key=weekStartOffset(i), plan=weekPlans[key];
+    if(!plan||(!plan.dinners.length&&!plan.breakfasts.length)) return key;
+  }
+  return weekStartOffset(104);
+}
+function enterPastView(plan,returnTo){
+  if(!pastView) syncActiveWeek(); /* keep the week being planned safe */
+  pastView={label:plan.label||(plan.weekStart?fmtWeekRange(plan.weekStart):"Saved week"),
+    weekStart:plan.weekStart||null,example:!!plan.example,
+    people:plan.people||state.people,
+    dinners:plan.dinners.slice(),breakfasts:plan.breakfasts.slice(),
+    wantDinners:plan.wantDinners,wantBreakfasts:plan.wantBreakfasts};
+  recipesReturn=returnTo||"weeks";
+  state.pickedDinners=pastView.dinners.slice();
+  state.pickedBreakfasts=pastView.breakfasts.slice();
+  state.swappedOutDinners={}; state.swappedOutBreakfasts={}; state.krogerStep=0;
+  hasPlan=true;
+  go("recipes");
+}
+/* Leaving a past week puts the week being planned back in the buffer,
+   so the grocery list and Recipes tab always work on a current or
+   future week — never on the past week just viewed. */
+function exitPastView(){
+  if(!pastView) return;
+  pastView=null;
+  loadWeekIntoState(isPastWeekKey(activeWeekStart)?thisWeekStart():activeWeekStart);
+}
+function backFromRecipes(){ go(pastView?recipesReturn:"weeks"); }
 function $(id){return document.getElementById(id)}
 function money(x){return "$"+x.toFixed(2)}
 function dinnerWord(n){return n+(n===1?" dinner":" dinners")}
@@ -1442,8 +1501,13 @@ function renderTabs(){
     : (TAB_OF[currentScreen]||TAB_OF[currentScreen.replace(/[0-9]+$/,"")]||"pick");
   var html=TABS.map(function(t){
     var count="";
-    if(t.id==="plan"&&user&&hasPlan) count='<span class="count">'+(state.pickedDinners.length+state.pickedBreakfasts.length)+'</span>';
-    if(t.id==="grocery"&&user&&hasPlan){ var left=buildList().filter(function(it){return !state.checked[it.id]}).length; if(left) count='<span class="count">'+left+'</span>'; }
+    if(t.id==="plan"&&user&&(hasPlan||pastView)){
+      var curPlan=pastView?weekPlans[thisWeekStart()]:null;
+      var planCount=pastView?(curPlan?curPlan.dinners.length+curPlan.breakfasts.length:0)
+        :state.pickedDinners.length+state.pickedBreakfasts.length;
+      if(planCount) count='<span class="count">'+planCount+'</span>';
+    }
+    if(t.id==="grocery"&&user&&hasPlan&&!pastView){ var left=buildList().filter(function(it){return !state.checked[it.id]}).length; if(left) count='<span class="count">'+left+'</span>'; }
     return '<button class="tab'+(t.id===active?" active":"")+'" onclick="go(\''+t.screen+'\')" '+(t.id===active?'aria-current="page"':'')+'>'+count+
       '<span class="tabpill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+t.icon+'</svg></span>'+t.label+'</button>';
   }).join("");
@@ -1486,6 +1550,7 @@ function go(screen){
   /* Landing back on Pick Meals or Our weekly plans abandons a
      half-finished Plan it flow — the next generic plan is this week's. */
   if(screen==="welcome"||screen==="weeks") pendingWeekStart=null;
+  if(pastView&&screen!=="recipes"&&screen!=="terms"&&screen!=="privacy") exitPastView();
   /* A Recipes search doesn't linger after leaving the tab. */
   if(currentScreen==="browse"&&screen!=="browse"){ browseSearch=""; var bs=$("browseSearch"); if(bs) bs.value=""; }
   currentScreen = screen;
@@ -1507,6 +1572,7 @@ function go(screen){
   if(screen==="verify") renderVerify();
   ["welcome","q","signup","verify","weeks","recipes","list","store","past","browse","profile","auth","terms","privacy"].forEach(function(s){ $("s-"+s).classList.toggle("active", s===screen || (screen.indexOf("q")===0 && s==="q")); });
   clearHeavyScreens(screen);
+  if(screen==="browse") centerSelectedFilters();
   renderTabs(); renderProfileBtn();
   updateSticky();
   window.scrollTo(0,0);
@@ -1548,6 +1614,7 @@ function archivePlan(plan){
     wantDinners:plan.wantDinners,wantBreakfasts:plan.wantBreakfasts});
 }
 function archiveCurrent(){
+  if(pastView) return;
   if(!hasPlan||(!state.pickedDinners.length&&!state.pickedBreakfasts.length)) return;
   var prev=weekPlans[activeWeekStart];
   archivePlan({weekStart:activeWeekStart,example:!!(prev&&prev.example&&sameIds(prev.dinners,state.pickedDinners)&&sameIds(prev.breakfasts,state.pickedBreakfasts)),
@@ -1555,6 +1622,7 @@ function archiveCurrent(){
     wantDinners:activeWantDinners,wantBreakfasts:activeWantBreakfasts});
 }
 function restart(){
+  if(pastView) exitPastView();
   archiveCurrent();
   state.pickedDinners=[]; state.pickedBreakfasts=[]; state.checked={}; state.krogerStep=0; hasPlan=false;
   pendingWeekStart=null;
@@ -1562,7 +1630,7 @@ function restart(){
   go("welcome");
 }
 /* Change answers from a week's plan re-plans that same week. */
-function changeAnswers(){ pendingWeekStart=activeWeekStart; go("q1"); }
+function changeAnswers(){ if(pastView) return; pendingWeekStart=activeWeekStart; go("q1"); }
 
 /* ---------- questions ---------- */
 function renderQuestion(){
@@ -2094,6 +2162,7 @@ function preselect(){
      left keeps its plan, and a plan being replaced is archived. */
   syncActiveWeek();
   var target=pendingWeekStart||thisWeekStart();
+  if(isPastWeekKey(target)) target=thisWeekStart(); /* never plan into the past */
   pendingWeekStart=null;
   if(weekPlans[target]) archivePlan(weekPlans[target]);
   activeWeekStart=target;
@@ -2106,6 +2175,7 @@ function preselect(){
   syncProfileFromState();
 }
 function swapMeal(meal,idx){
+  if(pastView) return;
   var isDinner = meal==="dinner";
   var arr = isDinner?state.pickedDinners:state.pickedBreakfasts;
   var out = isDinner?state.swappedOutDinners:state.swappedOutBreakfasts;
@@ -2206,32 +2276,39 @@ function videoBtnHTML(r){
   var own=r.video&&/^https?:\/\//.test(r.video);
   return '<a class="videobtn" href="'+esc(own?r.video:YOUTUBE_CHANNEL)+'" target="_blank" rel="noopener noreferrer">▶ '+(own?"Watch the video":"Watch on YouTube")+'</a>';
 }
-function recipeDetailInner(r,extraDiet){
-  return '<div class="detailactions">'+videoBtnHTML(r)+favDetailHTML(r)+'</div>'+dietSwapHTML(r,extraDiet)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r)+equipDetailHTML(r)+
+function recipeDetailInner(r,extraDiet,readonly){
+  return '<div class="detailactions">'+videoBtnHTML(r)+(readonly?"":favDetailHTML(r))+'</div>'+dietSwapHTML(r,extraDiet)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r)+equipDetailHTML(r)+
     '<p><strong>Ingredients (for 4):</strong> '+esc(r.ingText||r.ing.map(function(p){return ING[p[0]].n}).join(", "))+'.</p>'+
     '<p><strong>Allergens:</strong> '+esc(r.algText||"none")+' · <strong>Flags:</strong> '+esc(r.flagText||"none")+'</p>'+
     (stepsFor(r).wayKey?'<p class="equipnote"><strong>Steps — the '+esc(equipShort(stepsFor(r).wayKey).toLowerCase())+' way:</strong></p>':'')+'<ol class="steplist">'+
     stepsFor(r).steps.map(function(s){return '<li>'+stepPicHTML(s)+'<span class="steptext">'+esc(s)+'</span></li>'}).join("")+'</ol>'+
     (r.why?'<p class="equipnote">💡 '+esc(r.why)+'</p>':'');
 }
-function mealCard(meal,r,idx){
+function mealCard(meal,r,idx,readonly){
   var c=conflicts(r);
   var warn="";
-  if(c.allergy.length) warn+='<div class="warn">⚠ Contains '+esc(c.allergy.join(", "))+' — it only showed up because your answers left too few options. Swap it, or change your answers.</div>';
-  else if(c.dislike.length) warn+='<div class="warn">⚠ This is '+esc(c.dislike.map(function(d){return DISLIKE_LABEL[d]||d}).join(", "))+' — you asked to keep that out, and it only showed up because your answers left too few options. Tap Swap for another.</div>';
-  if(c.dietBlocked.length) warn+='<div class="warn">⚠ Not '+esc(c.dietBlocked.map(function(d){return d==="kosher"?"Kosher":"Halal"}).join(" or "))+' as written, and no simple swap fixes it — it only showed up because your answers left too few options. Tap Swap for another.</div>';
-  if(c.equipMissing.length) warn+='<div class="warn">⚠ Needs '+esc(c.equipMissing.map(equipShort).join(", ").toLowerCase())+' — you didn’t pick that equipment. Tap Swap, or update your kitchen in the questions.</div>';
+  if(!readonly){
+    if(c.allergy.length) warn+='<div class="warn">⚠ Contains '+esc(c.allergy.join(", "))+' — it only showed up because your answers left too few options. Swap it, or change your answers.</div>';
+    else if(c.dislike.length) warn+='<div class="warn">⚠ This is '+esc(c.dislike.map(function(d){return DISLIKE_LABEL[d]||d}).join(", "))+' — you asked to keep that out, and it only showed up because your answers left too few options. Tap Swap for another.</div>';
+    if(c.dietBlocked.length) warn+='<div class="warn">⚠ Not '+esc(c.dietBlocked.map(function(d){return d==="kosher"?"Kosher":"Halal"}).join(" or "))+' as written, and no simple swap fixes it — it only showed up because your answers left too few options. Tap Swap for another.</div>';
+    if(c.equipMissing.length) warn+='<div class="warn">⚠ Needs '+esc(c.equipMissing.map(equipShort).join(", ").toLowerCase())+' — you didn’t pick that equipment. Tap Swap, or update your kitchen in the questions.</div>';
+  }
   var ings = r.ing.map(function(p){return ING[p[0]].n}).join(", ");
-  return '<article class="recipe">'+favBtnHTML(r,"onphoto left")+'<div class="mealcardmain">'+
+  /* Past week: view the recipe only — no heart, no swap, no price. */
+  return '<article class="recipe">'+(readonly?"":favBtnHTML(r,"onphoto left"))+'<div class="mealcardmain">'+
     '<img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">'+
     '<div class="rbody"><div class="daylabel">'+(meal==="dinner"?"Dinner":"Breakfast")+' '+(idx+1)+' of '+(meal==="dinner"?state.pickedDinners.length:state.pickedBreakfasts.length)+'</div>'+
     '<h3>'+esc(r.name)+'</h3>'+
-    '<div class="meta"><span>⏱ '+(r.time||(r.mins+' min'))+'</span><span><b>'+money(costPerServing(r))+'</b> / serving est.</span></div>'+
+    '<div class="meta"><span>⏱ '+(r.time||(r.mins+' min'))+'</span>'+(readonly?"":'<span><b>'+money(costPerServing(r))+'</b> / serving est.</span>')+'</div>'+
     equipBadgesHTML(r)+
-    '<div class="tags">'+r.types.map(function(t){return "<span>"+TYPE_LABEL[t]+"</span>"}).join("")+dairyFreeTagHTML(r)+dietTagsHTML(r)+'</div>'+warn+dietSwapHTML(r)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r)+
-    '<div class="rbtns"><button class="swap" onclick="openPicker(\''+meal+'\','+idx+')">↻ Swap this '+(meal==="dinner"?"dinner":"breakfast")+'</button>'+
-    '<button class="view" onclick="toggleDetail(\''+r.id+'\',this)">Recipe</button></div></div></div>'+
-    '<div class="detail" id="d-'+r.id+'">'+recipeDetailInner(r)+'</div></article>';
+    '<div class="tags">'+r.types.map(function(t){return "<span>"+TYPE_LABEL[t]+"</span>"}).join("")+dairyFreeTagHTML(r)+dietTagsHTML(r)+'</div>'+warn+
+    (readonly?"":dietSwapHTML(r)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r))+
+    '<div class="rbtns">'+(readonly
+      ? '<button class="view viewonly" onclick="toggleDetail(\''+r.id+'\',this)">View recipe</button>'
+      : '<button class="swap" onclick="openPicker(\''+meal+'\','+idx+')">↻ Swap this '+(meal==="dinner"?"dinner":"breakfast")+'</button>'+
+        '<button class="view" onclick="toggleDetail(\''+r.id+'\',this)">Recipe</button>')+
+    '</div></div></div>'+
+    '<div class="detail" id="d-'+r.id+'">'+recipeDetailInner(r,null,readonly)+'</div></article>';
 }
 /* One meal per row, little color photo next to the name. */
 function mealRowHTML(r,label){
@@ -2256,8 +2333,8 @@ function emptyHTML(title,body){
    wording pattern, and buttons as the Favorites gate in Recipes
    ("Log in to see your favorites"), adapted per tab. Logged out,
    both tabs show this instead of the plan/list, even if a guest
-   already built a plan in this session (added a recipe, cooked a
-   past week again): the plan stays in state, and logging in from
+   already built a plan in this session (added a recipe, repeated a
+   past week): the plan stays in state, and logging in from
    here returns to the same tab with that plan intact. Creating an
    account goes through the Start questions, exactly like Favorites,
    and lands on the meal plan once the account is made. */
@@ -2311,35 +2388,36 @@ function weekCardHTML(key){
   var plan=weekPlans[key];
   var title=weekRelativeLabel(key);
   var dates=fmtWeekDates(key);
+  var past=isPastWeekKey(key);
   var thisWeek=key===thisWeekStart()?" thisweek":"";
   if(!plan||(!plan.dinners.length&&!plan.breakfasts.length)){
     return '<div class="weekcard unplanned'+thisWeek+'">'+
       '<span class="wicon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></span>'+
       '<span class="wmain"><h3>'+esc(title)+'</h3>'+
-      '<span class="wdates" style="display:block">'+esc(dates)+' \u00b7 Not planned yet</span></span>'+
-      '<button class="planit" onclick="planWeek(\''+key+'\')" aria-label="Plan it — '+esc(title)+', '+esc(dates)+'">Plan it \u2192</button></div>';
+      '<span class="wdates" style="display:block">'+esc(dates)+' · '+(past?"No plan that week":"Not planned yet")+'</span></span>'+
+      (past?"":'<button class="planit" onclick="planWeek(\''+key+'\')" aria-label="Plan it — '+esc(title)+', '+esc(dates)+'">Plan it →</button>')+'</div>';
   }
   var prog=planProgress(plan);
   var counts=dinnerWord(plan.dinners.length)+(plan.breakfasts.length?" + "+breakfastWord(plan.breakfasts.length):"");
-  var badges=(prog.partial?'<span class="badge">In progress</span>':"")+
+  var badges=(!past&&prog.partial?'<span class="badge">In progress</span>':"")+
     (plan.example?'<span class="badge soft">Example</span>':"");
-  var sub=dates+" \u00b7 "+(prog.partial
-    ? prog.picked+" of "+prog.want+" meals picked \u00b7 "+counts
-    : counts+(plan.people?" \u00b7 for "+plan.people+(plan.people===1?" person":" people"):""));
-  if(prog.partial){
+  var sub=dates+" · "+(!past&&prog.partial
+    ? prog.picked+" of "+prog.want+" meals picked · "+counts
+    : counts+(plan.people?" · for "+plan.people+(plan.people===1?" person":" people"):""));
+  if(!past&&prog.partial){
     return '<article class="weekcard'+thisWeek+'">'+
       '<div class="wtop"><span class="wmain"><h3>'+esc(title)+badges+'</h3>'+
       '<span class="wdates" style="display:block">'+esc(sub)+'</span></span></div>'+
       weekThumbsHTML(plan)+
       '<div class="weekactions">'+
-      '<button class="planit" onclick="continuePlanning(\''+key+'\')">Continue planning \u2192</button>'+
+      '<button class="planit" onclick="continuePlanning(\''+key+'\')">Continue planning →</button>'+
       '<button class="btn ghost" onclick="openWeek(\''+key+'\')">View meals</button></div></article>';
   }
   return '<button type="button" class="weekcard'+thisWeek+'" onclick="openWeek(\''+key+'\')" '+
     'aria-label="'+esc(title)+', '+esc(dates)+', '+esc(counts)+' — view meals">'+
     '<span class="wtop"><span class="wmain"><span class="wtitle">'+esc(title)+badges+'</span>'+
     '<span class="wdates" style="display:block">'+esc(sub)+'</span></span>'+
-    '<span class="wchev" aria-hidden="true">\u203a</span></span>'+
+    '<span class="wchev" aria-hidden="true">›</span></span>'+
     weekThumbsHTML(plan)+'</button>';
 }
 function renderWeeks(){
@@ -2362,8 +2440,18 @@ function renderWeeks(){
     '<h3 class="weeksec">Coming up</h3>'+coming.map(weekCardHTML).join("")+
     '<h3 class="weeksec">Past weeks</h3>'+past.map(weekCardHTML).join("");
 }
-/* Tap a planned week: its recipes, exactly like the meal plan view. */
+/* Tap a planned week: its recipes, exactly like the meal plan view.
+   A past week opens read-only — view recipes, or Repeat this week. */
 function openWeek(key){
+  if(isPastWeekKey(key)){
+    var plan=weekPlans[key];
+    if(plan&&(plan.dinners.length||plan.breakfasts.length))
+      enterPastView({label:fmtWeekRange(key),weekStart:key,example:!!plan.example,
+        people:plan.people,dinners:plan.dinners,breakfasts:plan.breakfasts,
+        wantDinners:plan.wantDinners,wantBreakfasts:plan.wantBreakfasts},"weeks");
+    return;
+  }
+  if(pastView) exitPastView();
   syncActiveWeek();
   loadWeekIntoState(key);
   queueSaveProfile();
@@ -2371,15 +2459,19 @@ function openWeek(key){
 }
 /* Plan it: Pick Meals for that week — answers first, then its meals. */
 function planWeek(key){
+  if(isPastWeekKey(key)){ openWeek(key); return; }
+  if(pastView) exitPastView();
   syncActiveWeek();
   pendingWeekStart=key;
   if(user) applyProfileToState();
   go("q1");
-  showToast("Planning "+weekRelativeLabel(key).toLowerCase()+" \u00b7 "+fmtWeekRange(key));
+  showToast("Planning "+weekRelativeLabel(key).toLowerCase()+" · "+fmtWeekRange(key));
 }
 /* Continue planning an In progress week: open its meals and the
    picker for the first kind still missing, picks kept. */
 function continuePlanning(key){
+  if(isPastWeekKey(key)){ openWeek(key); return; }
+  if(pastView) exitPastView();
   syncActiveWeek();
   loadWeekIntoState(key);
   queueSaveProfile();
@@ -2394,58 +2486,86 @@ function continuePlanning(key){
   }
 }
 function renderRecipes(){
-  if(!user){
+  var past=!!pastView;
+  if(!user&&!past){
     $("planEmpty").innerHTML=authGateHTML("recipes");
     $("planContent").style.display="none";
     $("dinnerGrid").innerHTML=""; $("breakfastGrid").innerHTML="";
     return;
   }
-  if(!hasPlan){
-    $("planEmpty").innerHTML='<div class="weekback"><button class="btn ghost" onclick="go(\'weeks\')">\u2190 Our weekly plans</button>'+
-      '<span class="pill">'+esc(weekRelativeLabel(activeWeekStart))+' \u00b7 '+esc(fmtWeekDates(activeWeekStart))+'</span></div>'+
+  if(!hasPlan&&!past){
+    $("planEmpty").innerHTML='<div class="weekback"><button class="btn ghost" onclick="go(\'weeks\')">← Our weekly plans</button>'+
+      '<span class="pill">'+esc(weekRelativeLabel(activeWeekStart))+' · '+esc(fmtWeekDates(activeWeekStart))+'</span></div>'+
       '<div class="empty"><div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></div>'+
       '<h3>No plan for '+esc(fmtWeekRange(activeWeekStart))+' yet</h3>'+
-      '<p>Answer 7 little questions and this week\u2019s dinners and breakfasts will live here — swap anything, any time.</p>'+
-      '<button class="btn" onclick="planWeek(\''+activeWeekStart+'\')">Plan it \u2192</button></div>';
+      '<p>Answer 7 little questions and this week’s dinners and breakfasts will live here — swap anything, any time.</p>'+
+      '<button class="btn" onclick="planWeek(\''+activeWeekStart+'\')">Plan it →</button></div>';
     $("planContent").style.display="none";
     return;
   }
   $("planEmpty").innerHTML="";
   $("planContent").style.display="block";
-  $("recipeWeek").textContent=weekRelativeLabel(activeWeekStart)+" \u00b7 "+fmtWeekDates(activeWeekStart);
+  var people=past?pastView.people:state.people;
+  var weekKey=past?pastView.weekStart:activeWeekStart;
+  $("recipeBack").textContent=past&&recipesReturn==="past"?"← Past meals":"← Our weekly plans";
+  $("recipeWeek").textContent=weekKey
+    ? weekRelativeLabel(weekKey)+" · "+fmtWeekDates(weekKey)
+    : pastView.label;
   var prog=planProgress({dinners:state.pickedDinners,breakfasts:state.pickedBreakfasts,
     wantDinners:activeWantDinners,wantBreakfasts:activeWantBreakfasts});
-  $("recipeProgress").innerHTML=prog.partial
+  $("recipeProgress").innerHTML=!past&&prog.partial
     ? '<div class="okbox"><span class="badge">In progress</span> <strong>'+prog.picked+' of '+prog.want+' meals picked.</strong> '+
       'Add '+(prog.missingDinners?dinnerWord(prog.missingDinners):"")+
       (prog.missingDinners&&prog.missingBreakfasts?" + ":"")+
       (prog.missingBreakfasts?breakfastWord(prog.missingBreakfasts):"")+
       ' below to finish this week.</div>'
     : "";
-  $("recipeTitle").textContent = state.pickedBreakfasts.length>0
-    ? "Your "+dinnerWord(state.pickedDinners.length)+" + "+breakfastWord(state.pickedBreakfasts.length)+" 🍽️"
-    : "Your "+dinnerWord(state.pickedDinners.length)+" 🍽️";
-  $("recipeSub").textContent = "For "+state.people+(state.people===1?" person":" people")+". Swap anything you don’t like, or add more from the Recipes tab.";
-  var chips=[state.people+(state.people===1?" person":" people"), dinnerWord(state.pickedDinners.length)]
+  $("recipeTitle").textContent = (past?"":"Your ")+dinnerWord(state.pickedDinners.length)+
+    (state.pickedBreakfasts.length>0?" + "+breakfastWord(state.pickedBreakfasts.length):"")+" 🍽️";
+  $("recipeSub").innerHTML = past
+    ? "For "+people+(people===1?" person":" people")+(pastView.example?" · example week":"")+
+      ". Tap <strong>View recipe</strong> on any meal to see it — or repeat the whole week."
+    : "For "+people+(people===1?" person":" people")+". Swap anything you don’t like, or add more from the Recipes tab.";
+  /* Selected filters/preferences in one row — swipe left/right. */
+  var chips=[people+(people===1?" person":" people"), dinnerWord(state.pickedDinners.length)]
     .concat(state.pickedBreakfasts.length>0?[breakfastWord(state.pickedBreakfasts.length)]:[])
     .concat(state.types.map(function(t){return TYPE_LABEL[t]}))
     .concat(state.equipment.length?["Kitchen: "+state.equipment.map(equipShort).join(", ")] : ["Kitchen: everything"])
     .concat(state.allergies.filter(function(a){return a!=="none"}).map(function(a){return "No "+a}))
     .concat(state.dislikes.map(function(d){return d==="vegetarian"?"No vegetarian meals":"No "+d}));
   $("summary").innerHTML = chips.map(function(c){return "<span>"+esc(c)+"</span>"}).join("")+
-    ' <button class="chip" style="min-height:36px;padding:6px 12px;font-size:13px" onclick="changeAnswers()">Change answers</button>';
+    (past?"":' <button class="chip" style="min-height:36px;padding:6px 12px;font-size:13px" onclick="changeAnswers()">Change answers</button>');
+  $("summary").scrollLeft=0;
+  /* Past week: Repeat this week is the only action on the page. */
+  if(past){
+    var target=repeatTargetWeek(), off=weekOffsetOf(target);
+    $("pastRepeat").style.display="block";
+    $("pastRepeat").innerHTML='<button class="btn" onclick="repeatPastWeek()">Repeat this week →</button>'+
+      (off===0?"":'<p>This week is already planned, so this copies to '+
+        (off===1?"next week":off===2?"the week in 2 weeks":fmtWeekRange(target))+
+        ' · '+esc(fmtWeekDates(target))+'.</p>');
+  }else{
+    $("pastRepeat").style.display="none";
+    $("pastRepeat").innerHTML="";
+  }
+  $("dinnerSub").style.display=past?"none":"";
+  $("breakfastSub").style.display=past?"none":"";
+  $("addRow").style.display=past?"none":"";
+  $("priceNote").style.display=past?"none":"";
   $("dinnerHead").textContent="🍽️ Dinners ("+state.pickedDinners.length+")";
   $("dinnerGrid").innerHTML = state.pickedDinners.length
-    ? state.pickedDinners.map(function(id,i){return mealCard("dinner",recipeById(id),i)}).join("")
+    ? state.pickedDinners.map(function(id,i){return mealCard("dinner",recipeById(id),i,past)}).join("")
     : '<p class="sub">No dinners picked yet — tap <strong>Add a dinner</strong> below.</p>';
-  $("breakfastSection").style.display = (state.pickedBreakfasts.length>0||prog.missingBreakfasts>0)?"block":"none";
-  if(!state.pickedBreakfasts.length&&prog.missingBreakfasts>0){
+  $("breakfastSection").style.display = past
+    ? (state.pickedBreakfasts.length>0?"block":"none")
+    : ((state.pickedBreakfasts.length>0||prog.missingBreakfasts>0)?"block":"none");
+  if(!past&&!state.pickedBreakfasts.length&&prog.missingBreakfasts>0){
     $("breakfastHead").textContent="☀️ Breakfasts (0)";
     $("breakfastGrid").innerHTML='<p class="sub">No breakfasts picked yet — tap <strong>Add a breakfast</strong> below.</p>';
   }
   if(state.pickedBreakfasts.length>0){
     $("breakfastHead").textContent="☀️ Breakfasts ("+state.pickedBreakfasts.length+")";
-    $("breakfastGrid").innerHTML = state.pickedBreakfasts.map(function(id,i){return mealCard("breakfast",recipeById(id),i)}).join("");
+    $("breakfastGrid").innerHTML = state.pickedBreakfasts.map(function(id,i){return mealCard("breakfast",recipeById(id),i,past)}).join("");
   }
 }
 function toggleDetail(id,btn){ var d=$("d-"+id); d.classList.toggle("open"); btn.textContent=d.classList.contains("open")?"Hide":"Recipe"; }
@@ -2858,7 +2978,7 @@ function krogerNext(){ state.krogerStep++; renderHandoff(buildList()); }
 /* ---------- sticky bar ---------- */
 function updateSticky(){
   var bar=$("sticky");
-  if(currentScreen==="recipes"&&user&&hasPlan){
+  if(currentScreen==="recipes"&&user&&hasPlan&&!pastView){
     bar.style.display="block";
     $("stickyInfo").textContent=dinnerWord(state.pickedDinners.length)+(state.pickedBreakfasts.length>0?" + "+breakfastWord(state.pickedBreakfasts.length):"")+" ready";
     $("stickySub").textContent="Swap any meal, then see one combined list";
@@ -2867,41 +2987,62 @@ function updateSticky(){
   }else bar.style.display="none";
 }
 
-/* ---------- past meals ---------- */
+/* ---------- past meals ----------
+   Past weeks are view-only: look at the recipes, or Repeat this
+   week. Repeat copies the week into the first week with no plan
+   yet (this week, else next week, and so on) — a planned week is
+   never overwritten, and there is no shopping list for a past week. */
 function renderPast(){
   refreshPastPlans();
   $("pastSub").innerHTML=(user?"Saved to <strong>"+esc(user.name)+"</strong>’s profile. ":"")+
-    "Weeks you’ve already cooked. Tap <strong>Cook again</strong> and that whole week becomes this week’s meal plan."+
+    "Weeks you’ve already cooked. View the recipes, or tap <strong>Repeat this week</strong> to cook that week again."+
     (pastPlans.some(function(p){return p.example})?" The weeks below are examples until your first saved week replaces them.":"");
   $("pastBody").innerHTML=pastPlans.map(function(p,i){
     var d=p.dinners.map(recipeById), b=p.breakfasts.map(recipeById);
-    var prog=planProgress(p);
     return '<article class="pastcard"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3>'+esc(p.label)+'</h3>'+
       (p.weekStart?'<span class="wdates" style="color:var(--mut);font-weight:600;font-size:14px">'+esc(fmtWeekDates(p.weekStart))+'</span>':"")+
-      (prog&&prog.partial?'<span class="badge">In progress</span>':"")+
       (p.example?'<span class="badge soft">Example</span>':'<span class="badge">Saved</span>')+
       '<span class="pill" style="margin-left:auto">'+dinnerWord(d.length)+(b.length?' + '+breakfastWord(b.length):'')+' · '+p.people+(p.people===1?' person':' people')+'</span></div>'+
       mealGroupsHTML(d,b)+
-      '<button class="btn" onclick="cookAgain('+i+')">Cook again →</button></article>';
+      '<div class="pastactions">'+
+      '<button class="btn ghost" onclick="openPastPlan('+i+')">View recipes</button>'+
+      '<button class="btn" onclick="repeatPastPlan('+i+')">Repeat this week</button></div></article>';
   }).join("");
 }
-function cookAgain(i){
+function openPastPlan(i){
   refreshPastPlans();
   var p=pastPlans[i]; if(!p) return;
-  syncActiveWeek();
-  /* Cook again lands in this week; whatever this week had is archived. */
-  if(weekPlans[thisWeekStart()]&&!(activeWeekStart===thisWeekStart()&&sameIds(state.pickedDinners,p.dinners)&&sameIds(state.pickedBreakfasts,p.breakfasts)))
-    archivePlan(weekPlans[thisWeekStart()]);
-  activeWeekStart=thisWeekStart();
+  enterPastView(p,"past");
+}
+function repeatPastPlan(i){
+  refreshPastPlans();
+  var p=pastPlans[i]; if(!p) return;
+  repeatPlan(p);
+}
+function repeatPastWeek(){
+  if(!pastView) return;
+  repeatPlan(pastView);
+}
+function repeatPlan(plan){
+  if(!plan||(!plan.dinners.length&&!plan.breakfasts.length)) return;
+  if(!pastView) syncActiveWeek();
+  var target=repeatTargetWeek();
+  pastView=null;
+  recipesReturn="weeks";
+  activeWeekStart=target;
   pendingWeekStart=null;
-  state.people=p.people; state.dinners=p.dinners.length; state.breakfasts=p.breakfasts.length;
-  state.pickedDinners=p.dinners.slice(); state.pickedBreakfasts=p.breakfasts.slice();
-  activeWantDinners=p.wantDinners!=null?p.wantDinners:p.dinners.length;
-  activeWantBreakfasts=p.wantBreakfasts!=null?p.wantBreakfasts:p.breakfasts.length;
+  state.people=plan.people||state.people;
+  state.dinners=plan.dinners.length; state.breakfasts=plan.breakfasts.length;
+  state.pickedDinners=plan.dinners.slice(); state.pickedBreakfasts=plan.breakfasts.slice();
+  activeWantDinners=plan.wantDinners!=null?plan.wantDinners:plan.dinners.length;
+  activeWantBreakfasts=plan.wantBreakfasts!=null?plan.wantBreakfasts:plan.breakfasts.length;
   state.swappedOutDinners={}; state.swappedOutBreakfasts={}; state.checked={}; state.krogerStep=0;
   hasPlan=true;
   queueSaveProfile();
-  showToast(user?p.label+" is now this week’s meal plan":p.label+" is ready — log in to see your meal plan");
+  var off=weekOffsetOf(target);
+  var where=off===0?"this week":off===1?"next week":off===2?"in 2 weeks":fmtWeekRange(target);
+  showToast(user?"Repeated for "+where+" · "+fmtWeekRange(target)
+    :"Repeated for "+where+" — log in to see your meal plan");
   go("recipes");
 }
 
@@ -3016,6 +3157,7 @@ function favPromptSignup(){ closeSheet(); go("q1"); }
    the meal are listed first in the All view. The list renders in
    chunks so 56 photo rows never load at once on a phone. */
 function openPicker(meal,idx){
+  if(pastView) return;
   picker={meal:meal,idx:idx,view:"all",search:"",limit:24};
   var arr=meal==="dinner"?state.pickedDinners:state.pickedBreakfasts;
   var current=idx>-1?recipeById(arr[idx]):null;
@@ -3153,6 +3295,7 @@ function renderBrowse(){
   $("browseEquipFilters").innerHTML=equipFilters.map(function(f){
     return '<button class="fchip'+(browseEquip===f[0]?" sel":"")+'" onclick="setBrowseEquip(\''+f[0]+'\')" aria-pressed="'+(browseEquip===f[0])+'">'+f[1]+'</button>';
   }).join("");
+  centerSelectedFilters();
   renderBrowseGrid();
 }
 function browseItems(){
@@ -3212,6 +3355,15 @@ function renderBrowseGrid(){
     grid.innerHTML='<p class="sub" style="grid-column:1/-1">No recipes match — try a different search, “All equipment”, or add more gear to your kitchen in the questions.</p>';
   }
 }
+function centerSelectedFilters(){
+  document.querySelectorAll(".filterrow").forEach(function(row){
+    var sel=row.querySelector(".fchip.sel");
+    if(!sel||!row.clientWidth) return;
+    var delta=sel.getBoundingClientRect().left-row.getBoundingClientRect().left
+      -(row.clientWidth-sel.offsetWidth)/2;
+    row.scrollLeft=Math.max(0,row.scrollLeft+delta);
+  });
+}
 function setBrowseFilter(f){ browseFilter=f; renderBrowse(); }
 function setBrowseEquip(f){ browseEquip=f; renderBrowse(); }
 function browseCard(r,meal,dietFilter){
@@ -3227,6 +3379,7 @@ function browseCard(r,meal,dietFilter){
     '<div class="detail" id="d-browse-'+r.id+'">'+recipeDetailInner(r,dietFilter)+'</div></article>';
 }
 function toggleInPlan(id){
+  if(pastView) exitPastView(); /* adding always lands in the week being planned */
   var isDinner=RECIPES.some(function(r){return r.id===id});
   var arr=isDinner?state.pickedDinners:state.pickedBreakfasts;
   var i=arr.indexOf(id), r=recipeById(id);
@@ -3573,7 +3726,7 @@ function hydrateProfile(authUser,row,opts){
   var meta=authUser.user_metadata||{};
   var answers=cleanSavedAnswers((row&&row.answers)||meta.answers);
   var plan=(row&&row.meal_plan)||{};
-  var guestPlan=hasPlan?{weekStart:activeWeekStart,
+  var guestPlan=hasPlan&&!pastView?{weekStart:activeWeekStart,
     dinners:state.pickedDinners.slice(),breakfasts:state.pickedBreakfasts.slice(),
     wantDinners:activeWantDinners,wantBreakfasts:activeWantBreakfasts,people:state.people,
     checked:Object.assign({},state.checked),
@@ -3656,6 +3809,7 @@ function hydrateProfile(authUser,row,opts){
   }
   var startWeek=(guestWins?guestPlan.weekStart:null)||
     ((plan.activeWeekStart&&parseISODate(plan.activeWeekStart))?plan.activeWeekStart:thisWeekStart());
+  if(!guestWins&&isPastWeekKey(startWeek)) startWeek=thisWeekStart();
   loadWeekIntoState(startWeek);
   if(guestWins){
     state.swappedOutDinners=guestPlan.swappedOutDinners;
@@ -3894,7 +4048,7 @@ function answersSummaryHTML(){
     .concat(state.equipment.length?["Kitchen: "+state.equipment.map(equipShort).join(", ")] : ["Kitchen: everything"])
     .concat(state.allergies.filter(function(a){return a!=="none"}).map(function(a){return "No "+a}))
     .concat(state.dislikes.map(function(d){return d==="vegetarian"?"No vegetarian meals":"No "+d}));
-  return '<div class="summary" style="justify-content:center">'+chips.map(function(c){return "<span>"+esc(c)+"</span>"}).join("")+'</div>';
+  return '<div class="summary center" aria-label="Your selected filters">'+chips.map(function(c){return "<span>"+esc(c)+"</span>"}).join("")+'</div>';
 }
 function emailFieldHTML(id,label){
   return '<div class="field"><label for="'+id+'">'+label+'</label>'+
