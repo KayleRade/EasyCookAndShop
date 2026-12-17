@@ -124,6 +124,22 @@ footer .legallinks .downloadbtn{border:2px solid #000;background:#fff;color:#000
 .rbody h3{margin:0;font-size:18px;letter-spacing:-.02em;line-height:1.2}
 .meta{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--mut)}
 .meta b{color:var(--green)}
+/* Nutrition stats: one clean row of five per serving (est.) —
+   calories, protein, fat, carbs, sugar — on every meal card, with a
+   bigger version in the recipe detail. */
+.macrolabel{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);margin:2px 0 -3px}
+.macrorow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#f7f7f7;border:1.5px solid var(--line);border-radius:14px;padding:8px 2px 7px}
+.macrostat{text-align:center;padding:0 2px;min-width:0}
+.macrostat+.macrostat{border-left:1px solid var(--line)}
+.macrostat b{display:block;font-size:15px;font-weight:800;letter-spacing:-.02em;color:#111;line-height:1.15;white-space:nowrap}
+.macrostat span{display:block;font-size:9.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);margin-top:2px;white-space:nowrap}
+.macrorow.big{padding:12px 4px 11px;border-radius:16px}
+.macrorow.big .macrostat b{font-size:20px}
+.macrorow.big .macrostat span{font-size:10.5px}
+.detail .macrohead{margin:12px 0 7px;font-weight:800;color:#111}
+.macronote{font-size:12.5px;color:var(--mut);margin:7px 0 10px;line-height:1.5}
+/* Meal-plan cards sit beside the photo, so the row is narrower there. */
+@media(max-width:540px){.mealplanlist .macrostat b{font-size:13.5px}.mealplanlist .macrostat span{font-size:8.5px;letter-spacing:.02em}}
 .tags{display:flex;gap:6px;flex-wrap:wrap}
 .tags span{font-size:11.5px;font-weight:700;background:#f4f4f4;color:var(--mut);padding:4px 8px;border-radius:999px}
 .equiprow{display:flex;gap:6px;flex-wrap:wrap}
@@ -2273,8 +2289,158 @@ function videoBtnHTML(r){
   var own=r.video&&/^https?:\/\//.test(r.video);
   return '<a class="videobtn" href="'+esc(own?r.video:YOUTUBE_CHANNEL)+'" target="_blank" rel="noopener noreferrer">▶ '+(own?"Watch the video":"Watch on YouTube")+'</a>';
 }
+/* ---------- nutrition stats (per serving, estimated) ----------
+   Every recipe in the library carries its major stats per serving:
+   [calories kcal, protein g, fat g, carbs g, sugar g]. Recipes are
+   written for 4, so each line is the ingredient amounts as written
+   divided by 4, estimated from standard ingredient values (a 1½ lb
+   chicken breast, a can of beans, 1½ cups uncooked rice, and so on).
+   Keto / low-carb recipes stay low-carb here because their
+   ingredients are; rice, pasta, and tortilla recipes carry the carbs
+   those ingredients bring. Shown as "est." everywhere — brands,
+   swaps, and portion sizes move the real numbers. */
+var MACROS={
+ "garlic-butter-chicken":[390,30,26,8,3],
+ "taco-lettuce-cups":[430,35,27,10,4],
+ "egg-roll-in-a-bowl":[290,21,20,7,3],
+ "cheesy-cauliflower-chicken-bake":[435,52,22,7,2],
+ "sausage-peppers-skillet":[340,14,27,9,4],
+ "turkey-meat-sauce-zucchini":[330,29,15,19,12],
+ "bunless-burger-bowls":[380,34,22,10,5],
+ "sheet-pan-chicken-potatoes":[465,30,25,30,2],
+ "turkey-bean-chili":[435,35,12,46,9],
+ "bbq-chicken-slaw":[515,30,30,31,24],
+ "beef-bean-burrito-bowls":[715,45,22,82,5],
+ "cottage-cheese-egg-bake":[285,26,17,6,2],
+ "chicken-fajita-skillet":[545,49,14,57,4],
+ "tuna-white-bean-salad":[245,24,8,18,1],
+ "greek-chicken-pitas":[410,49,6,42,5],
+ "chickpea-cucumber-feta-salad":[340,15,13,40,6],
+ "lemon-herb-tilapia-rice":[440,35,8,56,0],
+ "mediterranean-pasta":[455,15,13,69,5],
+ "shawarma-chicken-bowls":[480,42,8,59,2],
+ "white-bean-spinach-soup":[240,16,2,39,3],
+ "turkey-meatballs-yogurt-sauce":[525,33,13,67,2],
+ "spaghetti-meat-sauce":[640,42,19,75,9],
+ "chicken-pot-pie-skillet":[605,37,20,71,6],
+ "slow-simmer-beef-stew":[455,38,16,38,5],
+ "mac-cheese-peas-ham":[700,37,30,70,6],
+ "meatloaf-muffins-mashed-potatoes":[700,48,28,64,10],
+ "chicken-rice-casserole":[635,37,22,69,3],
+ "sloppy-joes-corn":[535,34,18,58,19],
+ "chicken-cheese-quesadillas":[670,42,33,50,2],
+ "egg-fried-rice":[395,14,8,66,4],
+ "rotisserie-chicken-tacos":[630,47,25,54,3],
+ "garlic-pasta-frozen-vegetables":[455,16,13,69,3],
+ "breakfast-for-dinner":[480,23,28,33,1],
+ "teriyaki-chicken-stir-fry":[545,46,4,79,15],
+ "tortilla-pizzas":[430,21,24,32,5],
+ "california-rolls":[525,13,11,92,9],
+ "salmon-sushi-rolls":[550,21,16,79,4],
+ "spicy-tuna-rolls":[490,24,9,77,4],
+ "chicken-teriyaki-bowls":[595,43,8,88,12],
+ "beef-broccoli-stir-fry":[280,31,13,10,5],
+ "chicken-fried-rice":[495,37,14,55,4],
+ "pork-dumplings-cucumber-salad":[335,12,16,33,4],
+ "thai-red-curry-chicken":[760,49,24,89,6],
+ "bulgogi-style-beef-bowls":[695,45,20,82,8],
+ "sesame-noodle-bowls-chicken":[590,35,18,72,7],
+ "salmon-poke-style-bowls":[690,32,25,84,6],
+ "miso-soup-rice-dinner":[445,19,5,79,1],
+ "honey-garlic-pork-chops":[295,35,11,16,12],
+ "vegetable-lo-mein":[400,12,6,74,7],
+ "slow-cooker-korean-chicken":[645,51,11,85,13],
+ "shrimp-fried-rice":[450,31,11,55,4],
+ "chicken-katsu-rice":[705,53,7,107,4],
+ "pad-thai-with-chicken":[760,41,28,88,13],
+ "upgraded-ramen-bowls":[730,35,39,57,2],
+ "wonton-soup":[340,16,13,32,2],
+ "veggie-sushi-rolls":[475,9,11,85,5],
+ "black-bean-corn-tacos":[615,23,14,102,6],
+ "chickpea-coconut-curry-rice":[675,19,24,94,3],
+ "peanut-noodle-veggie-bowls":[530,17,17,78,6],
+ "white-bean-tomato-soup":[275,15,5,44,6],
+ "tofu-edamame-stir-fry-rice":[500,24,13,72,5],
+ "creamy-garlic-chicken-broccoli":[425,45,24,8,2],
+ "bacon-cheeseburger-cauliflower-skillet":[475,43,29,9,4],
+ "lemon-butter-salmon-green-beans":[360,27,25,7,3],
+ "chicken-alfredo-zucchini-skillet":[450,46,26,8,5],
+ "tuna-avocado-lettuce-cups":[320,20,22,10,3],
+ "lemon-herb-chicken-sweet-potatoes":[570,34,25,52,12],
+ "garlic-shrimp-zucchini":[210,24,8,12,9],
+ "turkey-veggie-skillet":[295,24,15,16,10],
+ "salmon-roasted-broccoli-sweet-potato":[420,30,21,28,7],
+ "beef-cabbage-skillet":[295,28,13,15,7],
+ "chicken-vegetable-soup":[385,32,18,21,10],
+ "black-bean-sweet-potato-chili":[490,18,5,94,17],
+ "chickpea-salad-lettuce-cups":[365,13,13,48,6],
+ "edamame-vegetable-fried-rice":[485,16,8,87,5],
+ "penne-white-bean-marinara":[645,25,9,117,11],
+ "sweet-potato-black-bean-burrito-bowls":[685,17,10,132,15],
+ "potato-chickpea-curry":[530,13,23,67,7],
+ "scrambled-eggs-toast":[305,19,19,15,1],
+ "banana-peanut-butter-oatmeal":[490,18,19,65,30],
+ "egg-muffin-cups":[365,32,24,4,1],
+ "greek-yogurt-parfaits":[350,22,8,49,30],
+ "breakfast-burritos":[475,24,26,35,2],
+ "fluffy-pancakes":[355,5,5,71,30],
+ "avocado-toast-egg":[275,11,17,22,2],
+ "cottage-cheese-fruit-bowls":[370,28,9,43,31],
+ "berry-banana-smoothies":[240,10,6,41,28],
+ "cinnamon-french-toast":[385,13,11,59,31],
+ "hash-brown-egg-skillet":[415,22,26,22,2],
+ "overnight-oats":[305,14,7,49,20],
+ "cheese-omelettes":[310,23,23,3,1],
+ "sausage-egg-cheese-biscuits":[965,42,64,57,4],
+ "veggie-egg-scramble-wraps":[390,23,20,28,3],
+ "tamagoyaki-rice":[395,17,10,58,3],
+ "miso-soup-breakfast-tofu-egg":[200,19,10,8,1],
+ "congee-rice-porridge-chicken":[385,34,10,37,0],
+ "bacon-egg-avocado-burritos":[590,25,35,44,3],
+ "turkey-bacon-egg-muffins-dairy-free":[265,22,18,5,2],
+ "bacon-potato-hash-eggs":[405,22,21,33,3],
+ "turkey-bacon-sweet-potato-skillet":[490,23,22,51,11],
+ "bacon-avocado-toast-egg":[365,17,24,22,2],
+ "turkey-bacon-breakfast-sandwich-dairy-free":[505,26,28,39,5],
+ "cheesy-bacon-egg-casserole":[675,39,47,23,3],
+ "turkey-bacon-cheese-omelette":[365,26,27,4,2],
+ "bacon-cheddar-breakfast-sandwich":[500,29,31,27,1],
+ "turkey-bacon-egg-cheese-muffins":[390,30,28,5,2],
+ "bacon-cheese-grits-eggs":[505,24,29,36,3],
+ "turkey-bacon-cheesy-potato-hash":[550,28,38,24,2],
+ "bacon-egg-avocado-cups":[465,27,37,7,1],
+ "sausage-spinach-egg-scramble":[520,30,43,3,1],
+ "veggie-egg-scramble-avocado":[340,16,25,14,5],
+ "sausage-sweet-potato-hash":[610,22,36,51,11],
+ "eggs-in-tomato-sauce":[245,15,14,17,8],
+ "salmon-egg-avocado-plate":[350,21,27,9,3],
+ "banana-peanut-butter-oatmeal-plant-based":[415,11,19,46,10],
+ "berry-overnight-oats-plant-based":[405,8,21,49,12],
+ "banana-oat-pancakes-plant-based":[440,11,22,51,13],
+ "avocado-tomato-toast-plant-based":[220,5,12,24,4],
+ "miso-tofu-edamame-breakfast-plant-based":[180,18,7,10,1],
+ "tofu-veggie-scramble":[225,13,14,12,5],
+ "sweet-potato-black-bean-breakfast-hash":[425,11,10,74,15]
+};
+function macrosFor(r){ return MACROS[r.id]||null; }
+function macroRowHTML(r,big){
+  var m=macrosFor(r); if(!m) return "";
+  var stats=[[m[0],"kcal"],[m[1]+"g","Protein"],[m[2]+"g","Fat"],[m[3]+"g","Carbs"],[m[4]+"g","Sugar"]];
+  return (big?"":'<div class="macrolabel">Per serving · est.</div>')+
+    '<div class="macrorow'+(big?" big":"")+'" role="img" aria-label="Estimated nutrition per serving: '+m[0]+' calories, '+m[1]+' grams protein, '+m[2]+' grams fat, '+m[3]+' grams carbs, '+m[4]+' grams sugar">'+
+    stats.map(function(s){return '<div class="macrostat"><b>'+s[0]+'</b><span>'+s[1]+'</span></div>'}).join("")+'</div>';
+}
+function macroDetailHTML(r){
+  if(!macrosFor(r)) return "";
+  return '<p class="macrohead">Nutrition per serving (est.)</p>'+macroRowHTML(r,true)+
+    '<p class="macronote">Estimated from the ingredients as written — brands, swaps, and portion sizes will move the numbers.</p>';
+}
+function macroLineHTML(r){
+  var m=macrosFor(r); if(!m) return "";
+  return '<span class="pickmeta">'+m[0]+' kcal · Protein '+m[1]+'g · Fat '+m[2]+'g · Carbs '+m[3]+'g · Sugar '+m[4]+'g (est.)</span>';
+}
 function recipeDetailInner(r,extraDiet,readonly){
-  return '<div class="detailactions">'+videoBtnHTML(r)+(readonly?"":favDetailHTML(r))+'</div>'+dietSwapHTML(r,extraDiet)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r)+equipDetailHTML(r)+
+  return '<div class="detailactions">'+videoBtnHTML(r)+(readonly?"":favDetailHTML(r))+'</div>'+macroDetailHTML(r)+dietSwapHTML(r,extraDiet)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r)+equipDetailHTML(r)+
     '<p><strong>Ingredients (for 4):</strong> '+esc(r.ingText||r.ing.map(function(p){return ING[p[0]].n}).join(", "))+'.</p>'+
     '<p><strong>Allergens:</strong> '+esc(r.algText||"none")+' · <strong>Flags:</strong> '+esc(r.flagText||"none")+'</p>'+
     (stepsFor(r).wayKey?'<p class="equipnote"><strong>Steps — the '+esc(equipShort(stepsFor(r).wayKey).toLowerCase())+' way:</strong></p>':'')+'<ol class="steplist">'+
@@ -2299,6 +2465,7 @@ function mealCard(meal,r,idx,readonly){
     '<div class="rbody"><div class="daylabel">'+(meal==="dinner"?"Dinner":"Breakfast")+' '+(idx+1)+' of '+(meal==="dinner"?state.pickedDinners.length:state.pickedBreakfasts.length)+'</div>'+
     '<h3>'+esc(r.name)+'</h3>'+
     '<div class="meta"><span>⏱ '+(r.time||(r.mins+' min'))+'</span>'+(readonly?"":'<span><b>'+money(costPerServing(r))+'</b> / serving est.</span>')+'</div>'+
+    macroRowHTML(r)+
     equipBadgesHTML(r)+
     '<div class="tags">'+r.types.map(function(t){return "<span>"+TYPE_LABEL[t]+"</span>"}).join("")+dairyFreeTagHTML(r)+dietTagsHTML(r)+'</div>'+warn+
     (readonly?"":dietSwapHTML(r)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r))+
@@ -3224,7 +3391,7 @@ function renderPickerList(resetScroll){
         return '<div class="pickrow"><button type="button" class="pickmain" onclick="choosePick(\''+r.id+'\')">'+
           '<img src="'+recipeImgSrc(r.img)+'" alt="" loading="lazy" decoding="async">'+
           '<span style="min-width:0"><span class="pickname">'+esc(r.name)+'</span>'+
-          '<span class="pickmeta">⏱ '+(r.time||(r.mins+" min"))+' · '+money(costPerServing(r))+'/serving'+(isFav(r.id)?' · ♥ Favorite':'')+'</span></span>'+
+          '<span class="pickmeta">⏱ '+(r.time||(r.mins+" min"))+' · '+money(costPerServing(r))+'/serving'+(isFav(r.id)?' · ♥ Favorite':'')+'</span>'+macroLineHTML(r)+'</span>'+
           '<span class="pickgo">'+(picker.idx>-1?"Swap in":"Add ＋")+'</span></button>'+favBtnHTML(r,"pickfav")+'</div>';
       }).join("")+(items.length>shown.length
         ? '<button class="btn ghost pickmore" onclick="pickerMore()">Show more '+mealWord+' ('+(items.length-shown.length)+' more)</button>' : "");
@@ -3373,6 +3540,7 @@ function browseCard(r,meal,dietFilter){
   return '<article class="recipe"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">'+
     '<div class="rbody"><div class="daylabel">'+(meal==="dinner"?"🍽️ Dinner":"☀️ Breakfast")+'</div><h3>'+esc(r.name)+'</h3>'+
     '<div class="meta"><span>⏱ '+(r.time||(r.mins+' min'))+'</span><span><b>'+money(costPerServing(r))+'</b> / serving est.</span></div>'+
+    macroRowHTML(r)+
     equipBadgesHTML(r)+
     '<div class="tags">'+r.types.map(function(t){return "<span>"+TYPE_LABEL[t]+"</span>"}).join("")+dairyFreeTagHTML(r)+dietTagsHTML(r,dietFilter)+'</div>'+dietSwapHTML(r,dietFilter)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r)+
     '<div class="rbtns"><button class="addbtn'+(inPlan?" inplan":"")+'" onclick="toggleInPlan(\''+r.id+'\')">'+(inPlan?"✓ In your plan — tap to remove":"＋ Add to my plan")+'</button>'+
