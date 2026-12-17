@@ -250,7 +250,7 @@ footer .legallinks .downloadbtn{border:2px solid #000;background:#fff;color:#000
 .mealphoto{position:relative;min-height:196px}
 .mealphoto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 @media(max-width:820px){.mealgroups{grid-template-columns:1fr}.mealcardmain{grid-template-columns:150px minmax(0,1fr)}.mealphoto{min-height:150px}}
-@media(max-width:540px){.mealcardmain{grid-template-columns:104px minmax(0,1fr)}.mealphoto{min-height:104px}.mealplanlist .rbody{padding:13px}.mealplanlist .rbody h3{font-size:17px}.mealplanlist .rbtns{flex-wrap:wrap}.mealplanlist .swap{flex:1 1 128px}.mealrowphoto,.mealrowphoto img{width:52px;height:52px}}
+@media(max-width:540px){.mealcardmain{grid-template-columns:104px minmax(0,1fr)}.mealphoto{min-height:104px}.mealplanlist .rbody{padding:13px}.mealplanlist .rbody h3{font-size:17px}.mealplanlist .rbtns{flex-wrap:wrap}.mealplanlist .swap,.mealplanlist .rbtns .cookedrow{flex:1 1 128px}.mealrowphoto,.mealrowphoto img{width:52px;height:52px}}
 .ext{margin-left:auto;font-weight:800;text-decoration:none;white-space:nowrap;padding:10px 4px}
 /* Split-store specialty items: things the main store doesn't reliably
    carry (sushi nori at Aldi) get their own dashed card, a checklist,
@@ -315,13 +315,13 @@ button.weekcard:active{transform:translateY(1px)}
 .weekthumb img{width:100%;height:100%;object-fit:cover;border-radius:15px;display:block}
 .thumbcheck{position:absolute;right:5px;bottom:5px;width:24px;height:24px;border-radius:50%;background:#000;color:#fff;display:grid;place-items:center;font-size:14px;font-weight:800;border:2px solid #fff;line-height:1}
 .mealrowphoto .thumbcheck{width:20px;height:20px;font-size:12px;right:3px;bottom:3px}
-/* Cooked checkbox on each meal in the selected week; checked means
-   that recipe is complete. */
-.cookedrow{display:flex;align-items:center;gap:10px;background:#f4f4f4;border:1.5px solid var(--line);border-radius:13px;padding:10px 12px;font-weight:800;cursor:pointer;min-height:48px;color:#111}
-.cookedrow input{width:26px;height:26px;accent-color:#000;flex:none;margin:0}
-.cookedrow .cookeddone{margin-left:auto;color:var(--mut);font-size:13px;font-weight:800}
+/* Cooked toggle: it only appears once the week's groceries are
+   purchased / all checked, taking Swap it's place beside Recipe.
+   Just the checkbox and "Cooked" — checked turns it black. */
+.cookedrow{display:flex;align-items:center;justify-content:center;gap:9px;background:#f4f4f4;border:1.5px solid var(--line);border-radius:13px;padding:12px;font-weight:800;cursor:pointer;min-height:48px;color:#111}
+.rbtns .cookedrow{flex:1}
+.cookedrow input{width:24px;height:24px;accent-color:#000;flex:none;margin:0}
 .cookedrow.on{background:#000;color:#fff;border-color:#000}
-.cookedrow.on .cookeddone{color:#fff}
 .cookedbadge{display:inline-flex;align-items:center;gap:6px;background:#000;color:#fff;font-size:12px;font-weight:800;padding:6px 11px;border-radius:999px;align-self:flex-start}
 .swap:disabled,.addbtn:disabled{opacity:.45;cursor:not-allowed}
 /* Mark groceries purchased: locks swaps for the week. */
@@ -1442,6 +1442,9 @@ var state = {people:4,dinners:4,breakfasts:4,types:[],equipment:["stovetop","ove
   cooked:{},groceriesPurchased:false};
 var qIndex = 0, currentScreen = "welcome";
 var hasPlan = false, user = null, authReturn = "profile", browseFilter = "all", browseEquip = "all";
+/* Weeks where Undo was tapped this session, so an all-checked list
+   doesn't immediately re-lock swaps the cook just unlocked. */
+var groceriesUndoWeeks = {};
 var browseView = "all", browseSearch = "", pendingFav = null, favReturn = "browse", picker = null;
 /* ---------- weekly plans, by week ----------
    Every plan belongs to a week, keyed by its Monday (local date,
@@ -1581,6 +1584,7 @@ function loadWeekIntoState(key){
     activeWantDinners=plan.wantDinners!=null?plan.wantDinners:plan.dinners.length;
     activeWantBreakfasts=plan.wantBreakfasts!=null?plan.wantBreakfasts:plan.breakfasts.length;
     hasPlan=true;
+    syncAllCheckedPurchase();
   }else{
     state.pickedDinners=[]; state.pickedBreakfasts=[]; state.checked={};
     state.cooked={}; state.groceriesPurchased=false;
@@ -1588,17 +1592,33 @@ function loadWeekIntoState(key){
     hasPlan=false;
   }
 }
-/* Cooked + groceries-purchased, per week. A recipe checked Cooked
-   is complete (checkmark on its week-preview thumbnail); once the
+/* Cooked + groceries-purchased, per week. Before the groceries are
+   in, each meal shows Swap it + Recipe and no Cooked. Once the
    week's groceries are purchased — the Mark groceries purchased
-   button, or every grocery item checked off — swaps (and adds /
-   removes) lock for that week. Both persist with the week plan in
-   the profile, exactly like check-offs. */
+   button, or every grocery item checked off — Swap it goes away,
+   the Cooked toggle takes its place beside Recipe, and swaps (and
+   adds / removes) lock for that week. Both persist with the week
+   plan in the profile, exactly like check-offs. */
 function planCookedCount(plan){
   if(!plan||!plan.cooked) return 0;
   return plan.dinners.concat(plan.breakfasts).filter(function(id){return !!plan.cooked[id]}).length;
 }
 function activeWeekLocked(){ return !pastView&&!!state.groceriesPurchased; }
+/* A week whose groceries were all checked off before this lock
+   existed (or on another device) loads with every item checked but
+   groceriesPurchased unset — treat that as purchased too, so Swap
+   it is already gone and Cooked is in its place. Undo in this
+   session is respected until the list changes again. */
+function syncAllCheckedPurchase(){
+  if(pastView||state.groceriesPurchased||!hasPlan) return;
+  if(activeWeekStart&&groceriesUndoWeeks[activeWeekStart]) return;
+  if(!state.pickedDinners.length&&!state.pickedBreakfasts.length) return;
+  var list=buildList();
+  if(list.length&&list.every(function(it){return !!state.checked[it.id]})){
+    state.groceriesPurchased=true;
+    queueSaveProfile();
+  }
+}
 function lockedToast(){ showToast("Groceries purchased — swaps are locked for this week"); }
 function cookedProgressText(){
   var total=state.pickedDinners.length+state.pickedBreakfasts.length;
@@ -1617,8 +1637,6 @@ function toggleCooked(id,box){
   var row=box.closest(".cookedrow");
   if(row){
     row.classList.toggle("on",box.checked);
-    var done=row.querySelector(".cookeddone");
-    if(done) done.textContent=box.checked?"✓ Complete":"";
     var card=row.closest(".recipe"), photo=card?card.querySelector(".mealphoto"):null;
     if(photo){
       var badge=photo.querySelector(".thumbcheck");
@@ -1633,7 +1651,7 @@ function toggleCooked(id,box){
   queueSaveProfile();
   if(box.checked){
     var r=recipeById(id);
-    showToast("✓ "+(r?r.name:"Recipe")+" — complete");
+    showToast("✓ Cooked — "+(r?r.name:"Recipe"));
   }
 }
 function refreshPastPlans(){
@@ -2685,7 +2703,7 @@ function macroLineHTML(r){
 }
 /* ---------- expanded recipe: Ingredients | Instructions ----------
    Two tabs, nothing else competing. Ingredients is one simple row
-   per item — round color photo (true-to-life, ingredients/<slug>.jpg),
+   per item — round color photo (true-to-life, assets/ingredients/<slug>.jpg),
    name, amount on the right — then three plain sections: Equipment
    needed, Allergies (contains), Substitutions. Instructions keeps
    the existing steps and the Watch on YouTube button. The same
@@ -2818,8 +2836,8 @@ function ingredientRowsHTML(r){
   return '<ul class="inglist">'+segs.map(function(seg){
     var p=parseIngredient(seg);
     return '<li class="ingrow">'+
-      '<img class="ingpic" src="ingredients/'+p.slug+'.jpg" alt="" loading="lazy" decoding="async" '+
-      'onerror="if(!this.dataset.f){this.dataset.f=1;this.src=\'assets/ingredients/'+p.slug+'.jpg\'}else{this.style.visibility=\'hidden\'}">'+
+      '<img class="ingpic" src="assets/ingredients/'+p.slug+'.jpg" alt="" loading="lazy" decoding="async" '+
+      'onerror="this.style.visibility=\'hidden\'">'+
       '<span class="ingname">'+esc(p.name)+
       (p.note?'<small class="ingnote">'+esc(p.note)+'</small>':'')+'</span>'+
       (p.amount?'<span class="ingamt">'+esc(p.amount)+'</span>':'')+'</li>';
@@ -2880,10 +2898,11 @@ function mealCard(meal,r,idx,readonly){
   var locked=!readonly&&activeWeekLocked();
   /* Past week: view the recipe only — no swap, no price. The heart
      on the photo is there in every week, past included, so a meal
-     you loved can be favorited right from its card. A cooked meal
-     shows its ✓ Complete badge there; in the selected week it is a
-     Cooked checkbox you can tick (and untick). Once groceries are
-     purchased the swap button locks for that week. */
+     you loved can be favorited right from its card; a cooked meal
+     shows a ✓ Cooked badge there. In the selected week, before the
+     groceries are purchased / all checked, the buttons are Swap it
+     + Recipe with no Cooked. Once groceries are in, Swap it is
+     removed and the ✓ Cooked toggle takes its place beside Recipe. */
   return '<article class="recipe"><div class="mealcardmain">'+
     '<span class="mealphoto"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">'+favBtnHTML(r,"favheart")+
     (cooked?'<span class="thumbcheck" aria-hidden="true">✓</span>':'')+'</span>'+
@@ -2894,15 +2913,13 @@ function mealCard(meal,r,idx,readonly){
     equipBadgesHTML(r)+
     '<div class="tags">'+r.types.map(function(t){return "<span>"+TYPE_LABEL[t]+"</span>"}).join("")+dairyFreeTagHTML(r)+dietTagsHTML(r)+'</div>'+warn+
     (readonly?"":dietSwapHTML(r)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r))+
-    (readonly
-      ? (cooked?'<span class="cookedbadge">✓ Cooked — complete</span>':'')
-      : '<label class="cookedrow'+(cooked?" on":"")+'"><input type="checkbox" '+(cooked?"checked":"")+
-        ' onchange="toggleCooked(\''+r.id+'\',this)" aria-label="Mark '+escAttr(r.name)+' as cooked">'+
-        '<span>Cooked</span><span class="cookeddone">'+(cooked?"✓ Complete":"")+'</span></label>')+
+    (readonly&&cooked?'<span class="cookedbadge">✓ Cooked</span>':'')+
     '<div class="rbtns">'+(readonly
       ? '<button class="view viewonly" onclick="toggleDetail(\''+r.id+'\',this)">View recipe</button>'
       : locked
-        ? '<button class="swap" disabled title="Groceries purchased — swaps are locked for this week">🔒 Swaps locked</button>'+
+        ? '<label class="cookedrow'+(cooked?" on":"")+'"><input type="checkbox" '+(cooked?"checked":"")+
+          ' onchange="toggleCooked(\''+r.id+'\',this)" aria-label="Mark '+escAttr(r.name)+' as cooked">'+
+          '<span>Cooked</span></label>'+
           '<button class="view" onclick="toggleDetail(\''+r.id+'\',this)">Recipe</button>'
         : '<button class="swap" onclick="openPicker(\''+meal+'\','+idx+')">Swap it</button>'+
           '<button class="view" onclick="toggleDetail(\''+r.id+'\',this)">Recipe</button>')+
@@ -3128,6 +3145,7 @@ function continuePlanning(key){
 }
 function renderRecipes(){
   var past=!!pastView;
+  if(!past) syncAllCheckedPurchase();
   if(!user&&!past){
     $("planEmpty").innerHTML=authGateHTML("recipes");
     $("planContent").style.display="none";
@@ -3537,6 +3555,7 @@ function updatePurchasedBars(){
 }
 function markGroceriesPurchased(auto){
   if(pastView||state.groceriesPurchased||!hasPlan) return;
+  if(activeWeekStart) delete groceriesUndoWeeks[activeWeekStart];
   state.groceriesPurchased=true;
   updatePurchasedBars();
   queueSaveProfile(); renderTabs();
@@ -3546,6 +3565,7 @@ function markGroceriesPurchased(auto){
 }
 function undoGroceriesPurchased(){
   if(pastView) return;
+  if(activeWeekStart) groceriesUndoWeeks[activeWeekStart]=true;
   state.groceriesPurchased=false;
   updatePurchasedBars();
   queueSaveProfile(); renderTabs();
