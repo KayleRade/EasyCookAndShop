@@ -1597,9 +1597,12 @@ function loadWeekIntoState(key){
    in, each meal shows Swap it + Recipe and no Cooked. Once the
    week's groceries are purchased — the Mark groceries purchased
    button, or every grocery item checked off — Swap it goes away,
-   the Cooked toggle takes its place beside Recipe, and swaps (and
-   adds / removes) lock for that week. Both persist with the week
-   plan in the profile, exactly like check-offs. */
+   the Cooked toggle takes its place beside Recipe, and swaps lock
+   for that week in the weekly plan. The Recipes tab is never
+   locked: it always browses, filters, and adds — to the next
+   unlocked week when this one is purchased (see browseTargetWeek).
+   Both persist with the week plan in the profile, exactly like
+   check-offs. */
 function planCookedCount(plan){
   if(!plan||!plan.cooked) return 0;
   return plan.dinners.concat(plan.breakfasts).filter(function(id){return !!plan.cooked[id]}).length;
@@ -4135,9 +4138,41 @@ function centerSelectedFilters(){
 }
 function setBrowseFilter(f){ browseFilter=f; renderBrowse(); }
 function setBrowseEquip(f){ browseEquip=f; renderBrowse(); }
+/* The Recipes tab is never locked — no lock badges, no Cooked, no
+   disabled buttons there, ever. It is for viewing and filtering
+   every recipe and adding one to a week. The only locked cards are
+   in the weekly plan, once that week's groceries are purchased:
+   no Swap it there, Cooked instead. So when the week being planned
+   is purchased, adding from Recipes lands in the next unlocked
+   week (usually next week) and leaves the purchased week — its
+   meals, grocery list, and Cooked marks — exactly as it is. A
+   recipe already cooking this week can still be added to next
+   week from here. */
+function browseTargetWeek(){
+  if(!activeWeekLocked()) return activeWeekStart;
+  var base=parseISODate(activeWeekStart)||mondayOf(new Date());
+  for(var i=1;i<=104;i++){
+    var key=isoDate(addDays(base,i*7)), plan=weekPlans[key];
+    if(!plan||!plan.groceriesPurchased) return key;
+  }
+  return isoDate(addDays(base,105*7));
+}
+function browseTargetLabel(key){
+  var off=weekOffsetOf(key);
+  if(off===0) return "this week";
+  if(off===1) return "next week";
+  return "the week of "+fmtWeekRange(key);
+}
 function browseCard(r,meal,dietFilter){
-  var inPlan=(meal==="dinner"?state.pickedDinners:state.pickedBreakfasts).indexOf(r.id)>-1;
-  var locked=activeWeekLocked();
+  var target=browseTargetWeek();
+  var targetPlan=target===activeWeekStart?null:weekPlans[target];
+  var inPlan=target===activeWeekStart
+    ? (meal==="dinner"?state.pickedDinners:state.pickedBreakfasts).indexOf(r.id)>-1
+    : !!(targetPlan&&(meal==="dinner"?targetPlan.dinners:targetPlan.breakfasts).indexOf(r.id)>-1);
+  var addLabel=target===activeWeekStart
+    ? (inPlan?"✓ In your plan — tap to remove":"＋ Add to my plan")
+    : (inPlan?"✓ In "+browseTargetLabel(target)+" — tap to remove"
+             :"＋ Add to "+browseTargetLabel(target));
   var ings=r.ing.map(function(p){return ING[p[0]].n}).join(", ");
   return '<article class="recipe"><span class="recipephoto"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">'+favBtnHTML(r,"favheart")+'</span>'+
     '<div class="rbody"><div class="daylabel">'+(meal==="dinner"?"🍽️ Dinner":"☀️ Breakfast")+'</div><h3>'+esc(r.name)+'</h3>'+
@@ -4145,16 +4180,45 @@ function browseCard(r,meal,dietFilter){
     macroRowHTML(r)+
     equipBadgesHTML(r)+
     '<div class="tags">'+r.types.map(function(t){return "<span>"+TYPE_LABEL[t]+"</span>"}).join("")+dairyFreeTagHTML(r)+dietTagsHTML(r,dietFilter)+'</div>'+dietSwapHTML(r,dietFilter)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r)+
-    '<div class="rbtns"><button class="addbtn'+(inPlan?" inplan":"")+'" '+(locked?'disabled title="Groceries purchased — swaps are locked for this week" ':'')+'onclick="toggleInPlan(\''+r.id+'\')">'+(locked?(inPlan?"✓ In your plan — locked":"🔒 Locked — groceries purchased"):(inPlan?"✓ In your plan — tap to remove":"＋ Add to my plan"))+'</button>'+
+    '<div class="rbtns"><button class="addbtn'+(inPlan?" inplan":"")+'" onclick="toggleInPlan(\''+r.id+'\')">'+addLabel+'</button>'+
     '<button class="view" onclick="toggleDetail(\'browse-'+r.id+'\',this)">Recipe</button></div></div>'+
     '<div class="detail" id="d-browse-'+r.id+'">'+recipeDetailInner(r,dietFilter)+'</div></article>';
 }
 function toggleInPlan(id){
-  if(pastView) exitPastView(); /* adding always lands in the week being planned */
-  if(activeWeekLocked()){ lockedToast(); return; }
+  if(pastView) exitPastView(); /* adding always lands in a current/future week */
   var isDinner=RECIPES.some(function(r){return r.id===id});
+  var r=recipeById(id);
+  var target=browseTargetWeek();
+  if(target!==activeWeekStart){
+    /* This week is purchased and locked in the weekly plan — add to
+       (or remove from) the next unlocked week instead, without
+       switching the week being viewed or touching the locked one. */
+    var plan=weekPlans[target];
+    if(!plan){
+      plan={weekStart:target,people:state.people,dinners:[],breakfasts:[],
+        wantDinners:state.dinners,wantBreakfasts:state.breakfasts,
+        checked:{},store:state.store,secondStore:state.secondStore,
+        cooked:{},groceriesPurchased:false};
+      weekPlans[target]=plan;
+    }
+    var tarr=isDinner?plan.dinners:plan.breakfasts;
+    var ti=tarr.indexOf(id);
+    if(ti>-1){
+      tarr.splice(ti,1);
+      if(plan.cooked) delete plan.cooked[id];
+      showToast(r.name+" removed from "+browseTargetLabel(target));
+    }else{
+      tarr.push(id);
+      showToast(user?r.name+" added to "+browseTargetLabel(target)+" — see it in My Meal Plan"
+                    :r.name+" added to "+browseTargetLabel(target)+" — log in to see it in My Meal Plan");
+    }
+    if(!plan.dinners.length&&!plan.breakfasts.length) delete weekPlans[target];
+    queueSaveProfile();
+    renderBrowse(); renderTabs();
+    return;
+  }
   var arr=isDinner?state.pickedDinners:state.pickedBreakfasts;
-  var i=arr.indexOf(id), r=recipeById(id);
+  var i=arr.indexOf(id);
   if(i>-1){ arr.splice(i,1); showToast(r.name+" removed from your plan"); }
   else{
     if(!state.pickedDinners.length&&!state.pickedBreakfasts.length){
