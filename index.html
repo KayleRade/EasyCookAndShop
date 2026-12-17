@@ -173,6 +173,27 @@ footer .legallinks .downloadbtn{border:2px solid #000;background:#fff;color:#000
 .detailactions{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;margin:2px 0 10px;text-align:center}
 .videobtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#000;color:#fff;text-decoration:none;font-weight:800;font-size:15px;border-radius:999px;padding:11px 18px;margin:0;min-height:44px}
 .videobtn:active{transform:translateY(1px)}
+/* Expanded recipe: two simple tabs — Ingredients | Instructions.
+   Ingredients are one clean row each: round color photo on the left,
+   name in the middle, amount on the right. Nothing else competing. */
+.detailtabs{display:flex;gap:4px;background:#f2f2f2;border-radius:999px;padding:4px;margin:2px 0 12px}
+.detailtab{flex:1;border:0;background:transparent;border-radius:999px;padding:10px 12px;font-weight:800;font-size:15px;color:var(--mut);min-height:44px}
+.detailtab[aria-selected="true"]{background:#000;color:#fff}
+.detailpanel[hidden]{display:none}
+.ingfor{margin:0 0 2px;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.inglist{list-style:none;margin:0;padding:0}
+.ingrow{display:flex;align-items:center;gap:12px;padding:8px 2px;border-bottom:1px solid #ededed}
+.ingrow:last-child{border-bottom:0}
+.ingrow .ingpic{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none;background:#f4f4f4;display:block}
+.ingname{flex:1;min-width:0;font-weight:700;color:#111;line-height:1.3}
+.ingnote{display:block;font-size:12.5px;font-weight:600;color:var(--mut);margin-top:1px}
+.ingamt{flex:none;max-width:40%;text-align:right;color:var(--mut);font-weight:600;line-height:1.3}
+@media(max-width:540px){.ingrow .ingpic{width:44px;height:44px}.ingamt{max-width:36%;font-size:13.5px}}
+.detailsec{margin-top:18px}
+.detailsec h4{margin:0 0 4px;font-size:13px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#111}
+.detailsec p{margin:0}
+.detailsec .detailnote{color:var(--mut);margin-top:3px}
+.detailsec .subnone{color:var(--mut)}
 
 .detail li{margin:5px 0}
 .stickybar{position:fixed;left:0;right:0;bottom:calc(64px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:12px 18px;z-index:20}
@@ -286,12 +307,39 @@ button.weekcard:active{transform:translateY(1px)}
 .weekactions .planit{flex:1;min-width:180px}
 .weekactions .btn{flex:1;min-width:140px;padding:12px 18px}
 .weekthumbs{display:flex;gap:9px;margin-top:14px}
-.weekthumbs img,.weekthumbs .wmore{flex:1 1 0;min-width:0;max-width:82px;aspect-ratio:1;object-fit:cover;border-radius:15px;display:block}
+.weekthumbs .wmore{flex:1 1 0;min-width:0;max-width:82px;aspect-ratio:1;object-fit:cover;border-radius:15px;display:block}
 .weekthumbs .wmore{background:var(--mint);border:1.5px solid var(--mint2);display:grid;place-items:center;font-weight:800;font-size:17px;color:var(--dark)}
+/* Week preview thumbnails: a cooked meal gets a checkmark badge on
+   its photo; not cooked yet, no badge. */
+.weekthumb{position:relative;flex:1 1 0;min-width:0;max-width:82px;aspect-ratio:1;display:block}
+.weekthumb img{width:100%;height:100%;object-fit:cover;border-radius:15px;display:block}
+.thumbcheck{position:absolute;right:5px;bottom:5px;width:24px;height:24px;border-radius:50%;background:#000;color:#fff;display:grid;place-items:center;font-size:14px;font-weight:800;border:2px solid #fff;line-height:1}
+.mealrowphoto .thumbcheck{width:20px;height:20px;font-size:12px;right:3px;bottom:3px}
+/* Cooked checkbox on each meal in the selected week; checked means
+   that recipe is complete. */
+.cookedrow{display:flex;align-items:center;gap:10px;background:#f4f4f4;border:1.5px solid var(--line);border-radius:13px;padding:10px 12px;font-weight:800;cursor:pointer;min-height:48px;color:#111}
+.cookedrow input{width:26px;height:26px;accent-color:#000;flex:none;margin:0}
+.cookedrow .cookeddone{margin-left:auto;color:var(--mut);font-size:13px;font-weight:800}
+.cookedrow.on{background:#000;color:#fff;border-color:#000}
+.cookedrow.on .cookeddone{color:#fff}
+.cookedbadge{display:inline-flex;align-items:center;gap:6px;background:#000;color:#fff;font-size:12px;font-weight:800;padding:6px 11px;border-radius:999px;align-self:flex-start}
+.swap:disabled,.addbtn:disabled{opacity:.45;cursor:not-allowed}
+/* Mark groceries purchased: locks swaps for the week. */
+.purchasedbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0 4px}
+.purchasedbar .btn{padding:13px 20px}
+.purchasedbar span{color:var(--mut);font-weight:600;font-size:14px;line-height:1.45;flex:1;min-width:180px}
+.purchasedbar.on{background:#000;color:#fff;border-radius:16px;padding:14px 16px}
+.purchasedbar.on span{color:#fff;font-weight:800}
+.purchasedbar.on .btn{margin-left:auto;padding:10px 16px}
+/* Past weeks pagination: 10 per page, controls at the bottom. */
+.pagination{display:flex;align-items:center;justify-content:center;gap:12px;margin:18px 0 8px;flex-wrap:wrap}
+.pagination button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:11px 18px;font-weight:800;min-height:44px}
+.pagination button:disabled{opacity:.4;cursor:not-allowed}
+.pagination .pageinfo{font-weight:800;color:var(--mut)}
 .weekback{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
 .weekback .btn{padding:11px 18px}
 .weekback .pill{white-space:normal}
-@media(max-width:540px){.weekcard{padding:15px}.weekcard h3,.weekcard .wtitle{font-size:19px}.weekcard.unplanned{gap:11px}.weekcard .wicon{width:44px;height:44px;border-radius:14px}.planit{padding:11px 15px;font-size:14px}.weekthumbs{gap:7px}.weekthumbs img,.weekthumbs .wmore{border-radius:12px}}
+@media(max-width:540px){.weekcard{padding:15px}.weekcard h3,.weekcard .wtitle{font-size:19px}.weekcard.unplanned{gap:11px}.weekcard .wicon{width:44px;height:44px;border-radius:14px}.planit{padding:11px 15px;font-size:14px}.weekthumbs{gap:7px}.weekthumb img,.weekthumbs .wmore{border-radius:12px}}
 
 /* Member dashboard (first tab + logo home, logged in): greeting, one black
    This-week summary card, tonight's dinner photo, next-step alerts,
@@ -330,7 +378,8 @@ button.weekcard:active{transform:translateY(1px)}
 .budgetform .bsave{background:#fff;color:#000;border:0;border-radius:999px;padding:11px 18px;font-weight:800;min-height:44px}
 .budgetform .bcancel{background:none;border:0;color:#c9c9c9;font-weight:800;padding:11px 8px;min-height:44px}
 .dashthumbs{display:flex;gap:9px;margin-top:18px;padding-top:18px;border-top:1px solid #333}
-.dashthumbs img,.dashthumbs .wmore{flex:1 1 0;min-width:0;max-width:82px;aspect-ratio:1;object-fit:cover;border-radius:15px;display:block}
+.dashthumbs .wmore{flex:1 1 0;min-width:0;max-width:82px;aspect-ratio:1;object-fit:cover;border-radius:15px;display:block}
+.dashthumbs .thumbcheck{background:#fff;color:#000;border-color:#000}
 .dashthumbs .wmore{background:#262626;border:1px solid #404040;display:grid;place-items:center;font-weight:800;font-size:17px;color:#fff}
 .dashnext{display:grid;grid-template-columns:1.25fr 1fr;width:100%;text-align:left;border:1.5px solid var(--line);border-radius:26px;overflow:hidden;background:#fff;color:var(--ink);padding:0;margin-top:16px;min-height:0}
 .dashnext:active{transform:translateY(1px)}
@@ -657,6 +706,7 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
       <p class="sub" style="margin-top:6px">Check off anything you already have or just bought — it comes straight off every store total below. Uncheck it and it goes back on. Dinner and breakfast ingredients are already combined.</p>
       <strong class="checkProgressText"></strong>
       <div class="progressline"><i class="checkProgressBar"></i></div>
+      <div id="purchasedBar"></div>
       <div id="listBody"></div>
       <div class="okbox allDone" style="display:none"><strong>That’s everything 🎉</strong> You’ve checked off the whole list.</div>
       <p class="sub" style="font-size:13px;margin-top:12px">Pantry basics (oil, salt, spices) aren’t included.</p>
@@ -688,6 +738,7 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
       <p class="sub" style="margin-top:6px">Check items off as they go in your cart.</p>
       <strong class="checkProgressText"></strong>
       <div class="progressline"><i class="checkProgressBar"></i></div>
+      <div id="storePurchasedBar"></div>
       <div id="storeListBody"></div>
       <div class="okbox allDone" style="display:none"><strong>That’s everything 🎉</strong> You’ve checked off the whole list.</div>
       <div style="display:flex;justify-content:space-between;font-size:19px;font-weight:800;padding-top:16px">
@@ -1387,7 +1438,8 @@ var QUESTIONS = [
 
 var state = {people:4,dinners:4,breakfasts:4,types:[],equipment:["stovetop","oven","microwave"],allergies:[],dislikes:[],
   pickedDinners:[],pickedBreakfasts:[],swappedOutDinners:{},swappedOutBreakfasts:{},
-  store:"aldi",secondStore:"walmart",aldiMode:"store",checked:{},krogerStep:0};
+  store:"aldi",secondStore:"walmart",aldiMode:"store",checked:{},krogerStep:0,
+  cooked:{},groceriesPurchased:false};
 var qIndex = 0, currentScreen = "welcome";
 var hasPlan = false, user = null, authReturn = "profile", browseFilter = "all", browseEquip = "all";
 var browseView = "all", browseSearch = "", pendingFav = null, favReturn = "browse", picker = null;
@@ -1459,8 +1511,11 @@ function exampleWeekPlans(){
   var out={};
   EXAMPLE_WEEKS.forEach(function(ex,i){
     var key=weekStartOffset(-(i+1));
+    var cooked={};
+    ex.dinners.concat(ex.breakfasts).forEach(function(id){ cooked[id]=true; });
     out[key]={weekStart:key,example:true,people:ex.people,
       dinners:ex.dinners.slice(),breakfasts:ex.breakfasts.slice(),checked:{},
+      cooked:cooked,groceriesPurchased:true,
       wantDinners:ex.dinners.length,wantBreakfasts:ex.breakfasts.length};
   });
   return out;
@@ -1503,7 +1558,8 @@ function syncActiveWeek(){
     weekPlans[activeWeekStart]={weekStart:activeWeekStart,example:stillExample||undefined,
       people:state.people,dinners:state.pickedDinners.slice(),breakfasts:state.pickedBreakfasts.slice(),
       wantDinners:wantD,wantBreakfasts:wantB,
-      checked:Object.assign({},state.checked),store:state.store,secondStore:state.secondStore};
+      checked:Object.assign({},state.checked),store:state.store,secondStore:state.secondStore,
+      cooked:Object.assign({},state.cooked),groceriesPurchased:!!state.groceriesPurchased};
   }else{
     delete weekPlans[activeWeekStart];
   }
@@ -1518,6 +1574,8 @@ function loadWeekIntoState(key){
     state.pickedBreakfasts=plan.breakfasts.slice();
     if(plan.people) state.people=plan.people;
     state.checked=Object.assign({},plan.checked||{});
+    state.cooked=Object.assign({},plan.cooked||{});
+    state.groceriesPurchased=!!plan.groceriesPurchased;
     if(plan.store) state.store=plan.store;
     if(plan.secondStore) state.secondStore=plan.secondStore;
     activeWantDinners=plan.wantDinners!=null?plan.wantDinners:plan.dinners.length;
@@ -1525,8 +1583,57 @@ function loadWeekIntoState(key){
     hasPlan=true;
   }else{
     state.pickedDinners=[]; state.pickedBreakfasts=[]; state.checked={};
+    state.cooked={}; state.groceriesPurchased=false;
     activeWantDinners=state.dinners; activeWantBreakfasts=state.breakfasts;
     hasPlan=false;
+  }
+}
+/* Cooked + groceries-purchased, per week. A recipe checked Cooked
+   is complete (checkmark on its week-preview thumbnail); once the
+   week's groceries are purchased — the Mark groceries purchased
+   button, or every grocery item checked off — swaps (and adds /
+   removes) lock for that week. Both persist with the week plan in
+   the profile, exactly like check-offs. */
+function planCookedCount(plan){
+  if(!plan||!plan.cooked) return 0;
+  return plan.dinners.concat(plan.breakfasts).filter(function(id){return !!plan.cooked[id]}).length;
+}
+function activeWeekLocked(){ return !pastView&&!!state.groceriesPurchased; }
+function lockedToast(){ showToast("Groceries purchased — swaps are locked for this week"); }
+function cookedProgressText(){
+  var total=state.pickedDinners.length+state.pickedBreakfasts.length;
+  var done=state.pickedDinners.concat(state.pickedBreakfasts)
+    .filter(function(id){return !!state.cooked[id]}).length;
+  if(!total) return "";
+  return "✓ "+done+" of "+total+" cooked"+(done===total?" — week complete 🎉":"");
+}
+function updateCookedProgress(){
+  var el=$("cookedProgress");
+  if(el) el.textContent=cookedProgressText();
+}
+function toggleCooked(id,box){
+  if(pastView){ box.checked=!!state.cooked[id]; return; }
+  if(box.checked) state.cooked[id]=true; else delete state.cooked[id];
+  var row=box.closest(".cookedrow");
+  if(row){
+    row.classList.toggle("on",box.checked);
+    var done=row.querySelector(".cookeddone");
+    if(done) done.textContent=box.checked?"✓ Complete":"";
+    var card=row.closest(".recipe"), photo=card?card.querySelector(".mealphoto"):null;
+    if(photo){
+      var badge=photo.querySelector(".thumbcheck");
+      if(box.checked&&!badge){
+        badge=document.createElement("span");
+        badge.className="thumbcheck"; badge.setAttribute("aria-hidden","true");
+        badge.textContent="✓"; photo.appendChild(badge);
+      }else if(!box.checked&&badge) badge.remove();
+    }
+  }
+  updateCookedProgress();
+  queueSaveProfile();
+  if(box.checked){
+    var r=recipeById(id);
+    showToast("✓ "+(r?r.name:"Recipe")+" — complete");
   }
 }
 function refreshPastPlans(){
@@ -1536,6 +1643,7 @@ function refreshPastPlans(){
       var p=weekPlans[k];
       return {label:fmtWeekRange(k),weekStart:k,example:!!p.example,people:p.people||state.people,
         dinners:p.dinners.slice(),breakfasts:p.breakfasts.slice(),
+        cooked:Object.assign({},p.cooked||{}),groceriesPurchased:!!p.groceriesPurchased,
         wantDinners:p.wantDinners,wantBreakfasts:p.wantBreakfasts};
     });
   pastPlans=weeks.concat(historyPlans);
@@ -1560,10 +1668,13 @@ function enterPastView(plan,returnTo){
     weekStart:plan.weekStart||null,example:!!plan.example,
     people:plan.people||state.people,
     dinners:plan.dinners.slice(),breakfasts:plan.breakfasts.slice(),
+    cooked:Object.assign({},plan.cooked||{}),groceriesPurchased:!!plan.groceriesPurchased,
     wantDinners:plan.wantDinners,wantBreakfasts:plan.wantBreakfasts};
   recipesReturn=returnTo||"weeks";
   state.pickedDinners=pastView.dinners.slice();
   state.pickedBreakfasts=pastView.breakfasts.slice();
+  state.cooked=Object.assign({},pastView.cooked);
+  state.groceriesPurchased=pastView.groceriesPurchased;
   state.swappedOutDinners={}; state.swappedOutBreakfasts={}; state.krogerStep=0;
   hasPlan=true;
   go("recipes");
@@ -1742,6 +1853,7 @@ function archivePlan(plan){
   historyPlans.unshift({label:plan.weekStart?fmtWeekRange(plan.weekStart):"Saved week",
     weekStart:plan.weekStart||null,archived:true,people:plan.people||state.people,
     dinners:plan.dinners.slice(),breakfasts:plan.breakfasts.slice(),
+    cooked:Object.assign({},plan.cooked||{}),groceriesPurchased:!!plan.groceriesPurchased,
     wantDinners:plan.wantDinners,wantBreakfasts:plan.wantBreakfasts});
 }
 function archiveCurrent(){
@@ -1750,18 +1862,24 @@ function archiveCurrent(){
   var prev=weekPlans[activeWeekStart];
   archivePlan({weekStart:activeWeekStart,example:!!(prev&&prev.example&&sameIds(prev.dinners,state.pickedDinners)&&sameIds(prev.breakfasts,state.pickedBreakfasts)),
     people:state.people,dinners:state.pickedDinners.slice(),breakfasts:state.pickedBreakfasts.slice(),
+    cooked:Object.assign({},state.cooked),groceriesPurchased:!!state.groceriesPurchased,
     wantDinners:activeWantDinners,wantBreakfasts:activeWantBreakfasts});
 }
 function restart(){
   if(pastView) exitPastView();
   archiveCurrent();
   state.pickedDinners=[]; state.pickedBreakfasts=[]; state.checked={}; state.krogerStep=0; hasPlan=false;
+  state.cooked={}; state.groceriesPurchased=false;
   pendingWeekStart=null;
   queueSaveProfile(); /* syncs the now-empty week out of weekPlans */
   go("welcome");
 }
 /* Change answers from a week's plan re-plans that same week. */
-function changeAnswers(){ if(pastView) return; pendingWeekStart=activeWeekStart; go("q1"); }
+function changeAnswers(){
+  if(pastView) return;
+  if(activeWeekLocked()){ lockedToast(); return; }
+  pendingWeekStart=activeWeekStart; go("q1");
+}
 
 /* ---------- questions ---------- */
 function renderQuestion(){
@@ -1887,7 +2005,7 @@ function stepsFor(r){
   }
   return {steps:r.steps,wayKey:null};
 }
-function equipDetailHTML(r){
+function equipDetailHTML(r,bare){
   var cw=chosenWay(r);
   var main=r.equipText||(cw.way.length?cw.way.map(equipLabel).join(" + "):"No cooking needed");
   var others=(r.equip||[]).filter(function(w){return w!==cw.way})
@@ -1895,7 +2013,7 @@ function equipDetailHTML(r){
   var altKey=stepsFor(r).wayKey;
   var notes=cw.way.filter(function(k){return EQUIP_WAY_NOTE[k]&&k!==altKey})
     .map(function(k){return EQUIP_WAY_NOTE[k]});
-  return '<p class="equipnote"><strong>Equipment:</strong> '+esc(main)+
+  return '<p class="equipnote">'+(bare?"":"<strong>Equipment:</strong> ")+esc(main)+
     (cw.missing.length?' — <strong>you didn’t pick '+esc(cw.missing.map(equipShort).join(", "))+'</strong>, so swap this one or update your kitchen in the questions':'')+
     (others.length?'.<br><strong>Also works:</strong> '+esc(others.join(" · ")):'')+'.</p>'+
     (notes.length?'<p class="equipnote">'+esc(notes.join(" "))+'</p>':'');
@@ -2295,9 +2413,17 @@ function preselect(){
   var target=pendingWeekStart||thisWeekStart();
   if(isPastWeekKey(target)) target=thisWeekStart(); /* never plan into the past */
   pendingWeekStart=null;
+  /* Groceries already purchased for that week: its meals are locked,
+     so a fresh plan never replaces them. */
+  if(weekPlans[target]&&weekPlans[target].groceriesPurchased){
+    loadWeekIntoState(target);
+    lockedToast();
+    return;
+  }
   if(weekPlans[target]) archivePlan(weekPlans[target]);
   activeWeekStart=target;
   state.swappedOutDinners={}; state.swappedOutBreakfasts={}; state.checked={}; state.krogerStep=0;
+  state.cooked={}; state.groceriesPurchased=false;
   state.pickedDinners = ranked(RECIPES,"dinner").slice(0,state.dinners).map(function(r){return r.id});
   state.pickedBreakfasts = ranked(BREAKFASTS,"breakfast").slice(0,state.breakfasts).map(function(r){return r.id});
   hasPlan=true;
@@ -2307,6 +2433,7 @@ function preselect(){
 }
 function swapMeal(meal,idx){
   if(pastView) return;
+  if(activeWeekLocked()){ lockedToast(); return; }
   var isDinner = meal==="dinner";
   var arr = isDinner?state.pickedDinners:state.pickedBreakfasts;
   var out = isDinner?state.swappedOutDinners:state.swappedOutBreakfasts;
@@ -2556,13 +2683,188 @@ function macroLineHTML(r){
   var m=macrosFor(r); if(!m) return "";
   return '<span class="pickmeta">'+m[0]+' kcal · Protein '+m[1]+'g · Fat '+m[2]+'g · Carbs '+m[3]+'g · Sugar '+m[4]+'g (est.)</span>';
 }
+/* ---------- expanded recipe: Ingredients | Instructions ----------
+   Two tabs, nothing else competing. Ingredients is one simple row
+   per item — round color photo (true-to-life, ingredients/<slug>.jpg),
+   name, amount on the right — then three plain sections: Equipment
+   needed, Allergies (contains), Substitutions. Instructions keeps
+   the existing steps and the Watch on YouTube button. The same
+   detail is used on the Recipes page and in My Meal Plan. */
+var ING_PHOTO_RULES=[
+ [/tortilla/,"tortillas"],
+ [/dumpling|wonton|wrapper/,"wrappers"],
+ [/peanut/,"peanut-butter"],
+ [/coconut milk/,"coconut-milk"],
+ [/curry paste/,"curry-paste"],
+ [/sesame oil/,"sesame-oil"],
+ [/soy sauce|teriyaki|fish sauce|worcestershire/,"soy-sauce"],
+ [/vinegar/,"vinegar"],
+ [/spaghetti|penne|pasta|macaroni/,"pasta"],
+ [/noodle|ramen/,"noodles"],
+ [/\brice\b/,"rice"],
+ [/flour|pancake mix|breadcrumb|panko|cornstarch/,"flour"],
+ [/\bbread\b|buns?\b|pita|english muffins|biscuit dough/,"bread"],
+ [/marinara|pizza sauce|tomato paste|ketchup|bbq sauce|sloppy joe|hot sauce|sriracha/,"tomato-sauce"],
+ [/salsa/,"salsa"],
+ [/sour cream|mayonnaise|coleslaw dressing/,"sour-cream"],
+ [/feta/,"feta"],
+ [/mozzarella|cream cheese|cottage cheese|parmesan/,"mozzarella"],
+ [/cheddar|mexican cheese|sliced cheese|\bcheese\b/,"cheddar"],
+ [/yogurt/,"yogurt"],
+ [/butter/,"butter"],
+ [/\bmilk\b/,"milk"],
+ [/\beggs?\b/,"eggs"],
+ [/chicken thighs?\b/,"chicken-thighs"],
+ [/chicken/,"chicken-breast"],
+ [/pepperoni/,"pepperoni"],
+ [/bacon/,"bacon"],
+ [/\bham\b|pork/,"ham"],
+ [/sausage/,"sausage"],
+ [/ground beef|\bbeef\b|steak|sirloin/,"ground-beef"],
+ [/turkey/,"turkey"],
+ [/salmon|tilapia/,"salmon"],
+ [/shrimp|imitation crab/,"shrimp"],
+ [/tuna/,"tuna"],
+ [/tofu|miso/,"tofu"],
+ [/avocado/,"avocado"],
+ [/cucumber|pickle/,"cucumber"],
+ [/zucchini/,"zucchini"],
+ [/mushroom/,"mushrooms"],
+ [/broccoli|cauliflower|mixed vegetables|stir-fry vegetables/,"broccoli"],
+ [/spinach|bok choy|nori/,"spinach"],
+ [/lettuce|romaine|coleslaw|cabbage|bean sprouts/,"lettuce"],
+ [/\bcorn\b/,"corn"],
+ [/green beans|\bpeas\b|edamame/,"green-beans"],
+ [/carrot/,"carrot"],
+ [/potato|hash browns/,"potato"],
+ [/bell peppers?|diced peppers|peppers & onions|peppers\/onion/,"bell-pepper"],
+ [/tomato/,"tomato"],
+ [/onion/,"onion"],
+ [/garlic|ginger/,"garlic"],
+ [/lemon|lime/,"lemon"],
+ [/banana/,"banana"],
+ [/berr/,"berries"],
+ [/pineapple|peaches/,"orange"],
+ [/apple/,"apple"],
+ [/orange/,"orange"],
+ [/parsley/,"parsley"],
+ [/chickpea/,"chickpeas"],
+ [/\bbeans\b/,"black-beans"],
+ [/oats|granola/,"oats"],
+ [/quinoa/,"quinoa"],
+ [/couscous|grits/,"couscous"],
+ [/honey|syrup/,"honey"],
+ [/sugar/,"flour"],
+ [/\boil\b/,"olive-oil"],
+ [/\bwater\b/,"vinegar"]
+];
+function ingredientPhotoSlug(text){
+  var t=" "+String(text).toLowerCase()+" ";
+  for(var i=0;i<ING_PHOTO_RULES.length;i++)
+    if(ING_PHOTO_RULES[i][0].test(t)) return ING_PHOTO_RULES[i][1];
+  return "spice";
+}
+/* One ingredient line ("chicken thighs bone-in 2 lb", "onion 1,
+   diced") becomes a name, an amount for the right side, and any
+   prep note tucked under the name. A "sauce: a, b, c" line and a
+   "mayonnaise 2 tbsp + hot sauce 1 tsp" line each become their
+   own rows, so every row stays short and easy to scan. */
+function expandIngredientSegs(text){
+  var out=[];
+  String(text).split("·").forEach(function(seg){
+    seg=seg.trim(); if(!seg) return;
+    if(/^sauce:/i.test(seg)){
+      seg.replace(/^sauce:\s*/i,"").split(", ").forEach(function(s,i){
+        out.push(i===0?"sauce: "+s:s);
+      });
+      return;
+    }
+    var plus=seg.split(" + ");
+    if(plus.length===2&&/[0-9½¼¾⅓⅔]/.test(plus[0])&&/[0-9½¼¾⅓⅔]/.test(plus[1])){
+      out.push(plus[0],plus[1]); return;
+    }
+    out.push(seg);
+  });
+  return out;
+}
+function parseIngredient(seg){
+  var notes=[],parenAmount="";
+  var clean=seg.replace(/\(([^)]*)\)/g,function(m,inside){
+    inside=inside.trim();
+    if(!parenAmount&&/^[0-9½¼¾⅓⅔]/.test(inside)) parenAmount=inside;
+    else if(inside) notes.push(inside);
+    return " ";
+  }).replace(/\s+/g," ").trim();
+  var name=clean,amount="",prep="";
+  var m=clean.match(/^(.*?)\s+((?:about\s+)?[0-9½¼¾⅓⅔].*)$/);
+  if(m){
+    name=m[1].trim();
+    var rest=m[2].trim(),comma=rest.indexOf(",");
+    if(comma>-1){ amount=rest.slice(0,comma).trim(); prep=rest.slice(comma+1).trim(); }
+    else amount=rest;
+  }
+  if(parenAmount) amount=amount?amount+" ("+parenAmount+")":parenAmount;
+  name=name.replace(/[,;]+$/,"").trim();
+  amount=amount.replace(/[,;]+$/,"").trim();
+  var note=[prep].concat(notes).filter(Boolean).join(" · ");
+  return {
+    name:name.charAt(0).toUpperCase()+name.slice(1),
+    amount:amount,note:note,slug:ingredientPhotoSlug(clean)
+  };
+}
+function ingredientRowsHTML(r){
+  var segs=r.ingText?expandIngredientSegs(r.ingText)
+    :r.ing.map(function(p){return ING[p[0]].n});
+  return '<ul class="inglist">'+segs.map(function(seg){
+    var p=parseIngredient(seg);
+    return '<li class="ingrow">'+
+      '<img class="ingpic" src="ingredients/'+p.slug+'.jpg" alt="" loading="lazy" decoding="async" '+
+      'onerror="if(!this.dataset.f){this.dataset.f=1;this.src=\'assets/ingredients/'+p.slug+'.jpg\'}else{this.style.visibility=\'hidden\'}">'+
+      '<span class="ingname">'+esc(p.name)+
+      (p.note?'<small class="ingnote">'+esc(p.note)+'</small>':'')+'</span>'+
+      (p.amount?'<span class="ingamt">'+esc(p.amount)+'</span>':'')+'</li>';
+  }).join("")+'</ul>';
+}
+function setRecipeTab(btn,which){
+  var root=btn.closest(".detail"); if(!root) return;
+  root.querySelectorAll(".detailtab").forEach(function(t){
+    var on=t===btn;
+    t.setAttribute("aria-selected",on?"true":"false");
+    t.tabIndex=on?0:-1;
+  });
+  root.querySelectorAll(".detailpanel").forEach(function(p){
+    p.hidden=p.getAttribute("data-panel")!==which;
+  });
+}
+function recipeTabKey(ev,btn){
+  if(ev.key!=="ArrowRight"&&ev.key!=="ArrowLeft") return;
+  ev.preventDefault();
+  var tabs=Array.prototype.slice.call(btn.closest(".detail").querySelectorAll(".detailtab"));
+  var i=tabs.indexOf(btn);
+  var n=tabs[(i+(ev.key==="ArrowRight"?1:tabs.length-1))%tabs.length];
+  n.focus(); setRecipeTab(n,n.getAttribute("data-tab"));
+}
+var recipeDetailUid=0;
 function recipeDetailInner(r,extraDiet,readonly){
-  return '<div class="detailactions">'+videoBtnHTML(r)+'</div>'+dietSwapHTML(r,extraDiet)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r)+equipDetailHTML(r)+
-    '<p><strong>Ingredients (for 4):</strong> '+esc(r.ingText||r.ing.map(function(p){return ING[p[0]].n}).join(", "))+'.</p>'+
-    '<p><strong>Allergens:</strong> '+esc(r.algText||"none")+' · <strong>Flags:</strong> '+esc(r.flagText||"none")+'</p>'+
+  var uid=++recipeDetailUid;
+  var swaps=dietSwapHTML(r,extraDiet)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r);
+  var alg=(r.algText||"none").trim();
+  return '<div class="detailtabs" role="tablist" aria-label="Recipe details">'+
+    '<button type="button" role="tab" id="rtab-'+uid+'-ing" aria-controls="rpanel-'+uid+'-ing" aria-selected="true" class="detailtab" data-tab="ingredients" onclick="setRecipeTab(this,\'ingredients\')" onkeydown="recipeTabKey(event,this)">Ingredients</button>'+
+    '<button type="button" role="tab" id="rtab-'+uid+'-steps" aria-controls="rpanel-'+uid+'-steps" aria-selected="false" tabindex="-1" class="detailtab" data-tab="instructions" onclick="setRecipeTab(this,\'instructions\')" onkeydown="recipeTabKey(event,this)">Instructions</button></div>'+
+    '<div class="detailpanel" role="tabpanel" id="rpanel-'+uid+'-ing" aria-labelledby="rtab-'+uid+'-ing" data-panel="ingredients">'+
+    '<p class="ingfor">For 4</p>'+ingredientRowsHTML(r)+
+    '<section class="detailsec"><h4>Equipment needed</h4>'+equipDetailHTML(r,true)+'</section>'+
+    '<section class="detailsec"><h4>Allergies</h4><p>Contains: '+esc(alg==="none"?"none listed":alg)+'.</p>'+
+    (r.flagText&&r.flagText!=="none"?'<p class="detailnote">Also note: '+esc(r.flagText)+'.</p>':'')+'</section>'+
+    '<section class="detailsec"><h4>Substitutions</h4>'+(swaps||'<p class="subnone">None needed as written.</p>')+'</section>'+
+    '</div>'+
+    '<div class="detailpanel" role="tabpanel" id="rpanel-'+uid+'-steps" aria-labelledby="rtab-'+uid+'-steps" data-panel="instructions" hidden>'+
+    '<div class="detailactions">'+videoBtnHTML(r)+'</div>'+
     (stepsFor(r).wayKey?'<p class="equipnote"><strong>Steps — the '+esc(equipShort(stepsFor(r).wayKey).toLowerCase())+' way:</strong></p>':'')+'<ol class="steplist">'+
     stepsFor(r).steps.map(function(s){return '<li>'+stepPicHTML(s)+'<span class="steptext">'+esc(s)+'</span></li>'}).join("")+'</ol>'+
-    (r.why?'<p class="equipnote">💡 '+esc(r.why)+'</p>':'');
+    (r.why?'<p class="equipnote">💡 '+esc(r.why)+'</p>':'')+
+    '</div>';
 }
 function mealCard(meal,r,idx,readonly){
   var c=conflicts(r);
@@ -2574,11 +2876,17 @@ function mealCard(meal,r,idx,readonly){
     if(c.equipMissing.length) warn+='<div class="warn">⚠ Needs '+esc(c.equipMissing.map(equipShort).join(", ").toLowerCase())+' — you didn’t pick that equipment. Tap Swap, or update your kitchen in the questions.</div>';
   }
   var ings = r.ing.map(function(p){return ING[p[0]].n}).join(", ");
+  var cooked=!!state.cooked[r.id];
+  var locked=!readonly&&activeWeekLocked();
   /* Past week: view the recipe only — no swap, no price. The heart
      on the photo is there in every week, past included, so a meal
-     you loved can be favorited right from its card. */
+     you loved can be favorited right from its card. A cooked meal
+     shows its ✓ Complete badge there; in the selected week it is a
+     Cooked checkbox you can tick (and untick). Once groceries are
+     purchased the swap button locks for that week. */
   return '<article class="recipe"><div class="mealcardmain">'+
-    '<span class="mealphoto"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">'+favBtnHTML(r,"favheart")+'</span>'+
+    '<span class="mealphoto"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">'+favBtnHTML(r,"favheart")+
+    (cooked?'<span class="thumbcheck" aria-hidden="true">✓</span>':'')+'</span>'+
     '<div class="rbody"><div class="daylabel">'+(meal==="dinner"?"Dinner":"Breakfast")+' '+(idx+1)+' of '+(meal==="dinner"?state.pickedDinners.length:state.pickedBreakfasts.length)+'</div>'+
     '<h3>'+esc(r.name)+'</h3>'+
     '<div class="meta"><span>⏱ '+(r.time||(r.mins+' min'))+'</span>'+(readonly?"":'<span><b>'+money(costPerServing(r))+'</b> / serving est.</span>')+'</div>'+
@@ -2586,25 +2894,34 @@ function mealCard(meal,r,idx,readonly){
     equipBadgesHTML(r)+
     '<div class="tags">'+r.types.map(function(t){return "<span>"+TYPE_LABEL[t]+"</span>"}).join("")+dairyFreeTagHTML(r)+dietTagsHTML(r)+'</div>'+warn+
     (readonly?"":dietSwapHTML(r)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r))+
+    (readonly
+      ? (cooked?'<span class="cookedbadge">✓ Cooked — complete</span>':'')
+      : '<label class="cookedrow'+(cooked?" on":"")+'"><input type="checkbox" '+(cooked?"checked":"")+
+        ' onchange="toggleCooked(\''+r.id+'\',this)" aria-label="Mark '+escAttr(r.name)+' as cooked">'+
+        '<span>Cooked</span><span class="cookeddone">'+(cooked?"✓ Complete":"")+'</span></label>')+
     '<div class="rbtns">'+(readonly
       ? '<button class="view viewonly" onclick="toggleDetail(\''+r.id+'\',this)">View recipe</button>'
-      : '<button class="swap" onclick="openPicker(\''+meal+'\','+idx+')">↻ Swap this '+(meal==="dinner"?"dinner":"breakfast")+'</button>'+
-        '<button class="view" onclick="toggleDetail(\''+r.id+'\',this)">Recipe</button>')+
+      : locked
+        ? '<button class="swap" disabled title="Groceries purchased — swaps are locked for this week">🔒 Swaps locked</button>'+
+          '<button class="view" onclick="toggleDetail(\''+r.id+'\',this)">Recipe</button>'
+        : '<button class="swap" onclick="openPicker(\''+meal+'\','+idx+')">Swap it</button>'+
+          '<button class="view" onclick="toggleDetail(\''+r.id+'\',this)">Recipe</button>')+
     '</div></div></div>'+
     '<div class="detail" id="d-'+r.id+'">'+recipeDetailInner(r,null,readonly)+'</div></article>';
 }
 /* One meal per row, little color photo next to the name. */
-function mealRowHTML(r,label){
-  return '<div class="mealrow"><span class="mealrowphoto"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">'+favBtnHTML(r,"favheart small")+'</span>'+
+function mealRowHTML(r,label,cooked){
+  return '<div class="mealrow"><span class="mealrowphoto"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">'+favBtnHTML(r,"favheart small")+
+    (cooked?'<span class="thumbcheck" aria-hidden="true">✓</span>':'')+'</span>'+
     '<span><span class="mealname">'+esc(r.name)+'</span>'+
-    '<span class="mealmeta">'+esc(label)+' · ⏱ '+(r.time||(r.mins+' min'))+'</span></span></div>';
+    '<span class="mealmeta">'+esc(label)+' · ⏱ '+(r.time||(r.mins+' min'))+(cooked?' · ✓ Cooked':'')+'</span></span></div>';
 }
-function mealGroupsHTML(dinners,breakfasts){
+function mealGroupsHTML(dinners,breakfasts,cookedMap){
   var groups=[];
   if(dinners.length) groups.push('<div class="mealgroup"><h4>🍽️ '+dinners.length+(dinners.length===1?' dinner':' dinners')+'</h4>'+
-    dinners.map(function(r,i){return mealRowHTML(r,'Dinner '+(i+1))}).join("")+'</div>');
+    dinners.map(function(r,i){return mealRowHTML(r,'Dinner '+(i+1),!!(cookedMap&&cookedMap[r.id]))}).join("")+'</div>');
   if(breakfasts.length) groups.push('<div class="mealgroup"><h4>☀️ '+breakfasts.length+(breakfasts.length===1?' breakfast':' breakfasts')+'</h4>'+
-    breakfasts.map(function(r,i){return mealRowHTML(r,'Breakfast '+(i+1))}).join("")+'</div>');
+    breakfasts.map(function(r,i){return mealRowHTML(r,'Breakfast '+(i+1),!!(cookedMap&&cookedMap[r.id]))}).join("")+'</div>');
   return '<div class="mealgroups'+(groups.length===1?' single':'')+'">'+groups.join("")+'</div>';
 }
 function emptyHTML(title,body){
@@ -2662,12 +2979,42 @@ function planProgress(plan){
     missingDinners:Math.max(0,wantD-plan.dinners.length),
     missingBreakfasts:Math.max(0,wantB-plan.breakfasts.length)};
 }
-function weekThumbsHTML(plan){
+function weekThumbsHTML(plan,cls){
   var meals=plan.dinners.concat(plan.breakfasts).map(recipeById).filter(Boolean);
   var shown=meals.slice(0,4), extra=meals.length-shown.length;
-  return '<span class="weekthumbs">'+shown.map(function(r){
-      return '<img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">';
+  return '<span class="'+(cls||"weekthumbs")+'">'+shown.map(function(r){
+      var cooked=!!(plan.cooked&&plan.cooked[r.id]);
+      return '<span class="weekthumb"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+(cooked?' — cooked':'')+'" loading="lazy" decoding="async">'+
+        (cooked?'<span class="thumbcheck" aria-hidden="true">✓</span>':'')+'</span>';
     }).join("")+(extra>0?'<span class="wmore">+'+extra+'</span>':"")+'</span>';
+}
+/* Cooked / purchased badges for a week card. */
+function weekStatusBadges(plan,past){
+  var total=plan.dinners.length+plan.breakfasts.length;
+  var cooked=planCookedCount(plan);
+  var out="";
+  if(cooked>0) out+='<span class="badge soft">'+(cooked===total?'✓ Week complete':'✓ '+cooked+' of '+total+' cooked')+'</span>';
+  if(!past&&plan.groceriesPurchased) out+='<span class="badge">🛒 Groceries purchased</span>';
+  return out;
+}
+/* Past weeks: every saved past week, 10 per page, pagination at
+   the bottom when there are more than 10. */
+var PAST_PAGE_SIZE=10, pastWeeksPage=0, pastMealsPage=0;
+function paginationHTML(page,pages,fn,label){
+  if(pages<=1) return "";
+  return '<nav class="pagination" aria-label="'+esc(label)+'">'+
+    '<button type="button" onclick="'+fn+'('+(page-1)+')" '+(page===0?"disabled":"")+'>← Prev</button>'+
+    '<span class="pageinfo">Page '+(page+1)+' of '+pages+'</span>'+
+    '<button type="button" onclick="'+fn+'('+(page+1)+')" '+(page>=pages-1?"disabled":"")+'>Next →</button></nav>';
+}
+function setPastWeeksPage(p){
+  pastWeeksPage=p; renderWeeks();
+  var el=$("pastWeeksHead");
+  if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function setPastMealsPage(p){
+  pastMealsPage=p; renderPast();
+  window.scrollTo({top:0,behavior:"smooth"});
 }
 function weekCardHTML(key){
   var plan=weekPlans[key];
@@ -2685,7 +3032,7 @@ function weekCardHTML(key){
   var prog=planProgress(plan);
   var counts=dinnerWord(plan.dinners.length)+(plan.breakfasts.length?" + "+breakfastWord(plan.breakfasts.length):"");
   var badges=(!past&&prog.partial?'<span class="badge">In progress</span>':"")+
-    (plan.example?'<span class="badge soft">Example</span>':"");
+    (plan.example?'<span class="badge soft">Example</span>':"")+weekStatusBadges(plan,past);
   var sub=dates+" · "+(!past&&prog.partial
     ? prog.picked+" of "+prog.want+" meals picked · "+counts
     : counts+(plan.people?" · for "+plan.people+(plan.people===1?" person":" people"):""));
@@ -2718,12 +3065,18 @@ function renderWeeks(){
   var cur=thisWeekStart();
   var coming=[weekStartOffset(1),weekStartOffset(2)]
     .concat(Object.keys(weekPlans).filter(function(k){return k>weekStartOffset(2)}).sort());
+  /* All past weeks ever: the last three weeks (planned or not),
+     then every older saved week, newest first — 10 per page. */
   var past=[weekStartOffset(-1),weekStartOffset(-2),weekStartOffset(-3)]
     .concat(Object.keys(weekPlans).filter(function(k){return k<weekStartOffset(-3)}).sort().reverse());
+  var pastPages=Math.max(1,Math.ceil(past.length/PAST_PAGE_SIZE));
+  pastWeeksPage=Math.min(Math.max(0,pastWeeksPage),pastPages-1);
+  var pastShown=past.slice(pastWeeksPage*PAST_PAGE_SIZE,(pastWeeksPage+1)*PAST_PAGE_SIZE);
   $("weeksBody").innerHTML=
     '<h3 class="weeksec">This week</h3>'+weekCardHTML(cur)+
     '<h3 class="weeksec">Coming up</h3>'+coming.map(weekCardHTML).join("")+
-    '<h3 class="weeksec">Past weeks</h3>'+past.map(weekCardHTML).join("");
+    '<h3 class="weeksec" id="pastWeeksHead">Past weeks</h3>'+pastShown.map(weekCardHTML).join("")+
+    paginationHTML(pastWeeksPage,pastPages,"setPastWeeksPage","Past weeks pages");
 }
 /* Tap a planned week: its recipes, exactly like the meal plan view.
    A past week opens read-only — view recipes, or Repeat this week. */
@@ -2733,6 +3086,7 @@ function openWeek(key){
     if(plan&&(plan.dinners.length||plan.breakfasts.length))
       enterPastView({label:fmtWeekRange(key),weekStart:key,example:!!plan.example,
         people:plan.people,dinners:plan.dinners,breakfasts:plan.breakfasts,
+        cooked:plan.cooked,groceriesPurchased:plan.groceriesPurchased,
         wantDinners:plan.wantDinners,wantBreakfasts:plan.wantBreakfasts},"weeks");
     return;
   }
@@ -2745,6 +3099,7 @@ function openWeek(key){
 /* Plan it: Pick Meals for that week — answers first, then its meals. */
 function planWeek(key){
   if(isPastWeekKey(key)){ openWeek(key); return; }
+  if(weekPlans[key]&&weekPlans[key].groceriesPurchased){ openWeek(key); lockedToast(); return; }
   if(pastView) exitPastView();
   syncActiveWeek();
   pendingWeekStart=key;
@@ -2762,6 +3117,7 @@ function continuePlanning(key){
   queueSaveProfile();
   go("recipes");
   var prog=planProgress(weekPlans[key]);
+  if(activeWeekLocked()){ lockedToast(); return; }
   if(prog&&prog.partial){
     var missing=[];
     if(prog.missingDinners) missing.push(dinnerWord(prog.missingDinners));
@@ -2798,19 +3154,28 @@ function renderRecipes(){
     : pastView.label;
   var prog=planProgress({dinners:state.pickedDinners,breakfasts:state.pickedBreakfasts,
     wantDinners:activeWantDinners,wantBreakfasts:activeWantBreakfasts});
-  $("recipeProgress").innerHTML=!past&&prog.partial
-    ? '<div class="okbox"><span class="badge">In progress</span> <strong>'+prog.picked+' of '+prog.want+' meals picked.</strong> '+
-      'Add '+(prog.missingDinners?dinnerWord(prog.missingDinners):"")+
-      (prog.missingDinners&&prog.missingBreakfasts?" + ":"")+
-      (prog.missingBreakfasts?breakfastWord(prog.missingBreakfasts):"")+
-      ' below to finish this week.</div>'
-    : "";
+  var locked=!past&&activeWeekLocked();
+  $("recipeProgress").innerHTML=
+    (!past&&prog.partial&&!locked
+      ? '<div class="okbox"><span class="badge">In progress</span> <strong>'+prog.picked+' of '+prog.want+' meals picked.</strong> '+
+        'Add '+(prog.missingDinners?dinnerWord(prog.missingDinners):"")+
+        (prog.missingDinners&&prog.missingBreakfasts?" + ":"")+
+        (prog.missingBreakfasts?breakfastWord(prog.missingBreakfasts):"")+
+        ' below to finish this week.</div>'
+      : "")+
+    (locked
+      ? '<div class="okbox">🛒 <strong>Groceries purchased — swaps are locked for this week.</strong> '+
+        'Check <strong>Cooked</strong> on each meal as you make it.</div>'
+      : "")+
+    '<p class="sub" id="cookedProgress" style="font-weight:800;color:#111;margin-top:10px">'+esc(cookedProgressText())+'</p>';
   $("recipeTitle").textContent = (past?"":"Your ")+dinnerWord(state.pickedDinners.length)+
     (state.pickedBreakfasts.length>0?" + "+breakfastWord(state.pickedBreakfasts.length):"")+" 🍽️";
   $("recipeSub").innerHTML = past
     ? "For "+people+(people===1?" person":" people")+(pastView.example?" · example week":"")+
       ". Tap <strong>View recipe</strong> on any meal to see it — or repeat the whole week."
-    : "For "+people+(people===1?" person":" people")+". Swap anything you don’t like, or add more from the Recipes tab.";
+    : locked
+      ? "For "+people+(people===1?" person":" people")+". Groceries are in — cook through the week and check each meal <strong>Cooked</strong>."
+      : "For "+people+(people===1?" person":" people")+". Swap anything you don’t like, or add more from the Recipes tab.";
   /* Selected filters/preferences in one row — swipe left/right. */
   var chips=[people+(people===1?" person":" people"), dinnerWord(state.pickedDinners.length)]
     .concat(state.pickedBreakfasts.length>0?[breakfastWord(state.pickedBreakfasts.length)]:[])
@@ -2819,7 +3184,7 @@ function renderRecipes(){
     .concat(state.allergies.filter(function(a){return a!=="none"}).map(function(a){return "No "+a}))
     .concat(state.dislikes.map(function(d){return d==="vegetarian"?"No vegetarian meals":"No "+d}));
   $("summary").innerHTML = chips.map(function(c){return "<span>"+esc(c)+"</span>"}).join("")+
-    (past?"":' <button class="chip" style="min-height:36px;padding:6px 12px;font-size:13px" onclick="changeAnswers()">Change answers</button>');
+    (past||locked?"":' <button class="chip" style="min-height:36px;padding:6px 12px;font-size:13px" onclick="changeAnswers()">Change answers</button>');
   $("summary").scrollLeft=0;
   /* Past week: Repeat this week is the only action on the page. */
   if(past){
@@ -2835,7 +3200,14 @@ function renderRecipes(){
   }
   $("dinnerSub").style.display=past?"none":"";
   $("breakfastSub").style.display=past?"none":"";
-  $("addRow").style.display=past?"none":"";
+  if(locked){
+    $("dinnerSub").innerHTML="Swaps are locked for this week — check <strong>Cooked</strong> as you make each dinner.";
+    $("breakfastSub").innerHTML="Swaps are locked for this week — check <strong>Cooked</strong> as you make each breakfast.";
+  }else{
+    $("dinnerSub").innerHTML="Don’t like one? Tap <strong>Swap</strong> to pick a different dinner — all recipes, or just your favorites. Tap the <strong>heart on a meal’s photo</strong> to save it to Favorites.";
+    $("breakfastSub").innerHTML="Same deal — tap <strong>Swap</strong> and pick from all breakfasts or your favorites.";
+  }
+  $("addRow").style.display=(past||locked)?"none":"";
   $("priceNote").style.display=past?"none":"";
   $("dinnerHead").textContent="🍽️ Dinners ("+state.pickedDinners.length+")";
   $("dinnerGrid").innerHTML = state.pickedDinners.length
@@ -3138,8 +3510,53 @@ function renderSpecialty(list){
   }
   if(html!==lastSpecialtyHTML){ lastSpecialtyHTML=html; box.innerHTML=html; }
 }
-function toggleCheck(id,box){ state.checked[id]=box.checked; refreshChecks(); queueSaveProfile(); }
-function markChecked(id){ state.checked[id]=true; refreshChecks(); queueSaveProfile(); }
+function toggleCheck(id,box){
+  state.checked[id]=box.checked; refreshChecks();
+  maybeAutoPurchase();
+  queueSaveProfile();
+}
+function markChecked(id){
+  state.checked[id]=true; refreshChecks();
+  maybeAutoPurchase();
+  queueSaveProfile();
+}
+/* Groceries purchased: the button on the grocery list, or every
+   item checked off — either way swaps lock for that week. Undo
+   unlocks (an accidental tap shouldn't trap the week). */
+function purchasedBarHTML(){
+  if(state.groceriesPurchased)
+    return '<div class="purchasedbar on"><span>✓ Groceries purchased — swaps locked for this week</span>'+
+      '<button type="button" class="btn ghost" onclick="undoGroceriesPurchased()">Undo</button></div>';
+  return '<div class="purchasedbar"><button type="button" class="btn" onclick="markGroceriesPurchased()">Mark groceries purchased</button>'+
+    '<span>Got everything? This locks swaps for this week — then check Cooked as you make each meal.</span></div>';
+}
+function updatePurchasedBars(){
+  ["purchasedBar","storePurchasedBar"].forEach(function(id){
+    var el=$(id); if(el) el.innerHTML=purchasedBarHTML();
+  });
+}
+function markGroceriesPurchased(auto){
+  if(pastView||state.groceriesPurchased||!hasPlan) return;
+  state.groceriesPurchased=true;
+  updatePurchasedBars();
+  queueSaveProfile(); renderTabs();
+  showToast(auto
+    ? "All items checked — groceries purchased, swaps locked for this week"
+    : "✓ Groceries purchased — swaps locked for this week");
+}
+function undoGroceriesPurchased(){
+  if(pastView) return;
+  state.groceriesPurchased=false;
+  updatePurchasedBars();
+  queueSaveProfile(); renderTabs();
+  showToast("Groceries not purchased — swaps unlocked for this week");
+}
+function maybeAutoPurchase(){
+  if(pastView||state.groceriesPurchased||!hasPlan) return;
+  var list=buildList();
+  if(list.length&&list.every(function(it){return !!state.checked[it.id]}))
+    markGroceriesPurchased(true);
+}
 
 /* ---------- Grocery List week chooser ----------
    The Grocery List tab lands here, like My Meal Plan: This week and
@@ -3164,7 +3581,7 @@ function groceryWeekCardHTML(key){
   var prog=planProgress(plan);
   var counts=dinnerWord(plan.dinners.length)+(plan.breakfasts.length?" + "+breakfastWord(plan.breakfasts.length):"");
   var badges=(prog.partial?'<span class="badge">In progress</span>':"")+
-    (plan.example?'<span class="badge soft">Example</span>':"");
+    (plan.example?'<span class="badge soft">Example</span>':"")+weekStatusBadges(plan,false);
   var sub=dates+" · "+(prog.partial
     ? prog.picked+" of "+prog.want+" meals picked · "+counts
     : counts+(plan.people?" · for "+plan.people+(plan.people===1?" person":" people"):""));
@@ -3218,8 +3635,10 @@ function renderList(){
   $("listSub").textContent=weekRelativeLabel(activeWeekStart)+" ("+fmtWeekRange(activeWeekStart)+"), for "+state.people+(state.people===1?" person":" people")+" — one list, everything combined. Here’s what you’re cooking:";
   $("listMeals").innerHTML=mealGroupsHTML(
     state.pickedDinners.map(recipeById),
-    state.pickedBreakfasts.map(recipeById));
+    state.pickedBreakfasts.map(recipeById),
+    state.cooked);
   $("listBody").innerHTML=checklistHTML(list,null);
+  updatePurchasedBars();
   refreshChecks();
 }
 function copyList(btn,store){
@@ -3264,6 +3683,7 @@ function renderStore(){
   $("storeListTitle").textContent=STORES[s].name+" checklist";
   $("storeCopyBtn").onclick=function(){ copyList(this,s); };
   $("storeListBody").innerHTML=checklistHTML(storeItems(list,s),s);
+  updatePurchasedBars();
   $("storeTotal").textContent=money(remainingTotal(list,s));
   renderHandoff(list);
   renderSpecialty(list);
@@ -3328,7 +3748,9 @@ function updateSticky(){
   if(currentScreen==="recipes"&&user&&hasPlan&&!pastView){
     bar.style.display="block";
     $("stickyInfo").textContent=dinnerWord(state.pickedDinners.length)+(state.pickedBreakfasts.length>0?" + "+breakfastWord(state.pickedBreakfasts.length):"")+" ready";
-    $("stickySub").textContent="Swap any meal, then see one combined list";
+    $("stickySub").textContent=activeWeekLocked()
+      ? "Groceries purchased — swaps locked · "+cookedProgressText()
+      : "Swap any meal, then see one combined list";
     var b=$("stickyBtn"); b.textContent="See my shopping list →"; b.disabled=false;
     b.onclick=function(){ go("list"); };
   }else bar.style.display="none";
@@ -3344,17 +3766,22 @@ function renderPast(){
   $("pastSub").innerHTML=(user?"Saved to <strong>"+esc(user.name)+"</strong>’s profile. ":"")+
     "Weeks you’ve already cooked. View the recipes, or tap <strong>Repeat this week</strong> to cook that week again."+
     (pastPlans.some(function(p){return p.example})?" The weeks below are examples until your first saved week replaces them.":"");
-  $("pastBody").innerHTML=pastPlans.map(function(p,i){
+  /* All past weeks ever, 10 per page, pagination at the bottom. */
+  var pages=Math.max(1,Math.ceil(pastPlans.length/PAST_PAGE_SIZE));
+  pastMealsPage=Math.min(Math.max(0,pastMealsPage),pages-1);
+  var start=pastMealsPage*PAST_PAGE_SIZE;
+  $("pastBody").innerHTML=pastPlans.slice(start,start+PAST_PAGE_SIZE).map(function(p,j){
+    var i=start+j;
     var d=p.dinners.map(recipeById), b=p.breakfasts.map(recipeById);
     return '<article class="pastcard"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3>'+esc(p.label)+'</h3>'+
       (p.weekStart?'<span class="wdates" style="color:var(--mut);font-weight:600;font-size:14px">'+esc(fmtWeekDates(p.weekStart))+'</span>':"")+
-      (p.example?'<span class="badge soft">Example</span>':'<span class="badge">Saved</span>')+
+      (p.example?'<span class="badge soft">Example</span>':'<span class="badge">Saved</span>')+weekStatusBadges(p,true)+
       '<span class="pill" style="margin-left:auto">'+dinnerWord(d.length)+(b.length?' + '+breakfastWord(b.length):'')+' · '+p.people+(p.people===1?' person':' people')+'</span></div>'+
-      mealGroupsHTML(d,b)+
+      mealGroupsHTML(d,b,p.cooked)+
       '<div class="pastactions">'+
       '<button class="btn ghost" onclick="openPastPlan('+i+')">View recipes</button>'+
       '<button class="btn" onclick="repeatPastPlan('+i+')">Repeat this week</button></div></article>';
-  }).join("");
+  }).join("")+paginationHTML(pastMealsPage,pages,"setPastMealsPage","Past meals pages");
 }
 function openPastPlan(i){
   refreshPastPlans();
@@ -3384,6 +3811,7 @@ function repeatPlan(plan){
   activeWantDinners=plan.wantDinners!=null?plan.wantDinners:plan.dinners.length;
   activeWantBreakfasts=plan.wantBreakfasts!=null?plan.wantBreakfasts:plan.breakfasts.length;
   state.swappedOutDinners={}; state.swappedOutBreakfasts={}; state.checked={}; state.krogerStep=0;
+  state.cooked={}; state.groceriesPurchased=false;
   hasPlan=true;
   queueSaveProfile();
   var off=weekOffsetOf(target);
@@ -3502,6 +3930,7 @@ function favPromptSignup(){ closeSheet(); go("q1"); }
    chunks so 56 photo rows never load at once on a phone. */
 function openPicker(meal,idx){
   if(pastView) return;
+  if(activeWeekLocked()){ lockedToast(); return; }
   picker={meal:meal,idx:idx,view:"all",search:"",limit:24};
   var arr=meal==="dinner"?state.pickedDinners:state.pickedBreakfasts;
   var current=idx>-1?recipeById(arr[idx]):null;
@@ -3568,7 +3997,7 @@ function renderPickerList(resetScroll){
           '<button type="button" class="pickmain" onclick="choosePick(\''+r.id+'\')">'+
           '<span style="min-width:0"><span class="pickname">'+esc(r.name)+'</span>'+
           '<span class="pickmeta">⏱ '+(r.time||(r.mins+" min"))+' · '+money(costPerServing(r))+'/serving'+(isFav(r.id)?' · ♥ Favorite':'')+'</span>'+macroLineHTML(r)+'</span>'+
-          '<span class="pickgo">'+(picker.idx>-1?"Swap in":"Add ＋")+'</span></button></div>';
+          '<span class="pickgo">'+(picker.idx>-1?"Swap it":"Add ＋")+'</span></button></div>';
       }).join("")+(items.length>shown.length
         ? '<button class="btn ghost pickmore" onclick="pickerMore()">Show more '+mealWord+' ('+(items.length-shown.length)+' more)</button>' : "");
     }
@@ -3582,6 +4011,7 @@ function renderPickerFoot(){
 }
 function choosePick(id){
   if(!picker) return;
+  if(activeWeekLocked()){ closeSheet(); lockedToast(); return; }
   var meal=picker.meal, idx=picker.idx, r=recipeById(id);
   var arr=meal==="dinner"?state.pickedDinners:state.pickedBreakfasts;
   if(idx>-1){
@@ -3598,6 +4028,7 @@ function choosePick(id){
 }
 function surprisePick(){
   if(!picker) return;
+  if(activeWeekLocked()){ closeSheet(); lockedToast(); return; }
   var meal=picker.meal, idx=picker.idx;
   closeSheet();
   if(idx>-1){ swapMeal(meal,idx); return; }
@@ -3712,6 +4143,7 @@ function setBrowseFilter(f){ browseFilter=f; renderBrowse(); }
 function setBrowseEquip(f){ browseEquip=f; renderBrowse(); }
 function browseCard(r,meal,dietFilter){
   var inPlan=(meal==="dinner"?state.pickedDinners:state.pickedBreakfasts).indexOf(r.id)>-1;
+  var locked=activeWeekLocked();
   var ings=r.ing.map(function(p){return ING[p[0]].n}).join(", ");
   return '<article class="recipe"><span class="recipephoto"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">'+favBtnHTML(r,"favheart")+'</span>'+
     '<div class="rbody"><div class="daylabel">'+(meal==="dinner"?"🍽️ Dinner":"☀️ Breakfast")+'</div><h3>'+esc(r.name)+'</h3>'+
@@ -3719,12 +4151,13 @@ function browseCard(r,meal,dietFilter){
     macroRowHTML(r)+
     equipBadgesHTML(r)+
     '<div class="tags">'+r.types.map(function(t){return "<span>"+TYPE_LABEL[t]+"</span>"}).join("")+dairyFreeTagHTML(r)+dietTagsHTML(r,dietFilter)+'</div>'+dietSwapHTML(r,dietFilter)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r)+
-    '<div class="rbtns"><button class="addbtn'+(inPlan?" inplan":"")+'" onclick="toggleInPlan(\''+r.id+'\')">'+(inPlan?"✓ In your plan — tap to remove":"＋ Add to my plan")+'</button>'+
+    '<div class="rbtns"><button class="addbtn'+(inPlan?" inplan":"")+'" '+(locked?'disabled title="Groceries purchased — swaps are locked for this week" ':'')+'onclick="toggleInPlan(\''+r.id+'\')">'+(locked?(inPlan?"✓ In your plan — locked":"🔒 Locked — groceries purchased"):(inPlan?"✓ In your plan — tap to remove":"＋ Add to my plan"))+'</button>'+
     '<button class="view" onclick="toggleDetail(\'browse-'+r.id+'\',this)">Recipe</button></div></div>'+
     '<div class="detail" id="d-browse-'+r.id+'">'+recipeDetailInner(r,dietFilter)+'</div></article>';
 }
 function toggleInPlan(id){
   if(pastView) exitPastView(); /* adding always lands in the week being planned */
+  if(activeWeekLocked()){ lockedToast(); return; }
   var isDinner=RECIPES.some(function(r){return r.id===id});
   var arr=isDinner?state.pickedDinners:state.pickedBreakfasts;
   var i=arr.indexOf(id), r=recipeById(id);
@@ -3983,7 +4416,8 @@ function profilePayload(){
     if(w.example) return;
     weeks[k]={weekStart:k,people:w.people,dinners:w.dinners.slice(),breakfasts:w.breakfasts.slice(),
       wantDinners:w.wantDinners,wantBreakfasts:w.wantBreakfasts,
-      checked:w.checked||{},store:w.store,secondStore:w.secondStore};
+      checked:w.checked||{},store:w.store,secondStore:w.secondStore,
+      cooked:w.cooked||{},groceriesPurchased:!!w.groceriesPurchased};
   });
   var cur=weekPlans[thisWeekStart()];
   return {id:user.id,name:user.name,answers:answersFromState(),
@@ -3991,10 +4425,12 @@ function profilePayload(){
     meal_plan:{weeks:weeks,activeWeekStart:activeWeekStart,
       dinners:cur?cur.dinners.slice():[],breakfasts:cur?cur.breakfasts.slice():[],
       people:cur?cur.people:state.people,checked:cur?(cur.checked||{}):{},
+      cooked:cur?(cur.cooked||{}):{},groceriesPurchased:!!(cur&&cur.groceriesPurchased),
       store:state.store,secondStore:state.secondStore,hasPlan:!!cur},
     past_meals:pastPlans.filter(function(p){return !p.example}).map(function(p){
       return {label:p.label,weekStart:p.weekStart||null,archived:!!p.archived,people:p.people,
         dinners:p.dinners.slice(),breakfasts:p.breakfasts.slice(),
+        cooked:p.cooked||{},groceriesPurchased:!!p.groceriesPurchased,
         wantDinners:p.wantDinners,wantBreakfasts:p.wantBreakfasts};
     }),
     updated_at:new Date().toISOString()};
@@ -4041,6 +4477,13 @@ function cleanSavedAnswers(a){
     store:typeof a.store==="string"?a.store:"",
     budget:(function(v){ v=parseFloat(v); return isNaN(v)||v<=0?0:Math.min(10000,Math.round(v)); })(a.budget)};
 }
+/* Cooked flags only ever for meals actually in that week. */
+function cleanCooked(raw,dinners,breakfasts){
+  var out={};
+  if(raw&&typeof raw==="object")
+    dinners.concat(breakfasts).forEach(function(id){ if(raw[id]) out[id]=true; });
+  return out;
+}
 function cleanWeekPlan(key,raw){
   if(!raw||typeof raw!=="object"||!parseISODate(key)) return null;
   var dinners=validIds(raw.dinners), breakfasts=validIds(raw.breakfasts);
@@ -4050,6 +4493,8 @@ function cleanWeekPlan(key,raw){
     wantDinners:want(raw.wantDinners,dinners.length),
     wantBreakfasts:want(raw.wantBreakfasts,breakfasts.length),
     checked:(raw.checked&&typeof raw.checked==="object")?raw.checked:{},
+    cooked:cleanCooked(raw.cooked,dinners,breakfasts),
+    groceriesPurchased:!!raw.groceriesPurchased,
     store:(raw.store&&STORES[raw.store])?raw.store:undefined,
     secondStore:(raw.secondStore&&ALL_STORES[raw.secondStore])?raw.secondStore:undefined};
 }
@@ -4076,6 +4521,7 @@ function hydrateProfile(authUser,row,opts){
     dinners:state.pickedDinners.slice(),breakfasts:state.pickedBreakfasts.slice(),
     wantDinners:activeWantDinners,wantBreakfasts:activeWantBreakfasts,people:state.people,
     checked:Object.assign({},state.checked),
+    cooked:Object.assign({},state.cooked),groceriesPurchased:!!state.groceriesPurchased,
     swappedOutDinners:Object.assign({},state.swappedOutDinners),
     swappedOutBreakfasts:Object.assign({},state.swappedOutBreakfasts)}:null;
   var fresh=opts.keepFreshAnswers?answersFromState():null;
@@ -4114,7 +4560,8 @@ function hydrateProfile(authUser,row,opts){
     var legacy=cleanWeekPlan(thisWeekStart(),{people:plan.people,dinners:planDinners,breakfasts:planBreakfasts,
       wantDinners:Math.max(state.dinners,planDinners.length),
       wantBreakfasts:Math.max(state.breakfasts,planBreakfasts.length),
-      checked:plan.checked,store:plan.store,secondStore:plan.secondStore});
+      checked:plan.checked,cooked:plan.cooked,groceriesPurchased:plan.groceriesPurchased,
+      store:plan.store,secondStore:plan.secondStore});
     if(legacy) savedWeeks[thisWeekStart()]=legacy;
   }
   /* Past meals: dated past weeks join weekPlans (their photos show
@@ -4135,6 +4582,7 @@ function hydrateProfile(authUser,row,opts){
        sameIds(savedWeeks[key].dinners,dinners)&&sameIds(savedWeeks[key].breakfasts,breakfasts)) return;
     cleanHistory.push({label:p.label||(key?fmtWeekRange(key):"Saved week"),weekStart:key||null,
       archived:true,people:p.people||state.people,dinners:dinners,breakfasts:breakfasts,
+      cooked:cleanCooked(p.cooked,dinners,breakfasts),groceriesPurchased:!!p.groceriesPurchased,
       wantDinners:p.wantDinners,wantBreakfasts:p.wantBreakfasts});
   });
   var hasRealPast=cleanHistory.length>0||Object.keys(savedWeeks).some(function(k){return k<thisWeekStart()});
@@ -4150,7 +4598,9 @@ function hydrateProfile(authUser,row,opts){
     weekPlans[guestPlan.weekStart]={weekStart:guestPlan.weekStart,people:guestPlan.people,
       dinners:guestPlan.dinners.slice(),breakfasts:guestPlan.breakfasts.slice(),
       wantDinners:guestPlan.wantDinners,wantBreakfasts:guestPlan.wantBreakfasts,
-      checked:Object.assign({},guestPlan.checked),store:state.store,secondStore:state.secondStore};
+      checked:Object.assign({},guestPlan.checked),
+      cooked:Object.assign({},guestPlan.cooked||{}),groceriesPurchased:!!guestPlan.groceriesPurchased,
+      store:state.store,secondStore:state.secondStore};
     needsSave=true;
   }
   var startWeek=(guestWins?guestPlan.weekStart:null)||
@@ -4454,14 +4904,7 @@ function renderDashboard(){
     '<input id="budgetInput" type="number" inputmode="decimal" min="0" max="10000" step="1" placeholder="120" value="'+(budget||"")+'">'+
     '<button class="bsave" type="submit">Save</button>'+
     '<button class="bcancel" type="button" onclick="toggleBudgetForm()">Cancel</button></form>';
-  var thumbs="";
-  if(hasCur){
-    var meals=plan.dinners.concat(plan.breakfasts).map(recipeById).filter(Boolean);
-    var shown=meals.slice(0,4), extra=meals.length-shown.length;
-    thumbs='<div class="dashthumbs">'+shown.map(function(r){
-      return '<img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">';
-    }).join("")+(extra>0?'<span class="wmore">+'+extra+'</span>':"")+'</div>';
-  }
+  var thumbs=hasCur?weekThumbsHTML(plan,"dashthumbs"):"";
   /* Up next: tonight's dinner rotates through the week's dinners by
      weekday, so the card changes as the week goes. */
   var nextHTML="";
