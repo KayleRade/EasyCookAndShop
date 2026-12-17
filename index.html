@@ -508,7 +508,7 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
     <div class="weekscol">
       <div id="weeksEmpty"></div>
       <div id="weeksContent">
-        <h2 class="sec">Our weekly plans</h2>
+        <h2 class="sec">My Meal Plan</h2>
         <p class="sub">Every week, by its dates. Tap a planned week to see its meals — or tap <strong>Plan it</strong> and we’ll line that week up for you.</p>
         <div id="weeksBody"></div>
       </div>
@@ -520,7 +520,7 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
     <div id="planEmpty"></div>
     <div id="planContent">
     <div class="weekback">
-      <button class="btn ghost" id="recipeBack" onclick="backFromRecipes()">← Our weekly plans</button>
+      <button class="btn ghost" id="recipeBack" onclick="backFromRecipes()">← My Meal Plan</button>
       <span class="pill" id="recipeWeek"></span>
     </div>
     <h2 class="sec" id="recipeTitle">Your meals 🍽️</h2>
@@ -2517,7 +2517,7 @@ function authGateHTML(screen){
     : (isPlan
       ? "Your meal plan saves to your profile, so your dinners and breakfasts are here every time you come back — ready to swap into any week."
       : "Your grocery list saves to your profile, so your one combined list — with prices at Aldi, Kroger, and Walmart — is here every time you come back.");
-  return '<h2 class="sec">'+(screen==="weeks"?"Our weekly plans":isPlan?"My Meal Plan":"Grocery List")+'</h2>'+
+  return '<h2 class="sec">'+(isPlan?"My Meal Plan":"Grocery List")+'</h2>'+
     '<div class="empty"><div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg></div>'+
     '<h3>'+title+'</h3><p>'+body+'</p>'+
     '<div class="navrow" style="justify-content:center;max-width:440px;margin:0 auto">'+
@@ -2660,7 +2660,7 @@ function renderRecipes(){
     return;
   }
   if(!hasPlan&&!past){
-    $("planEmpty").innerHTML='<div class="weekback"><button class="btn ghost" onclick="go(\'weeks\')">← Our weekly plans</button>'+
+    $("planEmpty").innerHTML='<div class="weekback"><button class="btn ghost" onclick="go(\'weeks\')">← My Meal Plan</button>'+
       '<span class="pill">'+esc(weekRelativeLabel(activeWeekStart))+' · '+esc(fmtWeekDates(activeWeekStart))+'</span></div>'+
       '<div class="empty"><div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></div>'+
       '<h3>No plan for '+esc(fmtWeekRange(activeWeekStart))+' yet</h3>'+
@@ -2673,7 +2673,7 @@ function renderRecipes(){
   $("planContent").style.display="block";
   var people=past?pastView.people:state.people;
   var weekKey=past?pastView.weekStart:activeWeekStart;
-  $("recipeBack").textContent=past&&recipesReturn==="past"?"← Past meals":"← Our weekly plans";
+  $("recipeBack").textContent=past&&recipesReturn==="past"?"← Past meals":"← My Meal Plan";
   $("recipeWeek").textContent=weekKey
     ? weekRelativeLabel(weekKey)+" · "+fmtWeekDates(weekKey)
     : pastView.label;
