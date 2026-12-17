@@ -539,10 +539,27 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
     </div>
   </section>
 
+  <!-- GROCERY LIST (week chooser: this week, next week, and any
+       further week already planned — tap one for its list) -->
+  <section class="screen" id="s-grocery">
+    <div class="weekscol">
+      <div id="groceryEmpty"></div>
+      <div id="groceryContent">
+        <h2 class="sec">Grocery List</h2>
+        <p class="sub">One combined list for each week. Tap a week to see its grocery list, check things off, and pick your store.</p>
+        <div id="groceryBody"></div>
+      </div>
+    </div>
+  </section>
+
   <!-- SHOPPING LIST FIRST, THEN PICK A STORE -->
   <section class="screen" id="s-list">
     <div id="listEmpty"></div>
     <div id="listContent">
+    <div class="weekback">
+      <button class="btn ghost" onclick="go('grocery')">← Grocery List</button>
+      <span class="pill" id="listWeek"></span>
+    </div>
     <h2 class="sec">Your shopping list 🛒</h2>
     <p class="sub" id="listSub"></p>
     <div id="listMeals"></div>
@@ -1490,7 +1507,7 @@ function recipeById(id){
 var LOGO_SVG='<path d="M46 6c-9 0-16 6-16 15 9 0 16-6 16-15Z" fill="currentColor" stroke="none"/><path d="M30 21c-.6 2.4-1.8 4-3.6 5"/><path d="M6 18h7l3.2 8"/><path d="M16 26h40l-4 17H21L16 26Z"/><path d="M28 26l1.4 17M40 26l-1 17"/><circle cx="24" cy="51" r="3.6" fill="currentColor" stroke="none"/><circle cx="46" cy="51" r="3.6" fill="currentColor" stroke="none"/>';
 $("brandMark").innerHTML='<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+LOGO_SVG+'</svg>';
 
-var TAB_OF={welcome:"pick",q:"pick",signup:"pick",verify:"pick",weeks:"plan",recipes:"plan",list:"grocery",store:"grocery",past:"past",browse:"browse",profile:"profile",auth:"profile",terms:"pick",privacy:"pick"};
+var TAB_OF={welcome:"pick",q:"pick",signup:"pick",verify:"pick",weeks:"plan",recipes:"plan",grocery:"grocery",list:"grocery",store:"grocery",past:"past",browse:"browse",profile:"profile",auth:"profile",terms:"pick",privacy:"pick"};
 /* Terms / Privacy open over whatever screen you were on; Back returns
    to that exact screen (and scroll spot), with any half-typed account
    form restored — reading the legal text never loses your place. */
@@ -1498,7 +1515,7 @@ var legalReturn="welcome", legalScroll=0, legalForm={};
 var TABS=[
  {id:"pick",label:"Pick Meals",screen:"welcome",icon:'<path d="M7 3v8M4 3v4a3 3 0 0 0 6 0V3M7 11v10"/><path d="M17 3c-1.8 1.6-2.6 4.2-2.6 7 0 2 .9 3 2.6 3v8M17 3v18"/>'},
  {id:"plan",label:"My Meal Plan",screen:"weeks",icon:'<rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M7.5 14.5h3M7.5 17.5h6"/>'},
- {id:"grocery",label:"Grocery List",screen:"list",icon:'<path d="M3 4h2.4l2.2 11h10.6l2-8H6.2"/><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/>'},
+ {id:"grocery",label:"Grocery List",screen:"grocery",icon:'<path d="M3 4h2.4l2.2 11h10.6l2-8H6.2"/><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/>'},
  {id:"past",label:"Past Meals",screen:"past",icon:'<path d="M4.5 5.5A9 9 0 1 1 3 13"/><path d="M3 4v5h5M12 8v4.5l3 2"/>'},
  {id:"browse",label:"Recipes",screen:"browse",icon:'<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.7A1.7 1.7 0 0 0 5 19.7Z"/><path d="M5 18V4.5M19 18H6.7A1.7 1.7 0 0 0 5 19.7 1.7 1.7 0 0 0 6.7 21H19Z"/>'}
 ];
@@ -1536,7 +1553,7 @@ function showToast(msg){
    back to the start — the Grocery List "blinked and disappeared". */
 var lastStoreButtonsHTML="", lastHandoffHTML="";
 function clearHeavyScreens(active){
-  var heavy={weeks:["weeksBody"],recipes:["dinnerGrid","breakfastGrid"],list:["listMeals","listBody","storeButtons"],
+  var heavy={weeks:["weeksBody"],recipes:["dinnerGrid","breakfastGrid"],grocery:["groceryBody"],list:["listMeals","listBody","storeButtons"],
     store:["storeListBody","handoff","specialtyBox"],past:["pastBody"],browse:["browseGrid"]};
   Object.keys(heavy).forEach(function(s){
     if(s===active) return;
@@ -1554,7 +1571,7 @@ function go(screen){
   /* The store screen is part of the grocery list, so it sits behind
      the same log-in gate: logged out, it lands on the Grocery List
      gate instead of showing a store checklist. */
-  if(screen==="store"&&!user) screen="list";
+  if(screen==="store"&&!user) screen="grocery";
   /* Landing back on Pick Meals or Our weekly plans abandons a
      half-finished Plan it flow — the next generic plan is this week's. */
   if(screen==="welcome"||screen==="weeks") pendingWeekStart=null;
@@ -1571,6 +1588,7 @@ function go(screen){
   if(screen==="welcome") renderWelcomeBack();
   if(screen==="weeks") renderWeeks();
   if(screen==="recipes") renderRecipes();
+  if(screen==="grocery") renderGroceryWeeks();
   if(screen==="list") renderList();
   if(screen==="store") renderStore();
   if(screen==="past") renderPast();
@@ -1578,7 +1596,7 @@ function go(screen){
   if(screen==="profile") renderProfile();
   if(screen==="auth") renderAuth();
   if(screen==="verify") renderVerify();
-  ["welcome","q","signup","verify","weeks","recipes","list","store","past","browse","profile","auth","terms","privacy"].forEach(function(s){ $("s-"+s).classList.toggle("active", s===screen || (screen.indexOf("q")===0 && s==="q")); });
+  ["welcome","q","signup","verify","weeks","recipes","grocery","list","store","past","browse","profile","auth","terms","privacy"].forEach(function(s){ $("s-"+s).classList.toggle("active", s===screen || (screen.indexOf("q")===0 && s==="q")); });
   clearHeavyScreens(screen);
   if(screen==="browse") centerSelectedFilters();
   renderTabs(); renderProfileBtn();
@@ -3016,6 +3034,67 @@ function renderSpecialty(list){
 function toggleCheck(id,box){ state.checked[id]=box.checked; refreshChecks(); queueSaveProfile(); }
 function markChecked(id){ state.checked[id]=true; refreshChecks(); queueSaveProfile(); }
 
+/* ---------- Grocery List week chooser ----------
+   The Grocery List tab lands here, like My Meal Plan: This week and
+   Next week always, plus In 2 weeks (and anything further out) once
+   planned — every card dated, with its meal count and photos. Tap a
+   planned week and its grocery list opens exactly as before, with
+   that week's meals, check-offs, and store prices. A week with no
+   plan yet has no list to open, so it gets a Plan it button into
+   Pick Meals for that week instead. Behind the same log-in gate. */
+function groceryWeekCardHTML(key){
+  var plan=weekPlans[key];
+  var title=weekRelativeLabel(key);
+  var dates=fmtWeekDates(key);
+  var thisWeek=key===thisWeekStart()?" thisweek":"";
+  if(!plan||(!plan.dinners.length&&!plan.breakfasts.length)){
+    return '<div class="weekcard unplanned'+thisWeek+'">'+
+      '<span class="wicon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.4l2.2 11h10.6l2-8H6.2"/><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg></span>'+
+      '<span class="wmain"><h3>'+esc(title)+'</h3>'+
+      '<span class="wdates" style="display:block">'+esc(dates)+' · Not planned yet</span></span>'+
+      '<button class="planit" onclick="planWeek(\''+key+'\')" aria-label="Plan it — '+esc(title)+', '+esc(dates)+'">Plan it →</button></div>';
+  }
+  var prog=planProgress(plan);
+  var counts=dinnerWord(plan.dinners.length)+(plan.breakfasts.length?" + "+breakfastWord(plan.breakfasts.length):"");
+  var badges=(prog.partial?'<span class="badge">In progress</span>':"")+
+    (plan.example?'<span class="badge soft">Example</span>':"");
+  var sub=dates+" · "+(prog.partial
+    ? prog.picked+" of "+prog.want+" meals picked · "+counts
+    : counts+(plan.people?" · for "+plan.people+(plan.people===1?" person":" people"):""));
+  return '<button type="button" class="weekcard'+thisWeek+'" onclick="openGroceryWeek(\''+key+'\')" '+
+    'aria-label="'+esc(title)+', '+esc(dates)+', '+esc(counts)+' — view grocery list">'+
+    '<span class="wtop"><span class="wmain"><span class="wtitle">'+esc(title)+badges+'</span>'+
+    '<span class="wdates" style="display:block">'+esc(sub)+'</span></span>'+
+    '<span class="wchev" aria-hidden="true">›</span></span>'+
+    weekThumbsHTML(plan)+'</button>';
+}
+function renderGroceryWeeks(){
+  if(!user){
+    $("groceryEmpty").innerHTML=authGateHTML("grocery");
+    $("groceryContent").style.display="none";
+    $("groceryBody").innerHTML="";
+    return;
+  }
+  $("groceryEmpty").innerHTML="";
+  $("groceryContent").style.display="block";
+  syncActiveWeek();
+  var keys=[thisWeekStart(),weekStartOffset(1)]
+    .concat(Object.keys(weekPlans).filter(function(k){
+      var p=weekPlans[k];
+      return k>weekStartOffset(1)&&p&&(p.dinners.length||p.breakfasts.length);
+    }).sort());
+  $("groceryBody").innerHTML=keys.map(groceryWeekCardHTML).join("");
+}
+/* Tap a planned week: that week's grocery list, exactly as before —
+   its meals and check-offs load into the buffer first, so the list,
+   store totals, and Change meals all work on the week tapped. */
+function openGroceryWeek(key){
+  if(pastView) exitPastView();
+  syncActiveWeek();
+  loadWeekIntoState(key);
+  queueSaveProfile();
+  go("list");
+}
 function renderList(){
   if(!user){
     $("listEmpty").innerHTML=authGateHTML("list");
@@ -3028,6 +3107,7 @@ function renderList(){
   $("listContent").style.display = hasPlan?"block":"none";
   if(!hasPlan) return;
   var list=buildList();
+  $("listWeek").textContent=weekRelativeLabel(activeWeekStart)+" · "+fmtWeekDates(activeWeekStart);
   $("listSub").textContent=weekRelativeLabel(activeWeekStart)+" ("+fmtWeekRange(activeWeekStart)+"), for "+state.people+(state.people===1?" person":" people")+" — one list, everything combined. Here’s what you’re cooking:";
   $("listMeals").innerHTML=mealGroupsHTML(
     state.pickedDinners.map(recipeById),
@@ -4008,10 +4088,11 @@ function refreshAfterAuthRestore(){
   else if(currentScreen==="past") renderPast();
   else if(currentScreen==="weeks") renderWeeks();
   else if(currentScreen==="recipes") renderRecipes();
+  else if(currentScreen==="grocery") renderGroceryWeeks();
   else if(currentScreen==="list") renderList();
   else if(currentScreen==="store"){
     if(user) renderStore();
-    else{ go("list"); return; } /* signed out on a store screen: back to the gate */
+    else{ go("grocery"); return; } /* signed out on a store screen: back to the gate */
   }
   updateSticky();
 }
@@ -4345,11 +4426,11 @@ function submitAuth(ev){
     if(!authUser) throw new Error("We couldn\u2019t log you in just now. Please try again.");
     $("authPass").value="";
     return loadProfile(authUser,{keepFreshAnswers:authReturn==="plan",
-      keepGuestPlan:authReturn==="recipes"||authReturn==="weeks"||authReturn==="list"});
+      keepGuestPlan:authReturn==="recipes"||authReturn==="weeks"||authReturn==="grocery"||authReturn==="list"});
   }).then(function(){
     pendingVerifyEmail="";
     var first=(user.name||"Cook").split(" ")[0];
-    if(authReturn==="recipes"||authReturn==="weeks"||authReturn==="list"){
+    if(authReturn==="recipes"||authReturn==="weeks"||authReturn==="grocery"||authReturn==="list"){
       /* Logged in from the Meal Plan / Grocery List gate: back to
          that same tab, guest plan (if any) intact and now saved. */
       var dest=authReturn; authReturn="profile";
