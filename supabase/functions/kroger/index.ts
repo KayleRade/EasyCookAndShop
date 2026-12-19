@@ -201,39 +201,74 @@ Deno.serve(async (req) => {
         if (!userToken) return json({ error: "connect Kroger first" }, 401);
         const locationId = String(body.locationId ?? "");
         const items = Array.isArray(body.items) ? body.items.slice(0, 60) : [];
-        const appTok = await getAppToken();
         const pref = cleanPref(body.preference);
-        const cartItems: { upc: string; quantity: number; modality: string }[] = [];
+        // Items the app already matched carry their UPC: add those
+        // directly, no re-search (re-searching 20 ingredients
+        // sequentially was slow enough to trip the app timeout while
+        // this function later returned 200). Name-only items (older
+        // clients) still get searched, in parallel.
+        const cartByUpc = new Map<string, { upc: string; quantity: number; modality: string }>();
+        const addedIds: string[] = [];
         const unmatched: string[] = [];
         const fallbacks: { id: string; name: string; product: string; brand: string }[] = [];
+        let direct = 0, searched = 0;
+        const addLine = (id: string, upc: string, quantity: number) => {
+          const qty = Math.max(1, Math.min(20, Number(quantity) || 1));
+          const line = cartByUpc.get(upc);
+          if (line) line.quantity = Math.min(50, line.quantity + qty);
+          else cartByUpc.set(upc, { upc, quantity: qty, modality: "PICKUP" });
+          addedIds.push(id);
+        };
+        const toSearch: Record<string, any>[] = [];
         for (const it of items) {
-          try {
-            const term = pref === "organic" && !/organic/i.test(String(it.name))
-              ? `organic ${it.name}` : String(it.name);
-            const q = new URLSearchParams({ "filter.term": term, "filter.limit": "20" });
-            if (locationId) q.set("filter.locationId", locationId);
-            const d = await krogerGet(`/products?${q}`, appTok);
-            const pick = pickProduct(d.data ?? [], String(it.name), pref);
-            if (!pick) { unmatched.push(String(it.id)); continue; }
-            const first = pick.chosen;
-            if (pick.fallback) fallbacks.push({ id: String(it.id), name: String(it.name),
-              product: String(first.description ?? ""), brand: String(first.brand ?? "") });
-            cartItems.push({
-              upc: String(first.upc ?? first.productId),
-              quantity: Math.max(1, Math.min(20, Number(it.quantity) || 1)),
-              modality: "PICKUP",
-            });
-          } catch { unmatched.push(String(it.id)); }
+          const upc = String(it.upc ?? it.productId ?? "").trim();
+          if (/^[A-Za-z0-9-]{6,20}$/.test(upc)) {
+            direct++;
+            addLine(String(it.id), upc, it.quantity);
+            if (it.fallback) fallbacks.push({ id: String(it.id), name: String(it.name ?? ""),
+              product: String(it.product ?? ""), brand: String(it.brand ?? "") });
+          } else toSearch.push(it);
         }
+        if (toSearch.length) {
+          const appTok = await getAppToken();
+          await Promise.all(toSearch.map(async (it) => {
+            searched++;
+            try {
+              const term = pref === "organic" && !/organic/i.test(String(it.name))
+                ? `organic ${it.name}` : String(it.name);
+              const q = new URLSearchParams({ "filter.term": term, "filter.limit": "20" });
+              if (locationId) q.set("filter.locationId", locationId);
+              const d = await krogerGet(`/products?${q}`, appTok);
+              const pick = pickProduct(d.data ?? [], String(it.name), pref);
+              if (!pick) { unmatched.push(String(it.id)); return; }
+              if (pick.fallback) fallbacks.push({ id: String(it.id), name: String(it.name),
+                product: String(pick.chosen.description ?? ""), brand: String(pick.chosen.brand ?? "") });
+              addLine(String(it.id), String(pick.chosen.upc ?? pick.chosen.productId), it.quantity);
+            } catch { unmatched.push(String(it.id)); }
+          }));
+        }
+        const cartItems = [...cartByUpc.values()];
+        console.log(JSON.stringify({ event: "fill-cart", requested: items.length,
+          direct, searched, cartLines: cartItems.length, unmatched: unmatched.length }));
+        let cartStatus: number | null = null;
         if (cartItems.length) {
           const res = await fetch(`${KROGER}/cart/add`, {
             method: "PUT",
             headers: { Authorization: `Bearer ${userToken}`, "Content-Type": "application/json" },
             body: JSON.stringify({ items: cartItems }),
           });
-          if (!res.ok) return json({ error: `kroger cart ${res.status}` }, 502);
+          cartStatus = res.status;
+          console.log(JSON.stringify({ event: "fill-cart-result", cartStatus,
+            added: addedIds.length, unmatched: unmatched.length }));
+          if (!res.ok) {
+            const detail = (await res.text().catch(() => "")).slice(0, 300);
+            console.log(JSON.stringify({ event: "fill-cart-error", cartStatus, detail }));
+            return json({ error: `kroger cart ${res.status}`, cartStatus, detail,
+              added: 0, unmatched: items.map((it: Record<string, any>) => String(it.id)) }, 502);
+          }
         }
-        return json({ added: cartItems.length, unmatched, fallbacks, preference: pref });
+        return json({ added: addedIds.length, addedIds, cartLines: cartItems.length,
+          cartStatus, direct, searched, unmatched, fallbacks, preference: pref });
       }
       default:
         return json({ error: "unknown action" }, 400);

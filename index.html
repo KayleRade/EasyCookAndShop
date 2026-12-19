@@ -4209,13 +4209,13 @@ function setAldiMode(m){ state.aldiMode=m; renderHandoff(buildList()); refreshCh
    stores/products, and authorization-code for the user's cart.
    Until that function is deployed + secret set, configured=false and
    the card falls back to Kroger search links — no fake demo. */
-var krogerState={configured:null,connected:false,busy:"",message:"",ok:false,zip:"",stores:[],locationId:"",unmatched:null,fallbacks:null,checkedStatus:false,statusAt:0,matches:null,matchKey:"",matching:false,autoStoreTried:""};
+var krogerState={configured:null,connected:false,busy:"",message:"",ok:false,zip:"",stores:[],locationId:"",unmatched:null,fallbacks:null,checkedStatus:false,statusAt:0,matches:null,matchKey:"",matching:false,matchPromise:null,autoStoreTried:""};
 try{ krogerState.zip=localStorage.getItem("krogerZip")||""; krogerState.locationId=localStorage.getItem("krogerLocationId")||""; }catch(e){}
 function krogerSearchLinks(items){
   if(!items.length) return '<p class="sub"><strong>Everything’s checked off</strong> — nothing left to add.</p>';
   return items.map(function(it){return '<div class="item"><span class="qty">×'+it.packs+'</span><span class="nm">'+esc(it.ing.n)+'</span><a class="ext" target="_blank" rel="noopener" onclick="markChecked(\''+it.id+'\')" href="https://www.kroger.com/search?query='+encodeURIComponent(prefSearchTerm(it.ing.n,"kroger"))+'">Find at Kroger →</a></div>'}).join("");
 }
-function krogerInvoke(action,payload){
+function krogerInvoke(action,payload,timeoutMs){
   if(!sb||!sb.functions) return Promise.reject(new Error("offline"));
   var body=Object.assign({action:action},payload||{});
   /* Hard timeout: a hung status check used to leave the card on
@@ -4225,7 +4225,7 @@ function krogerInvoke(action,payload){
       if(res.error) throw res.error;
       return res.data||{};
     }),
-    new Promise(function(_,reject){ setTimeout(function(){ reject(new Error("timeout")); },10000); })
+    new Promise(function(_,reject){ setTimeout(function(){ reject(new Error("timeout")); },timeoutMs||10000); })
   ]);
 }
 function krogerRefresh(){ if(state.store==="kroger"&&currentScreen==="store") renderHandoff(buildList()); }
@@ -4260,20 +4260,23 @@ function krogerAutoStore(){
 }
 function krogerMatchKey(todo){ return krogerState.locationId+"|"+state.productPref+"|"+todo.map(function(it){return it.id+"x"+it.packs}).join(","); }
 function krogerAutoMatch(todo){
-  if(!krogerState.configured||!krogerState.locationId||!todo.length||krogerState.matching) return;
+  if(!krogerState.configured||!krogerState.locationId||!todo.length) return Promise.resolve(krogerState.matches||[]);
   var key=krogerMatchKey(todo);
-  if(krogerState.matchKey===key&&krogerState.matches) return;
+  if(krogerState.matchKey===key&&krogerState.matches) return Promise.resolve(krogerState.matches);
+  if(krogerState.matching&&krogerState.matchKey===key&&krogerState.matchPromise) return krogerState.matchPromise;
   krogerState.matching=true; krogerState.matchKey=key;
-  Promise.all(todo.map(function(it){
+  krogerState.matchPromise=Promise.all(todo.map(function(it){
     return krogerInvoke("products",{term:state.productPref==="organic"&&!/organic/i.test(it.ing.n)?"organic "+it.ing.n:it.ing.n,
       locationId:krogerState.locationId,preference:krogerPref()}).then(function(d){
       var c=d.chosen||null, price=null;
       if(c){ var item=(c.items||[])[0]||{}, pr=item.price||{}; price=Number(pr.promo!=null?pr.promo:pr.regular); if(!isFinite(price)) price=null; }
-      return {id:it.id,name:it.ing.n,packs:it.packs,product:c?(c.description||""):"",brand:c?(c.brand||""):"",price:price,fallback:!!d.fallback};
-    }).catch(function(){ return {id:it.id,name:it.ing.n,packs:it.packs,product:"",brand:"",price:null,fallback:false}; });
+      return {id:it.id,name:it.ing.n,packs:it.packs,upc:c?String(c.upc||c.productId||""):"",product:c?(c.description||""):"",brand:c?(c.brand||""):"",price:price,fallback:!!d.fallback};
+    }).catch(function(){ return {id:it.id,name:it.ing.n,packs:it.packs,upc:"",product:"",brand:"",price:null,fallback:false}; });
   })).then(function(matches){
     krogerState.matching=false; krogerState.matches=matches; krogerRefresh();
+    return matches;
   });
+  return krogerState.matchPromise;
 }
 function krogerMatchesHTML(todo){
   if(!todo.length) return '<p class="sub"><strong>Everything\'s checked off</strong> — nothing left to add.</p>';
@@ -4313,20 +4316,44 @@ function krogerConnect(){
 function krogerFillCart(){
   var todo=remainingList(buildList());
   if(!todo.length||!krogerState.locationId) return;
-  krogerState.busy="Matching "+todo.length+" items ("+productPrefLabel().toLowerCase()+") at your Kroger and filling your cart…"; krogerState.unmatched=null; krogerState.fallbacks=null; krogerRefresh();
-  krogerInvoke("fill-cart",{locationId:krogerState.locationId,preference:krogerPref(),items:todo.map(function(it){return {id:it.id,name:it.ing.n,pack:it.ing.p,quantity:it.packs}})})
-  .then(function(d){
-    krogerState.busy="";
+  krogerState.busy="Matching "+todo.length+" items ("+productPrefLabel().toLowerCase()+") at your Kroger…";
+  krogerState.unmatched=null; krogerState.fallbacks=null; krogerState.message=""; krogerRefresh();
+  /* Fill with the SAME products shown in "Matched for you": send their
+     UPCs so the server adds them directly instead of re-searching every
+     ingredient (20 sequential searches blew the old 10s timeout, so the
+     app said "couldn't fill" even though the server later returned 200). */
+  krogerAutoMatch(todo).then(function(matches){
     var byId={}; todo.forEach(function(it){byId[it.id]=it});
-    krogerState.unmatched=(d.unmatched||[]).map(function(id){return byId[id]}).filter(Boolean);
-    krogerState.fallbacks=d.fallbacks||[];
-    krogerState.ok=(d.added||0)>0;
-    krogerState.message=(d.added||0)+" of "+todo.length+" items added to your Kroger cart. Open Kroger to review, pick pickup or delivery, and check out there."+(krogerState.unmatched.length?" "+krogerState.unmatched.length+" need a tap below.":"");
-    krogerRefresh();
+    var direct=(matches||[]).filter(function(m){return m.upc&&byId[m.id]});
+    var localUnmatched=todo.filter(function(it){return !direct.some(function(m){return m.id===it.id})});
+    if(!direct.length){
+      krogerState.busy=""; krogerState.ok=false; krogerState.unmatched=localUnmatched;
+      krogerState.message="0 of "+todo.length+" items matched at this Kroger, so nothing was added. Tap Find below for each item.";
+      krogerRefresh(); return;
+    }
+    krogerState.busy="Adding "+direct.length+" matched items to your Kroger cart…"; krogerRefresh();
+    return krogerInvoke("fill-cart",{locationId:krogerState.locationId,preference:krogerPref(),
+      items:direct.map(function(m){return {id:m.id,name:m.name,upc:m.upc,quantity:m.packs,fallback:!!m.fallback,product:m.product,brand:m.brand}}) },60000)
+    .then(function(d){
+      krogerState.busy="";
+      var serverUnmatched=(d.unmatched||[]).map(function(id){return byId[id]}).filter(Boolean);
+      var seen={}; krogerState.unmatched=localUnmatched.concat(serverUnmatched).filter(function(it){
+        if(seen[it.id]) return false; seen[it.id]=true; return true; });
+      krogerState.fallbacks=(d.fallbacks&&d.fallbacks.length)?d.fallbacks
+        :direct.filter(function(m){return m.fallback}).map(function(m){return {id:m.id,name:m.name,product:m.product,brand:m.brand}});
+      var added=(typeof d.added==="number")?d.added:direct.length-serverUnmatched.length;
+      krogerState.ok=added>0;
+      krogerState.message=added+" of "+todo.length+" items added to your Kroger cart."+
+        (krogerState.unmatched.length?" "+krogerState.unmatched.length+" not added — tap Find below.":"")+
+        " Open Kroger to review, pick pickup or delivery, and check out there.";
+      krogerRefresh();
+    });
   }).catch(function(err){
     krogerState.busy=""; krogerState.ok=false;
-    krogerState.message=/connect/i.test((err&&err.message)||"")?"Your Kroger connection expired — connect again below.":"We couldn’t fill the cart just now. Nothing was charged; try again, or use the search links.";
-    if(/connect/i.test((err&&err.message)||"")) krogerState.connected=false;
+    var msg=(err&&err.message)||"";
+    if(/timeout/i.test(msg)) krogerState.message="Kroger took too long to answer — check your Kroger cart before trying again, the items may already be there. Nothing was charged.";
+    else if(/connect/i.test(msg)){ krogerState.message="Your Kroger connection expired — connect again below."; krogerState.connected=false; }
+    else krogerState.message="We couldn’t fill the cart just now. Nothing was charged; try again, or use the search links.";
     krogerRefresh();
   });
 }
