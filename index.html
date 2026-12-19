@@ -4426,8 +4426,8 @@ function krogerAutoMatch(todo){
       locationId:krogerState.locationId,preference:krogerPref()}).then(function(d){
       var c=d.chosen||null, price=null;
       if(c){ var item=(c.items||[])[0]||{}, pr=item.price||{}; price=Number(pr.promo!=null?pr.promo:pr.regular); if(!isFinite(price)) price=null; }
-      return {id:it.id,name:it.ing.n,packs:it.packs,upc:c?String(c.upc||c.productId||""):"",product:c?(c.description||""):"",brand:c?(c.brand||""):"",price:price,fallback:!!d.fallback};
-    }).catch(function(){ return {id:it.id,name:it.ing.n,packs:it.packs,upc:"",product:"",brand:"",price:null,fallback:false}; })
+      return {id:it.id,name:it.ing.n,packs:it.packs,upc:c?String(c.upc||c.productId||""):"",product:c?(c.description||""):"",brand:c?(c.brand||""):"",price:price,fallback:!!d.fallback,pickup:d.pickup!==false};
+    }).catch(function(){ return {id:it.id,name:it.ing.n,packs:it.packs,upc:"",product:"",brand:"",price:null,fallback:false,pickup:false}; })
       .then(function(m){ matchTick(); return m; });
   })).then(function(matches){
     krogerState.matching=false; krogerState.matches=matches; krogerSaveMatchedPrices(matches);
@@ -4449,7 +4449,7 @@ function krogerMatchesHTML(todo){
     if(m.price!=null){ total+=m.price*m.packs; priced++; }
     return '<div class="item"><span class="qty">×'+m.packs+'</span><span class="kmid"><span class="nm">'+esc(m.name)+'</span> <span class="pk">'+
       (m.product?esc((m.brand?m.brand+" — ":"")+m.product):"No match — review at Kroger")+
-      (m.fallback?' · ⚠ budget':'')+'</span></span>'+
+      (m.fallback?' · ⚠ budget':'')+(m.pickup===false?' · ⚠ not pickup-available here':'')+'</span></span>'+
       (m.price!=null?'<span class="pr">'+money(m.price*m.packs)+'</span>':'')+'</div>';
   }).join("");
   return '<p class="sub" style="margin:10px 0 0;font-size:13px"><strong>Matched ('+esc(productPrefLabel())+')'+(priced?' · '+money(total):'')+'</strong></p><div class="kmatch">'+rows+'</div>';
@@ -4489,7 +4489,7 @@ function krogerFillCart(){
      app said "couldn't fill" even though the server later returned 200). */
   krogerAutoMatch(todo).then(function(matches){
     var byId={}; todo.forEach(function(it){byId[it.id]=it});
-    var direct=(matches||[]).filter(function(m){return m.upc&&byId[m.id]});
+    var direct=(matches||[]).filter(function(m){return m.upc&&m.pickup!==false&&byId[m.id]});
     var localUnmatched=todo.filter(function(it){return !direct.some(function(m){return m.id===it.id})});
     if(!direct.length){
       krogerState.busy=""; krogerState.filling=false; krogerState.ok=false; krogerState.unmatched=localUnmatched;
@@ -4510,7 +4510,7 @@ function krogerFillCart(){
       krogerState.ok=added>0; krogerState.lastAdded=added;
       if(added>0){ krogerState.lastFillKey=krogerMatchKey(todo); krogerState.lastFillAt=Date.now();
         try{ localStorage.setItem("krogerLastFill",JSON.stringify({key:krogerState.lastFillKey,at:krogerState.lastFillAt})); }catch(e){} }
-      krogerState.message=added+" of "+todo.length+" items added to your Kroger cart."+
+      krogerState.message=added+" of "+todo.length+" items sent to Kroger pickup. Set Kroger pickup to this same store, then check the cart count."+
         (krogerState.unmatched.length?" "+krogerState.unmatched.length+" not added — tap Find below.":"");
       krogerRefresh();
       /* All added: take her to the Kroger cart (same tab, so Safari's

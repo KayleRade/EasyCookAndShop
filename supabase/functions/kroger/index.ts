@@ -119,8 +119,17 @@ function relevance(p: Record<string, any>, term: string): number {
   if (!words.length) return 0;
   return words.filter((w) => text.includes(w.replace(/s$/, ""))).length;
 }
+function pickupOk(p: Record<string, any>): boolean {
+  const f = ((p.items ?? [])[0] ?? {}).fulfillment ?? {};
+  // Cart add is PICKUP modality. Products not curbside-available at the
+  // matched store are silently dropped by Kroger (204, no body), which
+  // showed as "20 added" in-app but only 2 in the real cart.
+  return f.curbside === true || f.pickup === true;
+}
 function pickProduct(products: Record<string, any>[], term: string, pref: Pref) {
-  const usable = products.filter((p) => p.upc || p.productId);
+  const all = products.filter((p) => p.upc || p.productId);
+  const pickup = all.filter(pickupOk);
+  const usable = pickup.length ? pickup : all;
   if (!usable.length) return null;
   const scored = usable.map((p, i) => ({ p, i, rel: relevance(p, term), price: prodPrice(p) }));
   const maxRel = Math.max(...scored.map((x) => x.rel));
@@ -176,7 +185,8 @@ Deno.serve(async (req) => {
         const d = await krogerGet(`/products?${q}`, await getAppToken());
         const pick = pickProduct(d.data ?? [], term, pref);
         return json({ products: d.data ?? [], preference: pref,
-          chosen: pick?.chosen ?? null, fallback: pick?.fallback ?? false });
+          chosen: pick?.chosen ?? null, fallback: pick?.fallback ?? false,
+          pickup: pick ? pickupOk(pick.chosen) : false });
       }
       case "auth-url": {
         if (!configured) return json({ error: "not configured" }, 503);
@@ -249,7 +259,9 @@ Deno.serve(async (req) => {
         }
         const cartItems = [...cartByUpc.values()];
         console.log(JSON.stringify({ event: "fill-cart", requested: items.length,
-          direct, searched, cartLines: cartItems.length, unmatched: unmatched.length }));
+          direct, searched, cartLines: cartItems.length, unmatched: unmatched.length,
+          locationId, modality: "PICKUP",
+          upcs: cartItems.map((c) => `${c.upc}x${c.quantity}`) }));
         let cartStatus: number | null = null;
         if (cartItems.length) {
           const res = await fetch(`${KROGER}/cart/add`, {
