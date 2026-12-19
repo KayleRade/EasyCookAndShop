@@ -800,7 +800,7 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
     <h2 class="sec" id="storeTitle"></h2>
     <div id="handoff"></div>
     <div id="specialtyBox"></div>
-    <div class="card" style="margin-top:16px">
+    <div class="card" id="storeChecklistCard" style="margin-top:16px">
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
         <strong id="storeListTitle" style="font-size:18px"></strong>
         <button class="btn ghost" style="margin-left:auto;padding:10px 16px" id="storeCopyBtn">Copy list</button>
@@ -4212,9 +4212,13 @@ function renderStore(){
   var list=buildList(), s=state.store;
   var _disp=s==="kroger"?krogerDisplayTotal(list):{total:remainingTotal(list,s),real:false};
   $("storeTitle").textContent=STORES[s].name+" — "+money(_disp.total)+(_disp.real?"":" est.");
+  /* Kroger page is checkout only (what goes in the cart) — no second
+     checklist there (Kate Dec 18); checklist stays on Grocery List.
+     Aldi/Walmart keep theirs (in-store / search check-off). */
+  $("storeChecklistCard").style.display=s==="kroger"?"none":"";
   $("storeListTitle").textContent=STORES[s].name+" checklist";
   $("storeCopyBtn").onclick=function(){ copyList(this,s); };
-  $("storeListBody").innerHTML=checklistHTML(storeItems(list,s),s);
+  $("storeListBody").innerHTML=s==="kroger"?"":checklistHTML(storeItems(list,s),s);
   updatePurchasedBars();
   $("storeTotal").textContent=money(_disp.total);
   renderHandoff(list);
