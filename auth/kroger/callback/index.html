@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connecting Kroger… — Easy Cook and Shop</title></head>
+<body style="font-family:system-ui,sans-serif;text-align:center;padding:48px 20px">
+<p><strong>Connecting your Kroger account…</strong></p>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search);
+  var code=q.get("code"), state=q.get("state")||"";
+  if(code){ location.replace("/?kroger_code="+encodeURIComponent(code)+"&kroger_state="+encodeURIComponent(state)); }
+  else { document.body.innerHTML="<p>Kroger sign-in was cancelled. <a href='/'>Back to Easy Cook and Shop</a></p>"; }
+})();
+</script></body></html>

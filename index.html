@@ -4013,25 +4013,112 @@ function renderHandoff(list){
         }).join(""):'<p class="sub"><strong>Everything’s checked off</strong> — nothing left to add.</p>')+'</div>';
     }
   }
-  else{ /* kroger — clearly-labeled demo */
-    var step=state.krogerStep, body="";
-    if(step===0){
-      body='<p class="sub">At launch, you’ll link your Kroger account once (secure Kroger sign-in), and we’ll drop this whole list into your real Kroger cart for pickup or delivery.</p>'+
-      '<div class="note"><strong>Prototype demo:</strong> there’s no Kroger developer app yet, so this button simulates the connection — it does not touch a real Kroger account.</div>'+
-      '<button class="btn" style="width:100%" onclick="krogerNext()">Connect Kroger account (demo)</button>';
-    }else if(step===1){
-      body='<div class="okbox"><strong>✓ Kroger account connected (demo).</strong><br>Ready to add '+remainingList(list).length+(remainingList(list).length===1?' item':' items')+' — estimated '+money(remainingTotal(list,"kroger"))+'.</div>'+
-      '<button class="btn" style="width:100%" onclick="krogerNext()">Fill my Kroger cart (demo) →</button>';
-    }else{
-      body='<div class="okbox"><strong>🎉 Cart filled (demo)!</strong><br>'+remainingList(list).length+(remainingList(list).length===1?' item':' items')+', estimated '+money(remainingTotal(list,"kroger"))+'. In the real app you’d now open Kroger, pick a pickup time, and check out there.</div>'+
-      '<button class="btn ghost" onclick="state.krogerStep=0;renderHandoff(buildList())">Run the demo again</button>';
+  else{ /* kroger — real API via Supabase Edge Function (secret stays server-side) */
+    var k=krogerState, todo=remainingList(list), body=""; krogerCheckStatus();
+    if(k.busy) body='<p class="sub">'+esc(k.busy)+'</p>';
+    else if(k.configured===false) body='<p class="sub">Kroger cart connection is being set up. Your list is ready below — tap any item to find it at Kroger.</p>'+krogerSearchLinks(todo);
+    else{
+      body='<p class="sub">Link your Kroger account once, pick your store, and we add this list to your real Kroger cart. You review and check out at Kroger.</p>';
+      body+='<label class="sub" for="krogerZip"><strong>Your ZIP code</strong></label><div style="display:flex;gap:8px;margin:6px 0 10px"><input id="krogerZip" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="45202" value="'+escAttr(k.zip||"")+'" style="flex:1;min-width:0;padding:12px;border:1px solid #ccc;border-radius:10px;font-size:16px"><button class="btn ghost" onclick="krogerFindStores()">Find store</button></div>';
+      if(k.stores&&k.stores.length) body+='<div style="display:grid;gap:8px;margin-bottom:10px">'+k.stores.map(function(st){return '<button class="btn '+(k.locationId===st.locationId?"":"ghost")+'" style="text-align:left" onclick="krogerPickStore(\''+escAttr(st.locationId)+'\')">'+esc(st.name)+(st.address?' — '+esc(st.address):"")+'</button>'}).join("")+'</div>';
+      if(k.message) body+='<div class="'+(k.ok?"okbox":"note")+'">'+esc(k.message)+'</div>';
+      if(!k.connected) body+='<button class="btn" style="width:100%" onclick="krogerConnect()">Connect Kroger account</button>';
+      else body+='<div class="okbox"><strong>✓ Kroger account connected.</strong></div><button class="btn" style="width:100%" '+(k.locationId?"":"disabled ")+'onclick="krogerFillCart()">Fill my Kroger cart ('+todo.length+(todo.length===1?' item':' items')+') →</button>'+(k.locationId?"":'<p class="sub">Pick your store above first, so prices and products match your Kroger.</p>');
+      if(k.unmatched&&k.unmatched.length) body+='<p class="sub" style="margin-top:12px"><strong>Not matched automatically</strong> — tap to find at Kroger:</p>'+krogerSearchLinks(k.unmatched);
     }
     html='<div class="card"><h3 style="margin:0 0 6px;font-size:21px">Fill my Kroger cart</h3>'+body+'</div>';
   }
   if(html!==lastHandoffHTML){ lastHandoffHTML=html; box.innerHTML=html; }
 }
 function setAldiMode(m){ state.aldiMode=m; renderHandoff(buildList()); refreshChecks(); }
-function krogerNext(){ state.krogerStep++; renderHandoff(buildList()); }
+
+/* ---------- Kroger API (frontend half) ----------
+   The Kroger Client Secret NEVER ships here. This code only calls the
+   Supabase Edge Function "kroger" (supabase/functions/kroger), which
+   holds the secret in Supabase secrets, does client-credentials for
+   stores/products, and authorization-code for the user's cart.
+   Until that function is deployed + secret set, configured=false and
+   the card falls back to Kroger search links — no fake demo. */
+var krogerState={configured:null,connected:false,busy:"",message:"",ok:false,zip:"",stores:[],locationId:"",unmatched:null,checkedStatus:false};
+try{ krogerState.zip=localStorage.getItem("krogerZip")||""; krogerState.locationId=localStorage.getItem("krogerLocationId")||""; }catch(e){}
+function krogerSearchLinks(items){
+  if(!items.length) return '<p class="sub"><strong>Everything’s checked off</strong> — nothing left to add.</p>';
+  return items.map(function(it){return '<div class="item"><span class="qty">×'+it.packs+'</span><span class="nm">'+esc(it.ing.n)+'</span><a class="ext" target="_blank" rel="noopener" onclick="markChecked(\''+it.id+'\')" href="https://www.kroger.com/search?query='+encodeURIComponent(it.ing.n)+'">Find at Kroger →</a></div>'}).join("");
+}
+function krogerInvoke(action,payload){
+  if(!sb||!sb.functions) return Promise.reject(new Error("offline"));
+  var body=Object.assign({action:action},payload||{});
+  return sb.functions.invoke("kroger",{body:body}).then(function(res){
+    if(res.error) throw res.error;
+    return res.data||{};
+  });
+}
+function krogerRefresh(){ if(state.store==="kroger"&&currentScreen==="store") renderHandoff(buildList()); }
+function krogerCheckStatus(){
+  if(krogerState.checkedStatus||!user) return;
+  krogerState.checkedStatus=true;
+  krogerInvoke("status").then(function(d){
+    krogerState.configured=!!d.configured; krogerState.connected=!!d.connected; krogerRefresh();
+  }).catch(function(){ krogerState.configured=false; krogerRefresh(); });
+}
+function krogerFindStores(){
+  var el=$("krogerZip"), zip=el?el.value.replace(/\D/g,"").slice(0,5):"";
+  if(zip.length!==5){ krogerState.message="Enter a 5-digit ZIP code."; krogerState.ok=false; krogerRefresh(); return; }
+  krogerState.zip=zip; try{localStorage.setItem("krogerZip",zip)}catch(e){}
+  krogerState.busy="Finding Kroger stores near "+zip+"…"; krogerRefresh();
+  krogerInvoke("locations",{zip:zip}).then(function(d){
+    krogerState.busy=""; krogerState.stores=d.stores||[];
+    krogerState.message=krogerState.stores.length?"":"No Kroger-family store found near "+zip+". Kroger has no Tampa-area stores — try a ZIP where Kroger, Ralphs, Fred Meyer, or Harris Teeter operates.";
+    krogerState.ok=false; krogerRefresh();
+  }).catch(function(){ krogerState.busy=""; krogerState.configured=false; krogerRefresh(); });
+}
+function krogerPickStore(id){ krogerState.locationId=id; try{localStorage.setItem("krogerLocationId",id)}catch(e){} krogerRefresh(); }
+function krogerConnect(){
+  krogerState.busy="Opening secure Kroger sign-in…"; krogerRefresh();
+  krogerInvoke("auth-url").then(function(d){
+    if(!d.url) throw new Error("no url");
+    try{ sessionStorage.setItem("krogerState",d.state||""); }catch(e){}
+    window.location.href=d.url;
+  }).catch(function(){ krogerState.busy=""; krogerState.configured=false; krogerRefresh(); });
+}
+function krogerFillCart(){
+  var todo=remainingList(buildList());
+  if(!todo.length||!krogerState.locationId) return;
+  krogerState.busy="Matching "+todo.length+" items at your Kroger and filling your cart…"; krogerState.unmatched=null; krogerRefresh();
+  krogerInvoke("fill-cart",{locationId:krogerState.locationId,items:todo.map(function(it){return {id:it.id,name:it.ing.n,pack:it.ing.p,quantity:it.packs}})})
+  .then(function(d){
+    krogerState.busy="";
+    var byId={}; todo.forEach(function(it){byId[it.id]=it});
+    krogerState.unmatched=(d.unmatched||[]).map(function(id){return byId[id]}).filter(Boolean);
+    krogerState.ok=(d.added||0)>0;
+    krogerState.message=(d.added||0)+" of "+todo.length+" items added to your Kroger cart. Open Kroger to review, pick pickup or delivery, and check out there."+(krogerState.unmatched.length?" "+krogerState.unmatched.length+" need a tap below.":"");
+    krogerRefresh();
+  }).catch(function(err){
+    krogerState.busy=""; krogerState.ok=false;
+    krogerState.message=/connect/i.test((err&&err.message)||"")?"Your Kroger connection expired — connect again below.":"We couldn’t fill the cart just now. Nothing was charged; try again, or use the search links.";
+    if(/connect/i.test((err&&err.message)||"")) krogerState.connected=false;
+    krogerRefresh();
+  });
+}
+/* Return from Kroger OAuth: /auth/kroger/callback forwards here with
+   ?kroger_code=&kroger_state= . Exchange happens server-side only. */
+function krogerHandleCallback(){
+  var q=new URLSearchParams(window.location.search);
+  var code=q.get("kroger_code"); if(!code) return;
+  var expected=""; try{expected=sessionStorage.getItem("krogerState")||""; sessionStorage.removeItem("krogerState");}catch(e){}
+  history.replaceState(null,"",window.location.pathname);
+  if(expected&&q.get("kroger_state")!==expected){ showToast("Kroger sign-in could not be verified — try connecting again."); return; }
+  var tries=0;
+  (function attempt(){
+    if(!user){ if(++tries<20) return setTimeout(attempt,500); showToast("Log in, then connect Kroger again."); return; }
+    krogerState.checkedStatus=true; krogerState.busy="Finishing Kroger connection…";
+    krogerInvoke("exchange",{code:code}).then(function(){
+      krogerState.busy=""; krogerState.configured=true; krogerState.connected=true;
+      state.store="kroger"; go("store"); showToast("Kroger account connected ✓");
+    }).catch(function(){ krogerState.busy=""; showToast("Kroger connection didn’t finish — try again."); });
+  })();
+}
+
 
 /* ---------- sticky bar ---------- */
 function updateSticky(){
@@ -4598,7 +4685,7 @@ try{ if(window.supabase&&window.supabase.createClient) sb=window.supabase.create
    or Supabase falls back to its configured Site URL. We never build
    this from the page's own address: inside the Muse shell that is an
    internal gateway URL no email link could open. */
-var AUTH_REDIRECT_URL="https://kaylerade.github.io/EasyCookAndShop/";
+var AUTH_REDIRECT_URL="https://easycookandshop.com/";
 var pendingVerifyEmail="", resendCooldownUntil=0, resendTimer=null;
 var verifiedReturn=false, verifyRedirectError="";
 
@@ -5792,7 +5879,7 @@ function renderProfile(){
     '<div class="navrow" style="margin-top:30px"><button class="btn" onclick="useSavedAnswers()">Pick meals with my saved answers →</button>'+
     '<button class="btn ghost" onclick="go(\'q1\')">Review the questions</button></div>';
 }
-renderTabs(); renderProfileBtn(); renderWelcomeBack(); renderSocial(); initAuth();
+renderTabs(); renderProfileBtn(); renderWelcomeBack(); renderSocial(); initAuth(); krogerHandleCallback();
 </script>
 </body>
 </html>
