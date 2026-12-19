@@ -86,8 +86,10 @@ async function saveTokens(userId: string, t: Record<string, unknown>) {
 // words in the description), then lowest price. No match for the
 // preference -> cheapest relevant match, flagged as fallback.
 type Pref = "cheapest" | "store" | "organic" | "name";
+// App tiers: budget -> store brand, premium -> name brand, organic.
 const cleanPref = (v: unknown): Pref =>
-  (["cheapest", "store", "organic", "name"].includes(String(v)) ? String(v) : "cheapest") as Pref;
+  (v === "budget" ? "store" : v === "premium" ? "name"
+   : ["cheapest", "store", "organic", "name"].includes(String(v)) ? String(v) : "store") as Pref;
 const STORE_BRANDS = [
   "kroger", "private selection", "simple truth", "heritage farm", "luvsome",
   "abound", "comforts", "big k", "psst", "snowy's", "snowys", "market fresh",
