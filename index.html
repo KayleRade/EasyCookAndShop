@@ -272,6 +272,10 @@ footer .legallinks .downloadbtn{border:2px solid #000;background:#fff;color:#000
 @media(max-width:540px){.specialty{padding:16px}.secondbtn .s2name{font-size:14.5px}.secondbtn .s2price{font-size:17px}}
 .progressline{height:8px;background:var(--mint2);border-radius:99px;overflow:hidden;margin:6px 0}
 .progressline i{display:block;height:100%;background:var(--green);width:0;transition:width .25s}
+.spinner{display:inline-block;width:16px;height:16px;border:3px solid var(--mint2);border-top-color:#000;border-radius:50%;vertical-align:-3px;margin-right:8px;animation:kspin .8s linear infinite}
+@keyframes kspin{to{transform:rotate(360deg)}}
+.progressline.indet i{width:40%!important;animation:kindet 1.1s ease-in-out infinite alternate}
+@keyframes kindet{from{margin-left:0}to{margin-left:60%}}
 footer{color:var(--mut);font-size:13px;line-height:1.6;padding:28px 0 10px;border-top:1px solid var(--line);margin-top:34px}
 /* Social row (footer, every screen): contemporary black icons,
    centered, 44px tap targets. Links come from SOCIAL_LINKS below. */
@@ -4181,17 +4185,19 @@ function renderHandoff(list){
   }
   else{ /* kroger — real API via Supabase Edge Function (secret stays server-side) */
     var k=krogerState, todo=remainingList(list), body=""; krogerCheckStatus();
-    if(k.busy) body='<p class="sub">'+esc(k.busy)+'</p>';
-    else if(k.configured===false) body='<p class="sub">'+(k.statusError?"Couldn\'t reach Kroger just now — check your connection and try again.":"Kroger connection isn\'t ready yet.")+'</p><button class="btn" style="width:100%;margin-bottom:8px" onclick="krogerCheckStatus(true)">Try again</button><button class="btn ghost" style="width:100%" onclick="krogerConnect()">Connect Kroger account</button>';
+    if(k.configured===false) body='<p class="sub">'+(k.statusError?"Couldn\'t reach Kroger just now — check your connection and try again.":"Kroger connection isn\'t ready yet.")+'</p><button class="btn" style="width:100%;margin-bottom:8px" onclick="krogerCheckStatus(true)">Try again</button><button class="btn ghost" style="width:100%" onclick="krogerConnect()">Connect Kroger account</button>';
     else if(k.configured===null) body='<p class="sub">Checking Kroger connection…</p><button class="btn ghost" style="width:100%" onclick="krogerCheckStatus(true)">Check again</button>';
     else{
       var kDelivery=krogerModeForZip(userZip())==="delivery";
-      body='<p class="sub">Link your Kroger account once, pick your '+(kDelivery?"Kroger Delivery":"store")+', and we add this list to your real Kroger cart. You review, pick a '+(kDelivery?"delivery time":"pickup or delivery time")+', and check out at Kroger.</p>';
+      body=(k.busy?krogerProgressHTML():"")+(k.redirectIn?krogerRedirectHTML():"");
+      body+='<p class="sub">Link your Kroger account once, pick your '+(kDelivery?"Kroger Delivery":"store")+', and we add this list to your real Kroger cart. You review, pick a '+(kDelivery?"delivery time":"pickup or delivery time")+', and check out at Kroger.</p>';
       body+='<label class="sub" for="krogerZip"><strong>Your ZIP code</strong></label><div style="display:flex;gap:8px;margin:6px 0 10px"><input id="krogerZip" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="45202" value="'+escAttr(k.zip||userZip()||"")+'" style="flex:1;min-width:0;padding:12px;border:1px solid #ccc;border-radius:10px;font-size:16px"><button class="btn ghost" onclick="krogerFindStores()">Find store</button></div>';
       if(k.stores&&k.stores.length) body+='<div style="display:grid;gap:8px;margin-bottom:10px">'+k.stores.map(function(st){return '<button class="btn '+(k.locationId===st.locationId?"":"ghost")+'" style="text-align:left" onclick="krogerPickStore(\''+escAttr(st.locationId)+'\')">'+esc(st.name)+(st.address?' — '+esc(st.address):"")+'</button>'}).join("")+'</div>';
       if(k.message) body+='<div class="'+(k.ok?"okbox":"note")+'">'+esc(k.message)+'</div>';
       if(!k.connected) body+='<button class="btn" style="width:100%" onclick="krogerConnect()">Connect Kroger account</button>';
-      else body+='<div class="okbox"><strong>✓ Kroger account connected.</strong></div><button class="btn" style="width:100%" '+(k.locationId?"":"disabled ")+'onclick="krogerFillCart()">Fill my Kroger cart ('+todo.length+(todo.length===1?' item':' items')+') →</button>'+(k.locationId?"":'<p class="sub">Pick your store above first, so prices and products match your Kroger.</p>');
+      else{ var already=krogerAlreadyFilled(todo);
+        body+='<div class="okbox"><strong>✓ Kroger account connected.</strong></div><button class="btn" style="width:100%" '+((k.locationId&&!k.filling)?"":"disabled ")+'onclick="krogerFillCart()">'+(k.filling?"Filling your Kroger cart…":already?"Fill again — already filled ✓ ("+todo.length+" items)":"Fill my Kroger cart ("+todo.length+(todo.length===1?' item':' items')+") →")+'</button>'+(k.locationId?"":'<p class="sub">Pick your store above first, so prices and products match your Kroger.</p>')+(already&&!k.filling?'<p class="sub"><strong>Already filled:</strong> this exact list went into your Kroger cart '+esc(already)+'. Filling again adds duplicates — we\'ll ask first.</p>':"")+(k.lastAdded>0?'<a class="btn ghost" style="width:100%;display:block;text-align:center;box-sizing:border-box;margin-top:8px" href="https://www.kroger.com/cart">Open Kroger cart →</a><p class="sub">Opens Kroger in this tab — tap Safari\'s back button to return to <strong>Easy Cook and Shop</strong>.</p>':"");
+      }
       body+=krogerMatchesHTML(todo);
       if(k.fallbacks&&k.fallbacks.length) body+='<p class="sub" style="margin-top:12px"><strong>⚠ Budget match used</strong> — no '+esc(productPrefLabel().toLowerCase())+' option found for: '+k.fallbacks.map(function(f){return esc(f.name)}).join(", ")+'. Review in your Kroger cart.</p>';
       if(k.unmatched&&k.unmatched.length) body+='<p class="sub" style="margin-top:12px"><strong>Not matched automatically</strong> — tap to find at Kroger:</p>'+krogerSearchLinks(k.unmatched);
@@ -4209,8 +4215,46 @@ function setAldiMode(m){ state.aldiMode=m; renderHandoff(buildList()); refreshCh
    stores/products, and authorization-code for the user's cart.
    Until that function is deployed + secret set, configured=false and
    the card falls back to Kroger search links — no fake demo. */
-var krogerState={configured:null,connected:false,busy:"",message:"",ok:false,zip:"",stores:[],locationId:"",unmatched:null,fallbacks:null,checkedStatus:false,statusAt:0,matches:null,matchKey:"",matching:false,matchPromise:null,autoStoreTried:""};
-try{ krogerState.zip=localStorage.getItem("krogerZip")||""; krogerState.locationId=localStorage.getItem("krogerLocationId")||""; }catch(e){}
+var krogerState={configured:null,connected:false,busy:"",message:"",ok:false,zip:"",stores:[],locationId:"",unmatched:null,fallbacks:null,checkedStatus:false,statusAt:0,matches:null,matchKey:"",matching:false,matchPromise:null,autoStoreTried:"",matchDone:0,matchTotal:0,filling:false,lastAdded:0,redirectIn:0,redirectTimer:null,lastFillKey:"",lastFillAt:0};
+try{ krogerState.zip=localStorage.getItem("krogerZip")||""; krogerState.locationId=localStorage.getItem("krogerLocationId")||"";
+  var _lf=JSON.parse(localStorage.getItem("krogerLastFill")||"null"); if(_lf){ krogerState.lastFillKey=_lf.key||""; krogerState.lastFillAt=_lf.at||0; } }catch(e){}
+function krogerAlreadyFilled(todo){
+  if(!todo.length||!krogerState.locationId) return "";
+  if(krogerState.lastFillKey!==krogerMatchKey(todo)) return "";
+  if(Date.now()-krogerState.lastFillAt>24*3600*1000) return "";
+  var mins=Math.max(1,Math.round((Date.now()-krogerState.lastFillAt)/60000));
+  return mins<60?mins+" min ago":Math.round(mins/60)+" hr ago";
+}
+function krogerProgressHTML(){
+  var pct=krogerState.matchTotal?Math.round(100*krogerState.matchDone/krogerState.matchTotal):0;
+  var bar=krogerState.matching&&krogerState.matchTotal
+    ?'<div class="progressline"><i style="width:'+pct+'%"></i></div><p class="sub" style="margin:0">'+krogerState.matchDone+" of "+krogerState.matchTotal+" items matched ("+pct+"%)</p>"
+    :'<div class="progressline indet"><i></i></div>';
+  return '<div class="okbox" role="status" aria-live="polite"><span class="spinner"></span><strong>'+esc(krogerState.busy)+'</strong>'+bar+'<p class="sub" style="margin:6px 0 0">Keep this page open — this usually takes a few seconds.</p></div>';
+}
+function krogerRedirectHTML(){
+  return '<div class="okbox" role="status"><strong>✓ Cart filled.</strong> Opening your Kroger cart in '+krogerState.redirectIn+'…'+
+    '<p class="sub" style="margin:6px 0">At Kroger, review and check out. Tap Safari\'s <strong>back button</strong> to return to <strong>Easy Cook and Shop</strong>.</p>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" style="flex:1;text-align:center" href="https://www.kroger.com/cart">Open Kroger cart now →</a>'+
+    '<button class="btn ghost" style="flex:1" onclick="krogerCancelRedirect()">Stay here</button></div></div>';
+}
+function krogerCancelRedirect(){
+  if(krogerState.redirectTimer) clearInterval(krogerState.redirectTimer);
+  krogerState.redirectTimer=null; krogerState.redirectIn=0; krogerRefresh();
+}
+function krogerStartRedirect(){
+  krogerCancelRedirectSilent();
+  krogerState.redirectIn=4; krogerRefresh();
+  krogerState.redirectTimer=setInterval(function(){
+    krogerState.redirectIn--;
+    if(krogerState.redirectIn<=0){ krogerCancelRedirectSilent(); window.location.href="https://www.kroger.com/cart"; return; }
+    krogerRefresh();
+  },1000);
+}
+function krogerCancelRedirectSilent(){
+  if(krogerState.redirectTimer) clearInterval(krogerState.redirectTimer);
+  krogerState.redirectTimer=null; krogerState.redirectIn=0;
+}
 function krogerSearchLinks(items){
   if(!items.length) return '<p class="sub"><strong>Everything’s checked off</strong> — nothing left to add.</p>';
   return items.map(function(it){return '<div class="item"><span class="qty">×'+it.packs+'</span><span class="nm">'+esc(it.ing.n)+'</span><a class="ext" target="_blank" rel="noopener" onclick="markChecked(\''+it.id+'\')" href="https://www.kroger.com/search?query='+encodeURIComponent(prefSearchTerm(it.ing.n,"kroger"))+'">Find at Kroger →</a></div>'}).join("");
@@ -4265,13 +4309,19 @@ function krogerAutoMatch(todo){
   if(krogerState.matchKey===key&&krogerState.matches) return Promise.resolve(krogerState.matches);
   if(krogerState.matching&&krogerState.matchKey===key&&krogerState.matchPromise) return krogerState.matchPromise;
   krogerState.matching=true; krogerState.matchKey=key;
+  krogerState.matchDone=0; krogerState.matchTotal=todo.length;
+  var lastPaint=0;
+  function matchTick(){ krogerState.matchDone++;
+    var now=Date.now(); if(now-lastPaint>200||krogerState.matchDone>=krogerState.matchTotal){ lastPaint=now; krogerRefresh(); } }
+  /* All ingredients searched in parallel (not one-by-one). */
   krogerState.matchPromise=Promise.all(todo.map(function(it){
     return krogerInvoke("products",{term:state.productPref==="organic"&&!/organic/i.test(it.ing.n)?"organic "+it.ing.n:it.ing.n,
       locationId:krogerState.locationId,preference:krogerPref()}).then(function(d){
       var c=d.chosen||null, price=null;
       if(c){ var item=(c.items||[])[0]||{}, pr=item.price||{}; price=Number(pr.promo!=null?pr.promo:pr.regular); if(!isFinite(price)) price=null; }
       return {id:it.id,name:it.ing.n,packs:it.packs,upc:c?String(c.upc||c.productId||""):"",product:c?(c.description||""):"",brand:c?(c.brand||""):"",price:price,fallback:!!d.fallback};
-    }).catch(function(){ return {id:it.id,name:it.ing.n,packs:it.packs,upc:"",product:"",brand:"",price:null,fallback:false}; });
+    }).catch(function(){ return {id:it.id,name:it.ing.n,packs:it.packs,upc:"",product:"",brand:"",price:null,fallback:false}; })
+      .then(function(m){ matchTick(); return m; });
   })).then(function(matches){
     krogerState.matching=false; krogerState.matches=matches; krogerRefresh();
     return matches;
@@ -4282,7 +4332,10 @@ function krogerMatchesHTML(todo){
   if(!todo.length) return '<p class="sub"><strong>Everything\'s checked off</strong> — nothing left to add.</p>';
   if(!krogerState.locationId) return '<p class="sub">Pick your Kroger store above and we\'ll match every item to a '+esc(productPrefLabel())+' product automatically.</p>';
   krogerAutoMatch(todo);
-  if(krogerState.matching||!krogerState.matches) return '<p class="sub">Matching your list to '+esc(productPrefLabel())+' products at your Kroger…</p>';
+  if(krogerState.matching||!krogerState.matches){
+    var pct=krogerState.matchTotal?Math.round(100*krogerState.matchDone/krogerState.matchTotal):0;
+    return '<div role="status" aria-live="polite" style="margin-top:12px"><p class="sub" style="margin:0"><span class="spinner"></span>Matching your list to '+esc(productPrefLabel())+' products at your Kroger… '+krogerState.matchDone+" of "+(krogerState.matchTotal||todo.length)+'</p><div class="progressline"><i style="width:'+pct+'%"></i></div></div>';
+  }
   var total=0, priced=0;
   var rows=krogerState.matches.map(function(m){
     if(m.price!=null){ total+=m.price*m.packs; priced++; }
@@ -4315,7 +4368,11 @@ function krogerConnect(){
 }
 function krogerFillCart(){
   var todo=remainingList(buildList());
-  if(!todo.length||!krogerState.locationId) return;
+  if(!todo.length||!krogerState.locationId||krogerState.filling) return;
+  var already=krogerAlreadyFilled(todo);
+  if(already&&!window.confirm("You already filled this exact list "+already+". Filling again will add duplicates to your Kroger cart. Fill again anyway?")) return;
+  krogerCancelRedirectSilent();
+  krogerState.filling=true;
   krogerState.busy="Matching "+todo.length+" items ("+productPrefLabel().toLowerCase()+") at your Kroger…";
   krogerState.unmatched=null; krogerState.fallbacks=null; krogerState.message=""; krogerRefresh();
   /* Fill with the SAME products shown in "Matched for you": send their
@@ -4327,7 +4384,7 @@ function krogerFillCart(){
     var direct=(matches||[]).filter(function(m){return m.upc&&byId[m.id]});
     var localUnmatched=todo.filter(function(it){return !direct.some(function(m){return m.id===it.id})});
     if(!direct.length){
-      krogerState.busy=""; krogerState.ok=false; krogerState.unmatched=localUnmatched;
+      krogerState.busy=""; krogerState.filling=false; krogerState.ok=false; krogerState.unmatched=localUnmatched;
       krogerState.message="0 of "+todo.length+" items matched at this Kroger, so nothing was added. Tap Find below for each item.";
       krogerRefresh(); return;
     }
@@ -4335,23 +4392,29 @@ function krogerFillCart(){
     return krogerInvoke("fill-cart",{locationId:krogerState.locationId,preference:krogerPref(),
       items:direct.map(function(m){return {id:m.id,name:m.name,upc:m.upc,quantity:m.packs,fallback:!!m.fallback,product:m.product,brand:m.brand}}) },60000)
     .then(function(d){
-      krogerState.busy="";
+      krogerState.busy=""; krogerState.filling=false;
       var serverUnmatched=(d.unmatched||[]).map(function(id){return byId[id]}).filter(Boolean);
       var seen={}; krogerState.unmatched=localUnmatched.concat(serverUnmatched).filter(function(it){
         if(seen[it.id]) return false; seen[it.id]=true; return true; });
       krogerState.fallbacks=(d.fallbacks&&d.fallbacks.length)?d.fallbacks
         :direct.filter(function(m){return m.fallback}).map(function(m){return {id:m.id,name:m.name,product:m.product,brand:m.brand}});
       var added=(typeof d.added==="number")?d.added:direct.length-serverUnmatched.length;
-      krogerState.ok=added>0;
+      krogerState.ok=added>0; krogerState.lastAdded=added;
+      if(added>0){ krogerState.lastFillKey=krogerMatchKey(todo); krogerState.lastFillAt=Date.now();
+        try{ localStorage.setItem("krogerLastFill",JSON.stringify({key:krogerState.lastFillKey,at:krogerState.lastFillAt})); }catch(e){} }
       krogerState.message=added+" of "+todo.length+" items added to your Kroger cart."+
-        (krogerState.unmatched.length?" "+krogerState.unmatched.length+" not added — tap Find below.":"")+
-        " Open Kroger to review, pick pickup or delivery, and check out there.";
+        (krogerState.unmatched.length?" "+krogerState.unmatched.length+" not added — tap Find below.":"");
       krogerRefresh();
+      /* All added: take her to the Kroger cart (same tab, so Safari's
+         back button returns here). Partial fill stays for Find links. */
+      if(added>0&&!krogerState.unmatched.length) krogerStartRedirect();
     });
   }).catch(function(err){
-    krogerState.busy=""; krogerState.ok=false;
+    krogerState.busy=""; krogerState.filling=false; krogerState.ok=false;
     var msg=(err&&err.message)||"";
-    if(/timeout/i.test(msg)) krogerState.message="Kroger took too long to answer — check your Kroger cart before trying again, the items may already be there. Nothing was charged.";
+    if(/timeout/i.test(msg)){ krogerState.lastFillKey=krogerMatchKey(todo); krogerState.lastFillAt=Date.now();
+      try{ localStorage.setItem("krogerLastFill",JSON.stringify({key:krogerState.lastFillKey,at:krogerState.lastFillAt})); }catch(e){}
+      krogerState.message="Kroger took too long to answer — check your Kroger cart before trying again, the items may already be there. Nothing was charged."; }
     else if(/connect/i.test(msg)){ krogerState.message="Your Kroger connection expired — connect again below."; krogerState.connected=false; }
     else krogerState.message="We couldn’t fill the cart just now. Nothing was charged; try again, or use the search links.";
     krogerRefresh();
