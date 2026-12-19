@@ -5707,7 +5707,10 @@ function renderDashboard(){
     alerts.push({icon:"cart",title:"Your grocery list is ready",
       sub:stats.toBuy+(stats.toBuy===1?" item":" items")+" · approx. "+money(stats.total)+" at "+(STORES[stats.store]?STORES[stats.store].name:"your store"),
       btn:"View list →",onclick:"openGroceryWeek('"+curKey+"')"});
-  }else if(hasCur&&stats.items>0){
+  }else if(hasCur&&stats.items>0&&!fridayNudge){
+    /* No duplicate: when the Friday next-list card is showing,
+       this week's "done" card is redundant — the next list is
+       the one action. Done only shows as the sole grocery card. */
     alerts.push({icon:"check",title:"Grocery list done",
       sub:curPurchased
         ? "Purchased for this week"
