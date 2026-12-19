@@ -4157,8 +4157,8 @@ function renderHandoff(list){
   else{ /* kroger — real API via Supabase Edge Function (secret stays server-side) */
     var k=krogerState, todo=remainingList(list), body=""; krogerCheckStatus();
     if(k.busy) body='<p class="sub">'+esc(k.busy)+'</p>';
-    else if(k.configured===false) body='<p class="sub">Kroger connection isn\'t ready yet. <button class="btn ghost" onclick="krogerCheckStatus(true)">Check again</button></p>';
-    else if(k.configured===null) body='<p class="sub">Checking Kroger connection…</p>';
+    else if(k.configured===false) body='<p class="sub">'+(k.statusError?"Couldn\'t reach Kroger just now — check your connection and try again.":"Kroger connection isn\'t ready yet.")+'</p><button class="btn" style="width:100%;margin-bottom:8px" onclick="krogerCheckStatus(true)">Try again</button><button class="btn ghost" style="width:100%" onclick="krogerConnect()">Connect Kroger account</button>';
+    else if(k.configured===null) body='<p class="sub">Checking Kroger connection…</p><button class="btn ghost" style="width:100%" onclick="krogerCheckStatus(true)">Check again</button>';
     else{
       var kDelivery=krogerModeForZip(userZip())==="delivery";
       body='<p class="sub">Link your Kroger account once, pick your '+(kDelivery?"Kroger Delivery":"store")+', and we add this list to your real Kroger cart. You review, pick a '+(kDelivery?"delivery time":"pickup or delivery time")+', and check out at Kroger.</p>';
@@ -4193,10 +4193,15 @@ function krogerSearchLinks(items){
 function krogerInvoke(action,payload){
   if(!sb||!sb.functions) return Promise.reject(new Error("offline"));
   var body=Object.assign({action:action},payload||{});
-  return sb.functions.invoke("kroger",{body:body}).then(function(res){
-    if(res.error) throw res.error;
-    return res.data||{};
-  });
+  /* Hard timeout: a hung status check used to leave the card on
+     "Checking Kroger connection…" forever with no button. */
+  return Promise.race([
+    sb.functions.invoke("kroger",{body:body}).then(function(res){
+      if(res.error) throw res.error;
+      return res.data||{};
+    }),
+    new Promise(function(_,reject){ setTimeout(function(){ reject(new Error("timeout")); },10000); })
+  ]);
 }
 function krogerRefresh(){ if(state.store==="kroger"&&currentScreen==="store") renderHandoff(buildList()); }
 function krogerCheckStatus(force){
@@ -4207,10 +4212,16 @@ function krogerCheckStatus(force){
   if(!force&&Date.now()-krogerState.statusAt<15000) return;
   krogerState.statusAt=Date.now(); krogerState.checkedStatus=true;
   krogerInvoke("status").then(function(d){
-    krogerState.configured=!!d.configured; krogerState.connected=!!d.connected;
+    /* A responding function is a configured function, even if an
+       older deployed version omits the configured field. */
+    krogerState.configured=d.configured!==undefined?!!d.configured:true;
+    krogerState.connected=!!d.connected; krogerState.statusError=false;
     if(krogerState.configured) krogerAutoStore();
     krogerRefresh();
-  }).catch(function(){ krogerState.configured=null; krogerRefresh(); });
+  }).catch(function(){
+    /* Never fall back to the button-less "Checking…" state. */
+    krogerState.configured=false; krogerState.statusError=true; krogerRefresh();
+  });
 }
 function krogerAutoStore(){
   var zip=krogerState.zip||userZip();
@@ -4306,7 +4317,9 @@ function krogerHandleCallback(){
   (function attempt(){
     if(!user){ if(++tries<20) return setTimeout(attempt,500); showToast("Log in, then connect Kroger again."); return; }
     krogerState.checkedStatus=true; krogerState.busy="Finishing Kroger connection…";
-    krogerInvoke("exchange",{code:code}).then(function(){
+    krogerInvoke("exchange",{code:code,state:q.get("kroger_state")||"",redirectUri:"https://easycookandshop.com/auth/kroger/callback"})
+      .catch(function(){ return krogerInvoke("callback",{code:code,state:q.get("kroger_state")||"",redirectUri:"https://easycookandshop.com/auth/kroger/callback"}); })
+      .then(function(){
       krogerState.busy=""; krogerState.configured=true; krogerState.connected=true;
       state.store="kroger"; go("store"); showToast("Kroger account connected ✓");
     }).catch(function(){ krogerState.busy=""; showToast("Kroger connection didn’t finish — try again."); });
