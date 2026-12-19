@@ -4850,8 +4850,10 @@ function setFieldError(inputId,errorId,msg){
 /* ---------- character rules for name / email / password ----------
    Kate's security check: code-injection characters are banned in
    every account field. Allowed — name: letters, numbers, spaces.
-   Email: letters, numbers and @ . _ - . Password: letters, numbers
-   and @ ! * # $ % ^ & + = ? . , : ; - _ ~ (no spaces). Everything
+   Email: letters, numbers and @ . _ - . Password (creating):
+   letters, numbers and @ ! ? * # $ % & only (no spaces). Login
+   also accepts the previously allowed specials so existing
+   passwords are not locked out. Everything
    else is refused with the character named: backslash, < >, quotes
    ' ", backtick, pipe |, braces { }, brackets [ ], parentheses,
    slash, semicolon in name/email, and control characters — plus
@@ -4863,18 +4865,20 @@ function setFieldError(inputId,errorId,msg){
    PostgREST and row-level security on profiles — values from these
    fields are never spliced into SQL or HTML (the name is rendered
    through esc()/escAttr() wherever it appears). */
-var PW_SPECIALS="@!*#$%^&+=?.,:;-_~";
+var PW_SPECIALS="@!?*#$%&";
+var PW_SPECIALS_LOGIN="@!*#$%^&+=?.,:;-_~"; /* pre-v47 passwords */
 var PW_RULES_TEXT="at least 8 characters, at least 1 letter and 1 number";
-function isAllowedAuthChar(kind,ch){
+function isAllowedAuthChar(kind,ch,mode){
   if(/[\u0000-\u001F\u007F]/.test(ch)) return false; /* control characters */
   if(kind==="name") return /[\p{L}\p{N} ]/u.test(ch);
   if(kind==="email") return /[A-Za-z0-9@._-]/.test(ch);
-  return /[\p{L}\p{N}]/u.test(ch)||PW_SPECIALS.indexOf(ch)>-1; /* password */
+  var specials=mode==="login"?PW_SPECIALS_LOGIN:PW_SPECIALS;
+  return /[\p{L}\p{N}]/u.test(ch)||specials.indexOf(ch)>-1; /* password */
 }
-function firstBannedAuthChar(kind,value){
+function firstBannedAuthChar(kind,value,mode){
   var chars=Array.from(String(value||""));
   for(var i=0;i<chars.length;i++)
-    if(!isAllowedAuthChar(kind,chars[i])) return chars[i];
+    if(!isAllowedAuthChar(kind,chars[i],mode)) return chars[i];
   return "";
 }
 function hasInjectionPattern(value){
@@ -4889,15 +4893,15 @@ function hasInjectionPattern(value){
 function allowedAuthText(kind){
   if(kind==="name") return "only letters, numbers and spaces are allowed in your name";
   if(kind==="email") return "only letters, numbers and @ . _ - are allowed in your email";
-  return "only letters, numbers and @ ! * # $ % ^ & + = ? . , : ; - _ ~ are allowed in your password (no spaces)";
+  return "only letters, numbers and @ ! ? * # $ % & are allowed in your password (no spaces)";
 }
-function bannedAuthError(kind,value){
-  var ch=firstBannedAuthChar(kind,value);
+function bannedAuthError(kind,value,mode){
+  var ch=firstBannedAuthChar(kind,value,mode);
   if(ch){
     var shown=ch===" "?"the space":/[\u0000-\u001F\u007F]/.test(ch)?"that control character":"\u201C"+ch+"\u201D";
     return "Remove "+shown+" — "+allowedAuthText(kind)+".";
   }
-  if(hasInjectionPattern(value))
+  if(hasInjectionPattern(value)&&!(kind==="password"&&mode==="login"))
     return "Remove that — it looks like code, and "+allowedAuthText(kind)+".";
   return "";
 }
@@ -4916,7 +4920,7 @@ function authFieldError(kind,value,mode){
     return bannedAuthError(kind,v)||(isValidEmailCom(v)?"":EMAIL_ERROR);
   }
   if(!v) return "Enter your password";
-  var banned=bannedAuthError(kind,v);
+  var banned=bannedAuthError(kind,v,mode);
   if(banned) return banned;
   if(mode==="signup"){
     if(Array.from(v).length<8) return "Use a password with "+PW_RULES_TEXT+".";
@@ -4945,7 +4949,7 @@ function focusFirstInvalidField(ids){
 function authFieldInput(kind,inputId,errorId,mode){
   var input=$(inputId), err=$(errorId); if(!input) return;
   var v=kind==="password"?input.value:input.value.trim();
-  var banned=bannedAuthError(kind,v);
+  var banned=bannedAuthError(kind,v,mode);
   if(banned){ setFieldError(inputId,errorId,banned); return; }
   if(err&&err.classList.contains("show")) validateAuthField(kind,inputId,errorId,mode,true);
 }
@@ -4976,8 +4980,8 @@ function togglePasswordVisibility(inputId,btn){
 function passwordFieldHTML(id,label,autocomplete,mode){
   var hint=mode==="signup"
     ? '<p class="fieldhint" id="'+id+'Hint"><strong>Password rules:</strong> '+PW_RULES_TEXT+
-      '. You may use <strong>@ ! * # $ % ^ &amp; + = ? . , : ; - _ ~</strong>. '+
-      'Not allowed: spaces, backslash \\, &lt; &gt;, quotes, backtick, |, { } [ ] ( ) or slash.</p>'
+      '. You may use <strong>@ ! ? * # $ % &amp;</strong>. '+
+      'Not allowed: spaces or any other symbols.</p>'
     : "";
   return '<div class="field"><label for="'+id+'">'+label+'</label>'+
     '<div class="pwwrap"><input id="'+id+'" type="password" autocomplete="'+autocomplete+'" placeholder="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" required '+
