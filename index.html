@@ -223,6 +223,10 @@ footer .legallinks .downloadbtn{border:2px solid #000;background:#fff;color:#000
 .modebtns{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
 .modebtns button{flex:1;min-width:180px;border-radius:16px;border:2px solid var(--line);background:#fff;padding:15px;font-weight:800;font-size:15px}
 .modebtns button.sel{border-color:var(--green);background:var(--mint);color:var(--dark)}
+.prefbtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 4px}
+.prefbtns button{border-radius:14px;border:2px solid var(--line);background:#fff;padding:12px 6px;font-weight:800;font-size:14px;min-height:52px}
+.prefbtns button.sel{border-color:var(--green);background:var(--mint);color:var(--dark)}
+@media(max-width:540px){.prefbtns{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .checkitem{display:flex;align-items:center;gap:14px;padding:14px 6px;border-bottom:1px solid #ededed;cursor:pointer;min-height:60px}
 .checkitem input{width:30px;height:30px;accent-color:var(--green);flex:none;margin:0}
 .checkitem.done .nm{text-decoration:line-through;color:var(--mut)}
@@ -728,6 +732,7 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
 
     <h3 class="mealhead" style="margin-top:34px">Pick your store 👇</h3>
     <p class="mealsub">The price on each button is the estimated total for what’s still unchecked on your list at that store — check something off above and watch these drop. Tap a store to go there. Specialty items a store doesn’t reliably carry (like sushi nori at Aldi) split out automatically, with options to get just those at another store.</p>
+    <div id="productPref"></div>
     <div class="storebtns" id="storeButtons"></div>
     <p class="sub" style="font-size:13px">Estimated prices for this prototype. At launch: real store prices, checked at your store.</p>
     <div class="navrow">
@@ -1448,7 +1453,7 @@ var QUESTIONS = [
 
 var state = {people:4,dinners:4,breakfasts:4,types:[],equipment:["stovetop","oven","microwave"],allergies:[],dislikes:[],
   pickedDinners:[],pickedBreakfasts:[],swappedOutDinners:{},swappedOutBreakfasts:{},
-  store:"aldi",secondStore:"walmart",aldiMode:"store",checked:{},krogerStep:0,
+  store:"aldi",secondStore:"walmart",aldiMode:"store",productPref:"cheapest",checked:{},krogerStep:0,
   cooked:{},groceriesPurchased:false};
 var qIndex = 0, currentScreen = "welcome";
 var hasPlan = false, user = null, authReturn = "profile", browseFilter = "all", browseEquip = "all";
@@ -3774,19 +3779,19 @@ function renderSpecialty(list){
       var search=left.filter(function(it){return !it.ing.wid});
       if(inCart.length) action+='<a class="biglink" href="https://affil.walmart.com/cart/addToCart?items='+inCart.map(function(it){return it.ing.wid+"|"+it.packs}).join(",")+'" target="_blank" rel="noopener">Add these to my Walmart cart ('+inCart.length+(inCart.length===1?' item':' items')+') →</a>';
       action+=search.map(function(it){
-        return '<div class="item"><span class="qty">×'+it.packs+'</span><span class="nm">'+esc(it.ing.n)+'</span><a class="ext" target="_blank" rel="noopener" onclick="markChecked(\''+it.id+'\')" href="https://www.walmart.com/search?q='+encodeURIComponent(it.ing.n)+'">Find at Walmart →</a></div>';
+        return '<div class="item"><span class="qty">×'+it.packs+'</span><span class="nm">'+esc(it.ing.n)+'</span><a class="ext" target="_blank" rel="noopener" onclick="markChecked(\''+it.id+'\')" href="https://www.walmart.com/search?q='+encodeURIComponent(prefSearchTerm(it.ing.n,"walmart"))+'">Find at Walmart →</a></div>';
       }).join("");
     }else if(chosen==="publix"){
       action=left.map(function(it){
-        return '<div class="item"><span class="qty">×'+it.packs+'</span><span class="nm">'+esc(it.ing.n)+'</span><a class="ext" target="_blank" rel="noopener" onclick="markChecked(\''+it.id+'\')" href="https://www.instacart.com/store/publix/s?k='+encodeURIComponent(it.ing.n)+'">Add via Instacart →</a></div>';
+        return '<div class="item"><span class="qty">×'+it.packs+'</span><span class="nm">'+esc(it.ing.n)+'</span><a class="ext" target="_blank" rel="noopener" onclick="markChecked(\''+it.id+'\')" href="https://www.instacart.com/store/publix/s?k='+encodeURIComponent(prefSearchTerm(it.ing.n,"publix"))+'">Add via Instacart →</a></div>';
       }).join("");
     }else if(chosen==="aldi"){
       action=left.map(function(it){
-        return '<div class="item"><span class="qty">×'+it.packs+'</span><span class="nm">'+esc(it.ing.n)+'</span><a class="ext" target="_blank" rel="noopener" onclick="markChecked(\''+it.id+'\')" href="https://www.instacart.com/store/aldi/s?k='+encodeURIComponent(it.ing.n)+'">Add via Instacart →</a></div>';
+        return '<div class="item"><span class="qty">×'+it.packs+'</span><span class="nm">'+esc(it.ing.n)+'</span><a class="ext" target="_blank" rel="noopener" onclick="markChecked(\''+it.id+'\')" href="https://www.instacart.com/store/aldi/s?k='+encodeURIComponent(prefSearchTerm(it.ing.n,"aldi"))+'">Add via Instacart →</a></div>';
       }).join("");
     }else{
       action=left.map(function(it){
-        return '<div class="item"><span class="qty">×'+it.packs+'</span><span class="nm">'+esc(it.ing.n)+'</span><a class="ext" target="_blank" rel="noopener" onclick="markChecked(\''+it.id+'\')" href="https://www.kroger.com/search?query='+encodeURIComponent(it.ing.n)+'">Find at Kroger →</a></div>';
+        return '<div class="item"><span class="qty">×'+it.packs+'</span><span class="nm">'+esc(it.ing.n)+'</span><a class="ext" target="_blank" rel="noopener" onclick="markChecked(\''+it.id+'\')" href="https://www.kroger.com/search?query='+encodeURIComponent(prefSearchTerm(it.ing.n,"kroger"))+'">Find at Kroger →</a></div>';
       }).join("");
     }
     var anySporadic=spec.some(function(it){return availState(it,main)==="sporadic"});
@@ -3917,6 +3922,36 @@ function openGroceryWeek(key){
   queueSaveProfile();
   go("list");
 }
+
+/* ---------- product preference (cart / store selection) ----------
+   Cheapest / Store brand / Organic / Name brand — picked right
+   before checkout, saved to the profile, and sent to Kroger
+   matching. Other stores show it as the saved preference and
+   search links lean the same way (organic / store brand). */
+var PRODUCT_PREFS=[["cheapest","Cheapest"],["store","Store brand"],["organic","Organic"],["name","Name brand"]];
+function cleanProductPref(v){ return PRODUCT_PREFS.some(function(o){return o[0]===v})?v:"cheapest"; }
+try{ state.productPref=cleanProductPref(localStorage.getItem("productPref")); }catch(e){}
+function productPrefLabel(){ var f=PRODUCT_PREFS.filter(function(o){return o[0]===state.productPref})[0]; return f?f[1]:"Cheapest"; }
+function productPrefHTML(){
+  return '<div class="card" style="padding:16px;margin:14px 0"><strong style="font-size:17px">How should we pick your products?</strong>'+
+    '<div class="prefbtns" role="group" aria-label="Product preference">'+
+    PRODUCT_PREFS.map(function(o){return '<button type="button" class="'+(state.productPref===o[0]?"sel":"")+'" aria-pressed="'+(state.productPref===o[0])+'" onclick="setProductPref(\''+o[0]+'\')">'+o[1]+'</button>'}).join("")+
+    '</div><p class="sub" style="margin:6px 0 0">Saved to your profile. If your pick isn’t available, we use the cheapest match and flag it.</p></div>';
+}
+function renderProductPref(){ var el=$("productPref"); if(el) el.innerHTML=productPrefHTML(); }
+function setProductPref(v){
+  state.productPref=cleanProductPref(v);
+  if(user) user.productPref=state.productPref;
+  try{ localStorage.setItem("productPref",state.productPref); }catch(e){}
+  renderProductPref();
+  if(currentScreen==="store"){ lastHandoffHTML=""; renderHandoff(buildList()); refreshChecks(); }
+  queueSaveProfile();
+}
+function prefSearchTerm(name,store){
+  if(state.productPref==="organic"&&!/organic/i.test(name)) return "organic "+name;
+  if(state.productPref==="store"&&store) return ALL_STORES[store].name+" "+name;
+  return name;
+}
 function renderList(){
   if(!user){
     $("listEmpty").innerHTML=authGateHTML("list");
@@ -3935,6 +3970,7 @@ function renderList(){
     state.pickedBreakfasts.map(recipeById),
     state.cooked);
   $("listBody").innerHTML=checklistHTML(list,null);
+  renderProductPref();
   updatePurchasedBars();
   refreshChecks();
 }
@@ -3981,18 +4017,18 @@ function renderStore(){
   refreshChecks();
 }
 function renderHandoff(list){
-  var box=$("handoff"), html="";
+  var box=$("handoff"), html=productPrefHTML();
   if(state.store==="walmart"){
     var todo=remainingList(list);
     var inCart=todo.filter(function(it){return it.ing.wid});
     var search=todo.filter(function(it){return !it.ing.wid});
     var url="https://affil.walmart.com/cart/addToCart?items="+inCart.map(function(it){return it.ing.wid+"|"+it.packs}).join(",");
-    html='<div class="card"><h3 style="margin:0 0 6px;font-size:21px">Fill my Walmart cart 🛒</h3>'+
+    html+='<div class="card"><h3 style="margin:0 0 6px;font-size:21px">Fill my Walmart cart 🛒</h3>'+
       '<p class="sub">One tap adds the matched items straight into your Walmart cart. You review, pick a pickup time, and check out at Walmart.</p>'+
       '<div class="note"><strong>Start with an empty cart.</strong> Walmart adds these items on top of whatever is already in your cart.</div>'+
       (inCart.length?'<a class="biglink" href="'+url+'" target="_blank" rel="noopener">Fill my Walmart cart ('+inCart.length+(inCart.length===1?' item':' items')+') →</a>':todo.length?'<p class="sub">None of the items still on your list are matched to Walmart yet — use the search links below.</p>':'<p class="sub"><strong>Everything’s checked off</strong> — nothing left to add to your cart.</p>')+
       (search.length?'<p class="sub" style="margin-top:14px"><strong>Add these with one tap each</strong> (not matched to a Walmart product yet in this prototype):</p>'+
-        search.map(function(it){return '<div class="item"><span class="qty">×'+it.packs+'</span><span class="nm">'+esc(it.ing.n)+'</span><a class="ext" target="_blank" rel="noopener" onclick="markChecked(\''+it.id+'\')" href="https://www.walmart.com/search?q='+encodeURIComponent(it.ing.n)+'">Find at Walmart →</a></div>'}).join(""):'')+
+        search.map(function(it){return '<div class="item"><span class="qty">×'+it.packs+'</span><span class="nm">'+esc(it.ing.n)+'</span><a class="ext" target="_blank" rel="noopener" onclick="markChecked(\''+it.id+'\')" href="https://www.walmart.com/search?q='+encodeURIComponent(prefSearchTerm(it.ing.n,"walmart"))+'">Find at Walmart →</a></div>'}).join(""):'')+
       '</div>';
   }
   else if(state.store==="aldi"){
@@ -4003,13 +4039,13 @@ function renderHandoff(list){
     var specLeft=specialtyItems(remainingList(list),"aldi").length;
     var splitLine=specLeft?'<p class="sub"><strong>'+specLeft+' specialty '+(specLeft===1?'item isn’t':'items aren’t')+' reliably at Aldi</strong> — see the section right below to get '+(specLeft===1?'it':'them')+' at Walmart, Publix, or Kroger.</p>':'';
     if(mode==="store"){
-      html=head+'<p class="sub">Use the <strong>Aldi checklist</strong> right below — big checkboxes, grouped by section, so you can tick things off as they land in your cart.</p>'+splitLine+'</div>';
+      html+=head+'<p class="sub">Use the <strong>Aldi checklist</strong> right below — big checkboxes, grouped by section, so you can tick things off as they land in your cart.</p>'+splitLine+'</div>';
     }else{
       var aldiLeft=storeItems(remainingList(list),"aldi");
-      html=head+'<p class="sub">Tap an item, tap <strong>Add</strong> in Instacart, come back for the next one — it checks itself off below. (One-tap whole-list Instacart links arrive when Instacart reopens its developer program.)</p>'+splitLine+
+      html+=head+'<p class="sub">Tap an item, tap <strong>Add</strong> in Instacart, come back for the next one — it checks itself off below. (One-tap whole-list Instacart links arrive when Instacart reopens its developer program.)</p>'+splitLine+
         (aldiLeft.length?aldiLeft.map(function(it){
           return '<div class="item"><span class="qty">×'+it.packs+'</span><span><span class="nm">'+esc(it.ing.n)+'</span><br><span class="pk">'+esc(it.ing.p)+'</span></span>'+
-          '<a class="ext" target="_blank" rel="noopener" onclick="markChecked(\''+it.id+'\')" href="https://www.instacart.com/store/aldi/s?k='+encodeURIComponent(it.ing.n)+'">Add on Instacart →</a></div>';
+          '<a class="ext" target="_blank" rel="noopener" onclick="markChecked(\''+it.id+'\')" href="https://www.instacart.com/store/aldi/s?k='+encodeURIComponent(prefSearchTerm(it.ing.n,"aldi"))+'">Add on Instacart →</a></div>';
         }).join(""):'<p class="sub"><strong>Everything’s checked off</strong> — nothing left to add.</p>')+'</div>';
     }
   }
@@ -4024,9 +4060,10 @@ function renderHandoff(list){
       if(k.message) body+='<div class="'+(k.ok?"okbox":"note")+'">'+esc(k.message)+'</div>';
       if(!k.connected) body+='<button class="btn" style="width:100%" onclick="krogerConnect()">Connect Kroger account</button>';
       else body+='<div class="okbox"><strong>✓ Kroger account connected.</strong></div><button class="btn" style="width:100%" '+(k.locationId?"":"disabled ")+'onclick="krogerFillCart()">Fill my Kroger cart ('+todo.length+(todo.length===1?' item':' items')+') →</button>'+(k.locationId?"":'<p class="sub">Pick your store above first, so prices and products match your Kroger.</p>');
+      if(k.fallbacks&&k.fallbacks.length) body+='<p class="sub" style="margin-top:12px"><strong>⚠ Cheapest match used</strong> — no '+esc(productPrefLabel().toLowerCase())+' option found for: '+k.fallbacks.map(function(f){return esc(f.name)}).join(", ")+'. Review in your Kroger cart.</p>';
       if(k.unmatched&&k.unmatched.length) body+='<p class="sub" style="margin-top:12px"><strong>Not matched automatically</strong> — tap to find at Kroger:</p>'+krogerSearchLinks(k.unmatched);
     }
-    html='<div class="card"><h3 style="margin:0 0 6px;font-size:21px">Fill my Kroger cart</h3>'+body+'</div>';
+    html+='<div class="card"><h3 style="margin:0 0 6px;font-size:21px">Fill my Kroger cart</h3>'+body+'</div>';
   }
   if(html!==lastHandoffHTML){ lastHandoffHTML=html; box.innerHTML=html; }
 }
@@ -4039,11 +4076,11 @@ function setAldiMode(m){ state.aldiMode=m; renderHandoff(buildList()); refreshCh
    stores/products, and authorization-code for the user's cart.
    Until that function is deployed + secret set, configured=false and
    the card falls back to Kroger search links — no fake demo. */
-var krogerState={configured:null,connected:false,busy:"",message:"",ok:false,zip:"",stores:[],locationId:"",unmatched:null,checkedStatus:false};
+var krogerState={configured:null,connected:false,busy:"",message:"",ok:false,zip:"",stores:[],locationId:"",unmatched:null,fallbacks:null,checkedStatus:false};
 try{ krogerState.zip=localStorage.getItem("krogerZip")||""; krogerState.locationId=localStorage.getItem("krogerLocationId")||""; }catch(e){}
 function krogerSearchLinks(items){
   if(!items.length) return '<p class="sub"><strong>Everything’s checked off</strong> — nothing left to add.</p>';
-  return items.map(function(it){return '<div class="item"><span class="qty">×'+it.packs+'</span><span class="nm">'+esc(it.ing.n)+'</span><a class="ext" target="_blank" rel="noopener" onclick="markChecked(\''+it.id+'\')" href="https://www.kroger.com/search?query='+encodeURIComponent(it.ing.n)+'">Find at Kroger →</a></div>'}).join("");
+  return items.map(function(it){return '<div class="item"><span class="qty">×'+it.packs+'</span><span class="nm">'+esc(it.ing.n)+'</span><a class="ext" target="_blank" rel="noopener" onclick="markChecked(\''+it.id+'\')" href="https://www.kroger.com/search?query='+encodeURIComponent(prefSearchTerm(it.ing.n,"kroger"))+'">Find at Kroger →</a></div>'}).join("");
 }
 function krogerInvoke(action,payload){
   if(!sb||!sb.functions) return Promise.reject(new Error("offline"));
@@ -4084,12 +4121,13 @@ function krogerConnect(){
 function krogerFillCart(){
   var todo=remainingList(buildList());
   if(!todo.length||!krogerState.locationId) return;
-  krogerState.busy="Matching "+todo.length+" items at your Kroger and filling your cart…"; krogerState.unmatched=null; krogerRefresh();
-  krogerInvoke("fill-cart",{locationId:krogerState.locationId,items:todo.map(function(it){return {id:it.id,name:it.ing.n,pack:it.ing.p,quantity:it.packs}})})
+  krogerState.busy="Matching "+todo.length+" items ("+productPrefLabel().toLowerCase()+") at your Kroger and filling your cart…"; krogerState.unmatched=null; krogerState.fallbacks=null; krogerRefresh();
+  krogerInvoke("fill-cart",{locationId:krogerState.locationId,preference:state.productPref,items:todo.map(function(it){return {id:it.id,name:it.ing.n,pack:it.ing.p,quantity:it.packs}})})
   .then(function(d){
     krogerState.busy="";
     var byId={}; todo.forEach(function(it){byId[it.id]=it});
     krogerState.unmatched=(d.unmatched||[]).map(function(id){return byId[id]}).filter(Boolean);
+    krogerState.fallbacks=d.fallbacks||[];
     krogerState.ok=(d.added||0)>0;
     krogerState.message=(d.added||0)+" of "+todo.length+" items added to your Kroger cart. Open Kroger to review, pick pickup or delivery, and check out there."+(krogerState.unmatched.length?" "+krogerState.unmatched.length+" need a tap below.":"");
     krogerRefresh();
@@ -4892,7 +4930,8 @@ function answersFromState(){
   return {people:state.people,dinners:state.dinners,breakfasts:state.breakfasts,
     types:state.types.slice(),equipment:state.equipment.slice(),
     allergies:state.allergies.slice(),dislikes:state.dislikes.slice(),
-    store:(user&&user.store)||"",budget:(user&&user.budget)||0};
+    store:(user&&user.store)||"",budget:(user&&user.budget)||0,
+    productPref:cleanProductPref((user&&user.productPref)||state.productPref)};
 }
 function profilePayload(){
   syncActiveWeek();
@@ -4965,6 +5004,7 @@ function cleanSavedAnswers(a){
     allergies:pick(a.allergies,q.allergies||[]),
     dislikes:pick(a.dislikes,q.dislikes||[]),
     store:typeof a.store==="string"?a.store:"",
+    productPref:cleanProductPref(a.productPref),
     budget:(function(v){ v=parseFloat(v); return isNaN(v)||v<=0?0:Math.min(10000,Math.round(v)); })(a.budget)};
 }
 /* Cooked flags only ever for meals actually in that week. */
@@ -5025,13 +5065,15 @@ function hydrateProfile(authUser,row,opts){
     equipment:Array.isArray(answers.equipment)?answers.equipment.slice():state.equipment.slice(),
     allergies:Array.isArray(answers.allergies)?answers.allergies.slice():[],
     dislikes:Array.isArray(answers.dislikes)?answers.dislikes.slice():[],
-    store:answers.store||"",budget:answers.budget||0,
+    store:answers.store||"",budget:answers.budget||0,productPref:cleanProductPref(answers.productPref),
     favorites:validIds(row&&row.favorites)};
   if(fresh){
     user.people=fresh.people; user.dinners=fresh.dinners; user.breakfasts=fresh.breakfasts;
     user.types=fresh.types; user.equipment=fresh.equipment;
     user.allergies=fresh.allergies; user.dislikes=fresh.dislikes;
   }
+  state.productPref=user.productPref;
+  try{ localStorage.setItem("productPref",state.productPref); }catch(e){}
   applyProfileToState();
   var needsSave=!row||!!fresh;
   /* Saved dated weeks, keyed by Monday. A profile from before weekly

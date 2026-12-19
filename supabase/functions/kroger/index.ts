@@ -79,6 +79,69 @@ async function saveTokens(userId: string, t: Record<string, unknown>) {
   });
 }
 
+
+// ---- product preference: cheapest | store | organic | name ----
+// Rank Kroger results for one ingredient. Preference filter first
+// (store brand / organic / name brand), then relevance (ingredient
+// words in the description), then lowest price. No match for the
+// preference -> cheapest relevant match, flagged as fallback.
+type Pref = "cheapest" | "store" | "organic" | "name";
+const cleanPref = (v: unknown): Pref =>
+  (["cheapest", "store", "organic", "name"].includes(String(v)) ? String(v) : "cheapest") as Pref;
+const STORE_BRANDS = [
+  "kroger", "private selection", "simple truth", "heritage farm", "luvsome",
+  "abound", "comforts", "big k", "psst", "snowy's", "snowys", "market fresh",
+  "deli fresh", "bakery fresh", "farm fresh", "home sense", "kroger brand",
+];
+function prodText(p: Record<string, any>) {
+  return `${p.brand ?? ""} ${p.description ?? ""}`.toLowerCase();
+}
+function isStoreBrand(p: Record<string, any>) {
+  const brand = String(p.brand ?? "").trim().toLowerCase();
+  return STORE_BRANDS.some((b) => brand === b || brand.startsWith(b + " ") || prodText(p).includes(b));
+}
+function isOrganic(p: Record<string, any>) {
+  return /\borganic\b/.test(prodText(p));
+}
+function prodPrice(p: Record<string, any>): number {
+  const item = (p.items ?? [])[0] ?? {};
+  const price = item.price ?? {};
+  const v = Number(price.promo ?? price.regular ?? item.promoPrice ?? item.regularPrice);
+  return Number.isFinite(v) && v > 0 ? v : Number.POSITIVE_INFINITY;
+}
+function relevance(p: Record<string, any>, term: string): number {
+  const text = prodText(p);
+  const stop = new Set(["the", "and", "with", "pack", "fresh", "frozen"]);
+  const words = term.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/)
+    .filter((w) => w.length > 2 && !stop.has(w));
+  if (!words.length) return 0;
+  return words.filter((w) => text.includes(w.replace(/s$/, ""))).length;
+}
+function pickProduct(products: Record<string, any>[], term: string, pref: Pref) {
+  const usable = products.filter((p) => p.upc || p.productId);
+  if (!usable.length) return null;
+  const scored = usable.map((p, i) => ({ p, i, rel: relevance(p, term), price: prodPrice(p) }));
+  const maxRel = Math.max(...scored.map((x) => x.rel));
+  // Relevant tier: keep near-best word matches so "cheapest" never
+  // grabs an unrelated tiny item that merely shares one word.
+  const tier = scored.filter((x) => x.rel >= maxRel);
+  const byPrice = (a: typeof scored[0], b: typeof scored[0]) =>
+    (a.price - b.price) || (b.rel - a.rel) || (a.i - b.i);
+  if (pref === "cheapest") return { chosen: [...tier].sort(byPrice)[0].p, fallback: false };
+  const prefMatch = (x: typeof scored[0]) =>
+    pref === "store" ? isStoreBrand(x.p)
+    : pref === "organic" ? isOrganic(x.p)
+    : !isStoreBrand(x.p) && String(x.p.brand ?? "").trim() !== "";
+  // Best relevance first; only widen one word if the preference
+  // has no match there (e.g. organic "chicken" without "breast").
+  for (const floor of [maxRel, maxRel - 1]) {
+    if (floor < 1) continue;
+    const match = scored.filter((x) => x.rel >= floor && prefMatch(x));
+    if (match.length) return { chosen: [...match].sort(byPrice)[0].p, fallback: false };
+  }
+  return { chosen: [...tier].sort(byPrice)[0].p, fallback: true };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method" }, 405);
@@ -104,10 +167,14 @@ Deno.serve(async (req) => {
       }
       case "products": {
         if (!configured) return json({ error: "not configured" }, 503);
-        const q = new URLSearchParams({ "filter.term": String(body.term ?? ""), "filter.limit": "5" });
+        const term = String(body.term ?? "");
+        const pref = cleanPref(body.preference);
+        const q = new URLSearchParams({ "filter.term": term, "filter.limit": "20" });
         if (body.locationId) q.set("filter.locationId", String(body.locationId));
         const d = await krogerGet(`/products?${q}`, await getAppToken());
-        return json({ products: d.data ?? [] });
+        const pick = pickProduct(d.data ?? [], term, pref);
+        return json({ products: d.data ?? [], preference: pref,
+          chosen: pick?.chosen ?? null, fallback: pick?.fallback ?? false });
       }
       case "auth-url": {
         if (!configured) return json({ error: "not configured" }, 503);
@@ -133,15 +200,22 @@ Deno.serve(async (req) => {
         const locationId = String(body.locationId ?? "");
         const items = Array.isArray(body.items) ? body.items.slice(0, 60) : [];
         const appTok = await getAppToken();
+        const pref = cleanPref(body.preference);
         const cartItems: { upc: string; quantity: number; modality: string }[] = [];
         const unmatched: string[] = [];
+        const fallbacks: { id: string; name: string; product: string; brand: string }[] = [];
         for (const it of items) {
           try {
-            const q = new URLSearchParams({ "filter.term": String(it.name), "filter.limit": "5" });
+            const term = pref === "organic" && !/organic/i.test(String(it.name))
+              ? `organic ${it.name}` : String(it.name);
+            const q = new URLSearchParams({ "filter.term": term, "filter.limit": "20" });
             if (locationId) q.set("filter.locationId", locationId);
             const d = await krogerGet(`/products?${q}`, appTok);
-            const first = (d.data ?? []).find((p: Record<string, any>) => p.upc || p.productId);
-            if (!first) { unmatched.push(String(it.id)); continue; }
+            const pick = pickProduct(d.data ?? [], String(it.name), pref);
+            if (!pick) { unmatched.push(String(it.id)); continue; }
+            const first = pick.chosen;
+            if (pick.fallback) fallbacks.push({ id: String(it.id), name: String(it.name),
+              product: String(first.description ?? ""), brand: String(first.brand ?? "") });
             cartItems.push({
               upc: String(first.upc ?? first.productId),
               quantity: Math.max(1, Math.min(20, Number(it.quantity) || 1)),
@@ -157,7 +231,7 @@ Deno.serve(async (req) => {
           });
           if (!res.ok) return json({ error: `kroger cart ${res.status}` }, 502);
         }
-        return json({ added: cartItems.length, unmatched });
+        return json({ added: cartItems.length, unmatched, fallbacks, preference: pref });
       }
       default:
         return json({ error: "unknown action" }, 400);
