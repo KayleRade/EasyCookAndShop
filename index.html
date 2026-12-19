@@ -4409,7 +4409,7 @@ function krogerAutoStore(){
     krogerRefresh();
   }).catch(function(){});
 }
-function krogerMatchKey(todo){ return krogerState.locationId+"|"+state.productPref+"|"+todo.map(function(it){return it.id+"x"+it.packs}).join(","); }
+function krogerMatchKey(todo){ return "csp2|"+krogerState.locationId+"|"+state.productPref+"|"+todo.map(function(it){return it.id+"x"+it.packs}).join(","); }
 function krogerAutoMatch(todo){
   if(!krogerState.configured||!krogerState.locationId||!todo.length) return Promise.resolve(krogerState.matches||[]);
   var key=krogerMatchKey(todo);
@@ -4510,7 +4510,7 @@ function krogerFillCart(){
       krogerState.ok=added>0; krogerState.lastAdded=added;
       if(added>0){ krogerState.lastFillKey=krogerMatchKey(todo); krogerState.lastFillAt=Date.now();
         try{ localStorage.setItem("krogerLastFill",JSON.stringify({key:krogerState.lastFillKey,at:krogerState.lastFillAt})); }catch(e){} }
-      krogerState.message=added+" of "+todo.length+" items sent to Kroger pickup. Set Kroger pickup to this same store, then check the cart count."+
+      krogerState.message=added+" of "+todo.length+" items sent one-by-one to Kroger pickup. Check cart count — Kroger may still drop unavailable items."+
         (krogerState.unmatched.length?" "+krogerState.unmatched.length+" not added — tap Find below.":"");
       krogerRefresh();
       /* All added: take her to the Kroger cart (same tab, so Safari's

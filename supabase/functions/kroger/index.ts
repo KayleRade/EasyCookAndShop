@@ -119,6 +119,10 @@ function relevance(p: Record<string, any>, term: string): number {
   if (!words.length) return 0;
   return words.filter((w) => text.includes(w.replace(/s$/, ""))).length;
 }
+function fulfill(p: Record<string, any>) {
+  const f = ((p.items ?? [])[0] ?? {}).fulfillment ?? {};
+  return {curbside:f.curbside===true,delivery:f.delivery===true,instore:f.instore===true,shiptohome:f.shiptohome===true,raw:Object.keys(f)};
+}
 function pickupOk(p: Record<string, any>): boolean {
   const f = ((p.items ?? [])[0] ?? {}).fulfillment ?? {};
   // Cart add is PICKUP modality. Products not curbside-available at the
@@ -180,10 +184,12 @@ Deno.serve(async (req) => {
         if (!configured) return json({ error: "not configured" }, 503);
         const term = String(body.term ?? "");
         const pref = cleanPref(body.preference);
-        const q = new URLSearchParams({ "filter.term": term, "filter.limit": "20" });
+        const q = new URLSearchParams({ "filter.term": term, "filter.limit": "20", "filter.fulfillment": "csp" });
         if (body.locationId) q.set("filter.locationId", String(body.locationId));
-        const d = await krogerGet(`/products?${q}`, await getAppToken());
+        let d = await krogerGet(`/products?${q}`, await getAppToken());
+        if(!(d.data??[]).length){ q.delete("filter.fulfillment"); d = await krogerGet(`/products?${q}`, await getAppToken()); }
         const pick = pickProduct(d.data ?? [], term, pref);
+        console.log(JSON.stringify({event:"match",term,locationId:String(body.locationId??""),results:(d.data??[]).length,chosen:pick?.chosen?.upc??null,fulfillment:pick?fulfill(pick.chosen):null,stock:((pick?.chosen?.items??[])[0]??{}).inventory?.stockLevel??null}));
         return json({ products: d.data ?? [], preference: pref,
           chosen: pick?.chosen ?? null, fallback: pick?.fallback ?? false,
           pickup: pick ? pickupOk(pick.chosen) : false });
@@ -230,13 +236,22 @@ Deno.serve(async (req) => {
           addedIds.push(id);
         };
         const toSearch: Record<string, any>[] = [];
+        const appTok0 = await getAppToken();
         for (const it of items) {
-          const upc = String(it.upc ?? it.productId ?? "").trim();
-          if (/^[A-Za-z0-9-]{6,20}$/.test(upc)) {
-            direct++;
-            addLine(String(it.id), upc, it.quantity);
-            if (it.fallback) fallbacks.push({ id: String(it.id), name: String(it.name ?? ""),
-              product: String(it.product ?? ""), brand: String(it.brand ?? "") });
+          const upc = String(it.upc ?? it.productId ?? "").trim().padStart(13,"0");
+          if (/^\d{13}$/.test(upc) && locationId) {
+            // Re-verify direct UPC at this store: cached matches may be
+            // non-curbside and Kroger silently drops them (204).
+            try {
+              const q=new URLSearchParams({"filter.locationId":locationId});
+              const d=await krogerGet(`/products/${upc}?${q}`,appTok0);
+              const prod=(d.data??[])[0];
+              console.log(JSON.stringify({event:"verify-upc",id:String(it.id),upc,found:Boolean(prod),fulfillment:prod?fulfill(prod):null,stock:((prod?.items??[])[0]??{}).inventory?.stockLevel??null}));
+              if(prod && pickupOk(prod)){ direct++; addLine(String(it.id),upc,it.quantity); continue; }
+            } catch(e){ console.log(JSON.stringify({event:"verify-upc-error",upc,error:String(e)})); }
+            toSearch.push(it); // re-match with csp filter
+          } else if (/^[A-Za-z0-9-]{6,20}$/.test(upc)) {
+            direct++; addLine(String(it.id), upc, it.quantity);
           } else toSearch.push(it);
         }
         if (toSearch.length) {
@@ -246,9 +261,11 @@ Deno.serve(async (req) => {
             try {
               const term = pref === "organic" && !/organic/i.test(String(it.name))
                 ? `organic ${it.name}` : String(it.name);
-              const q = new URLSearchParams({ "filter.term": term, "filter.limit": "20" });
+              const q = new URLSearchParams({ "filter.term": term, "filter.limit": "20", "filter.fulfillment": "csp" });
               if (locationId) q.set("filter.locationId", locationId);
-              const d = await krogerGet(`/products?${q}`, appTok);
+              let d = await krogerGet(`/products?${q}`, appTok);
+              if(!(d.data??[]).length){ q.delete("filter.fulfillment"); d=await krogerGet(`/products?${q}`,appTok); }
+              console.log(JSON.stringify({event:"rematch",id:String(it.id),term,results:(d.data??[]).length}));
               const pick = pickProduct(d.data ?? [], String(it.name), pref);
               if (!pick) { unmatched.push(String(it.id)); return; }
               if (pick.fallback) fallbacks.push({ id: String(it.id), name: String(it.name),
@@ -263,24 +280,21 @@ Deno.serve(async (req) => {
           locationId, modality: "PICKUP",
           upcs: cartItems.map((c) => `${c.upc}x${c.quantity}`) }));
         let cartStatus: number | null = null;
-        if (cartItems.length) {
+        const perItem: {upc:string;status:number}[] = [];
+        for (const line of cartItems) {
           const res = await fetch(`${KROGER}/cart/add`, {
             method: "PUT",
             headers: { Authorization: `Bearer ${userToken}`, "Content-Type": "application/json" },
-            body: JSON.stringify({ items: cartItems }),
+            body: JSON.stringify({ items: [line] }),
           });
           cartStatus = res.status;
-          console.log(JSON.stringify({ event: "fill-cart-result", cartStatus,
-            added: addedIds.length, unmatched: unmatched.length }));
-          if (!res.ok) {
-            const detail = (await res.text().catch(() => "")).slice(0, 300);
-            console.log(JSON.stringify({ event: "fill-cart-error", cartStatus, detail }));
-            return json({ error: `kroger cart ${res.status}`, cartStatus, detail,
-              added: 0, unmatched: items.map((it: Record<string, any>) => String(it.id)) }, 502);
-          }
+          perItem.push({upc:line.upc,status:res.status});
+          console.log(JSON.stringify({event:"cart-add-one",upc:line.upc,qty:line.quantity,modality:line.modality,status:res.status}));
+          if(!res.ok) console.log(JSON.stringify({event:"cart-add-one-error",upc:line.upc,detail:(await res.text().catch(()=>"")).slice(0,300)}));
         }
+        console.log(JSON.stringify({event:"fill-cart-result",cartStatus,added:addedIds.length,unmatched:unmatched.length,perItem}));
         return json({ added: addedIds.length, addedIds, cartLines: cartItems.length,
-          cartStatus, direct, searched, unmatched, fallbacks, preference: pref });
+          cartStatus, direct, searched, unmatched, fallbacks, perItem, preference: pref });
       }
       default:
         return json({ error: "unknown action" }, 400);
