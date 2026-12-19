@@ -732,6 +732,7 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
 
     <h3 class="mealhead" style="margin-top:34px">Pick your store 👇</h3>
     <p class="mealsub">The price on each button is the estimated total for what’s still unchecked on your list at that store — check something off above and watch these drop. Tap a store to go there. Specialty items a store doesn’t reliably carry (like sushi nori at Aldi) split out automatically, with options to get just those at another store.</p>
+    <div id="zipBar"></div>
     <div id="productPref"></div>
     <div class="storebtns" id="storeButtons"></div>
     <p class="sub" style="font-size:13px">Estimated prices for this prototype. At launch: real store prices, checked at your store.</p>
@@ -1453,7 +1454,7 @@ var QUESTIONS = [
 
 var state = {people:4,dinners:4,breakfasts:4,types:[],equipment:["stovetop","oven","microwave"],allergies:[],dislikes:[],
   pickedDinners:[],pickedBreakfasts:[],swappedOutDinners:{},swappedOutBreakfasts:{},
-  store:"aldi",secondStore:"walmart",aldiMode:"store",productPref:"cheapest",checked:{},krogerStep:0,
+  store:"aldi",secondStore:"walmart",aldiMode:"store",productPref:"cheapest",zip:"",checked:{},krogerStep:0,
   cooked:{},groceriesPurchased:false};
 var qIndex = 0, currentScreen = "welcome";
 var hasPlan = false, user = null, authReturn = "profile", browseFilter = "all", browseEquip = "all";
@@ -3640,7 +3641,7 @@ function secondStoreOptions(list,mainStore){
   var spec=specialtyItems(list,mainStore);
   if(!spec.length) return [];
   return Object.keys(ALL_STORES).filter(function(st){
-    return st!==mainStore&&spec.every(function(it){return carriesAt(it,st)});
+    return st!==mainStore&&storeAvailable(st,userZip())&&spec.every(function(it){return carriesAt(it,st)});
   }).map(function(st){ return {store:st,total:specialtyTotal(list,mainStore,st),
     sporadic:spec.some(function(it){return availState(it,st)==="sporadic"})}; })
     .sort(function(x,y){return x.total-y.total});
@@ -3722,11 +3723,12 @@ function updateStoreTotals(list){
     split[st]=(left&&opts.length)?{count:left,best:opts[0]}:null;
     combined[st]=totals[st]+(split[st]?split[st].best.total:0);
   });
-  var min=Math.min(combined.aldi,combined.kroger,combined.walmart);
-  var cheapest=Object.keys(combined).sort(function(a,b){return combined[a]-combined[b]})[0];
+  var visible=visibleMainStores();
+  var min=Math.min.apply(null,visible.map(function(st){return combined[st]}));
+  var cheapest=visible.slice().sort(function(a,b){return combined[a]-combined[b]})[0];
   var nothingLeft=remainingList(list).length===0;
   if($("storeButtons")){
-    var buttonsHTML=Object.keys(STORES).map(function(s){
+    var buttonsHTML=visible.map(function(s){
       var isCheapest=!nothingLeft&&combined[s]-min<0.005;
       var badge=nothingLeft?'<span class="badge">✓ Nothing left to buy</span>'
         :isCheapest?'<span class="badge">★ Cheapest</span>'
@@ -3735,9 +3737,9 @@ function updateStoreTotals(list){
       return '<button class="storebtn'+(isCheapest?" cheapest":"")+'" onclick="openStore(\''+s+'\')">'+
         '<span style="display:flex;gap:6px;flex-wrap:wrap">'+badge+
         (user&&user.store===s?'<span class="badge soft">Your usual store</span>':'')+'</span>'+
-        '<span class="sname">'+STORES[s].name+'</span>'+
+        '<span class="sname">'+(s==="kroger"&&krogerModeForZip(userZip())==="delivery"?"Kroger Delivery":STORES[s].name)+'</span>'+
         '<span class="stotal">'+money(totals[s])+' <small>'+(split[s]?'at '+STORES[s].name:(checkedCount?'still to buy':'estimated total'))+'</small></span>'+
-        '<p>'+STORES[s].how+splitNote+(checkedCount?'<br><strong>'+checkedCount+(checkedCount===1?' item':' items')+' checked off — already removed</strong>':'')+'</p>'+
+        '<p>'+(s==="kroger"&&krogerModeForZip(userZip())==="delivery"?"Delivered to your door — fill your Kroger Delivery cart":STORES[s].how)+splitNote+(checkedCount?'<br><strong>'+checkedCount+(checkedCount===1?' item':' items')+' checked off — already removed</strong>':'')+'</p>'+
         '<span class="go">'+STORES[s].go+'</span></button>';
     }).join("");
     if(buttonsHTML!==lastStoreButtonsHTML){ lastStoreButtonsHTML=buttonsHTML; $("storeButtons").innerHTML=buttonsHTML; }
@@ -3923,6 +3925,100 @@ function openGroceryWeek(key){
   go("list");
 }
 
+
+/* ---------- ZIP code + store availability ----------
+   ZIP is asked at signup, saved in profile answers, editable in
+   Profile and on the store picker. Stores auto-filter:
+   - Kroger: pickup where a Kroger-family store operates; Delivery
+     where Kroger's Locations API returns a delivery/fulfillment
+     location for the ZIP; hidden where neither. NOTE Dec 2026:
+     Kroger Delivery in Florida (Groveland/Tampa/Jacksonville)
+     closed Jan-Feb 2026, so Florida ZIPs hide Kroger except the
+     Harris Teeter area near Fernandina Beach (32034).
+   - Aldi: hidden in western ZIPs (no Aldi stores there).
+   - Walmart: shown everywhere in the US.
+   - Publix (second store only): Southeast only.
+   Heuristic is instant; when the Kroger Edge Function is live its
+   locations result for the saved ZIP overrides the Kroger guess. */
+function cleanZip(v){ v=String(v||"").replace(/\D/g,"").slice(0,5); return v.length===5?v:""; }
+function userZip(){ return cleanZip((user&&user.zip)||state.zip||localStorage.getItem("zip")||""); }
+try{ state.zip=cleanZip(localStorage.getItem("zip")||localStorage.getItem("krogerZip")); }catch(e){}
+var krogerZipCheck={zip:"",mode:null}; /* mode: pickup|delivery|none from API */
+function krogerModeForZip(zip){
+  zip=cleanZip(zip); if(!zip) return "unknown";
+  if(krogerZipCheck.zip===zip&&krogerZipCheck.mode) return krogerZipCheck.mode;
+  var z3=parseInt(zip.slice(0,3),10);
+  if(zip==="32034") return "pickup"; /* Harris Teeter Fernandina Beach */
+  if(z3>=320&&z3<=349) return "none"; /* Florida: no stores, Delivery closed 2026 */
+  if(z3<150) return "none"; /* New England / NY / NJ: no Kroger family */
+  if(z3>=150&&z3<=196) return "none"; /* PA/DE mostly none */
+  if(z3>=197&&z3<=199) return "none";
+  if(z3>=550&&z3<=567) return "none"; /* MN */
+  if(z3>=570&&z3<=588) return "none"; /* SD/ND */
+  if(z3>=590&&z3<=599) return "none"; /* MT */
+  if(z3>=680&&z3<=693) return "none"; /* NE */
+  if(z3>=820&&z3<=831) return "none"; /* WY */
+  if(z3>=967&&z3<=969) return "none"; /* HI */
+  return "pickup";
+}
+function storeAvailable(store,zip){
+  zip=cleanZip(zip); if(!zip) return true;
+  var z3=parseInt(zip.slice(0,3),10);
+  if(store==="kroger") return krogerModeForZip(zip)!=="none";
+  if(store==="aldi") return z3<800; /* no Aldi in Mountain/Pacific ZIPs */
+  if(store==="publix") return (z3>=300&&z3<=349)||(z3>=350&&z3<=369)||(z3>=370&&z3<=385)||(z3>=290&&z3<=299)||(z3>=270&&z3<=289)||(z3>=200&&z3<=246);
+  return true; /* walmart */
+}
+function visibleMainStores(){ return Object.keys(STORES).filter(function(st){return storeAvailable(st,userZip())}); }
+function setZip(v,quiet){
+  var zip=cleanZip(v); if(!zip) return false;
+  state.zip=zip; if(user) user.zip=zip;
+  try{ localStorage.setItem("zip",zip); localStorage.setItem("krogerZip",zip); }catch(e){}
+  if(typeof krogerState!=="undefined"){ krogerState.zip=zip; }
+  krogerZipCheck={zip:"",mode:null};
+  queueSaveProfile();
+  if(!quiet) showToast("ZIP saved — stores near "+zip+" ✓");
+  return true;
+}
+function saveZipFrom(id){
+  var el=$(id), zip=el?cleanZip(el.value):"";
+  if(!zip){ showToast("Enter a 5-digit ZIP code"); if(el) el.focus(); return; }
+  setZip(zip);
+  lastStoreButtonsHTML=""; lastHandoffHTML=""; lastSpecialtyHTML="";
+  if(currentScreen==="list") renderList();
+  else if(currentScreen==="profile") renderProfile();
+  else if(currentScreen==="store") renderStore();
+}
+function zipBarHTML(){
+  var zip=userZip();
+  var note="";
+  if(zip){
+    var km=krogerModeForZip(zip);
+    note=km==="delivery"?"Kroger Delivery serves "+zip+" — no store needed."
+      :km==="pickup"?"Showing stores near "+zip+"."
+      :"No Kroger near "+zip+" — showing your other stores.";
+  } else note="Add your ZIP and we’ll only show stores near you.";
+  return '<div class="card" style="padding:16px;margin:14px 0"><strong style="font-size:17px">Your ZIP code</strong>'+
+    '<div style="display:flex;gap:8px;margin:8px 0 6px"><input id="zipInput" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="33578" value="'+escAttr(zip)+'" style="flex:1;min-width:0;padding:12px;border:1px solid #ccc;border-radius:10px;font-size:16px"><button class="btn ghost" onclick="saveZipFrom(\'zipInput\')">Save ZIP</button></div>'+
+    '<p class="sub" style="margin:0">'+note+'</p></div>';
+}
+function renderZipBar(){ var el=$("zipBar"); if(el) el.innerHTML=zipBarHTML(); }
+/* Ask Kroger (via Edge Function) what serves this ZIP; result
+   overrides the heuristic and re-renders the store picker. */
+function krogerCheckZip(){
+  var zip=userZip(); if(!zip||!user) return;
+  if(krogerZipCheck.zip===zip&&krogerZipCheck.mode) return;
+  krogerZipCheck={zip:zip,mode:null};
+  krogerInvoke("locations",{zip:zip}).then(function(d){
+    var stores=d.stores||[];
+    var delivery=stores.some(function(st){return /delivery|fulfillment/i.test((st.name||"")+" "+(st.chain||""))});
+    krogerZipCheck={zip:zip,mode:stores.length?(delivery?"delivery":"pickup"):"none"};
+    if(stores.length&&typeof krogerState!=="undefined"){ krogerState.stores=stores; krogerState.zip=zip; }
+    lastStoreButtonsHTML="";
+    if(currentScreen==="list") renderList();
+  }).catch(function(){ /* not configured yet: heuristic stands */ });
+}
+
 /* ---------- product preference (cart / store selection) ----------
    Cheapest / Store brand / Organic / Name brand — picked right
    before checkout, saved to the profile, and sent to Kroger
@@ -3970,7 +4066,7 @@ function renderList(){
     state.pickedBreakfasts.map(recipeById),
     state.cooked);
   $("listBody").innerHTML=checklistHTML(list,null);
-  renderProductPref();
+  renderZipBar(); renderProductPref(); krogerCheckZip();
   updatePurchasedBars();
   refreshChecks();
 }
@@ -4054,8 +4150,9 @@ function renderHandoff(list){
     if(k.busy) body='<p class="sub">'+esc(k.busy)+'</p>';
     else if(k.configured===false) body='<p class="sub">Kroger cart connection is being set up. Your list is ready below — tap any item to find it at Kroger.</p>'+krogerSearchLinks(todo);
     else{
-      body='<p class="sub">Link your Kroger account once, pick your store, and we add this list to your real Kroger cart. You review and check out at Kroger.</p>';
-      body+='<label class="sub" for="krogerZip"><strong>Your ZIP code</strong></label><div style="display:flex;gap:8px;margin:6px 0 10px"><input id="krogerZip" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="45202" value="'+escAttr(k.zip||"")+'" style="flex:1;min-width:0;padding:12px;border:1px solid #ccc;border-radius:10px;font-size:16px"><button class="btn ghost" onclick="krogerFindStores()">Find store</button></div>';
+      var kDelivery=krogerModeForZip(userZip())==="delivery";
+      body='<p class="sub">Link your Kroger account once, pick your '+(kDelivery?"Kroger Delivery":"store")+', and we add this list to your real Kroger cart. You review, pick a '+(kDelivery?"delivery time":"pickup or delivery time")+', and check out at Kroger.</p>';
+      body+='<label class="sub" for="krogerZip"><strong>Your ZIP code</strong></label><div style="display:flex;gap:8px;margin:6px 0 10px"><input id="krogerZip" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="45202" value="'+escAttr(k.zip||userZip()||"")+'" style="flex:1;min-width:0;padding:12px;border:1px solid #ccc;border-radius:10px;font-size:16px"><button class="btn ghost" onclick="krogerFindStores()">Find store</button></div>';
       if(k.stores&&k.stores.length) body+='<div style="display:grid;gap:8px;margin-bottom:10px">'+k.stores.map(function(st){return '<button class="btn '+(k.locationId===st.locationId?"":"ghost")+'" style="text-align:left" onclick="krogerPickStore(\''+escAttr(st.locationId)+'\')">'+esc(st.name)+(st.address?' — '+esc(st.address):"")+'</button>'}).join("")+'</div>';
       if(k.message) body+='<div class="'+(k.ok?"okbox":"note")+'">'+esc(k.message)+'</div>';
       if(!k.connected) body+='<button class="btn" style="width:100%" onclick="krogerConnect()">Connect Kroger account</button>';
@@ -4101,11 +4198,11 @@ function krogerCheckStatus(){
 function krogerFindStores(){
   var el=$("krogerZip"), zip=el?el.value.replace(/\D/g,"").slice(0,5):"";
   if(zip.length!==5){ krogerState.message="Enter a 5-digit ZIP code."; krogerState.ok=false; krogerRefresh(); return; }
-  krogerState.zip=zip; try{localStorage.setItem("krogerZip",zip)}catch(e){}
+  krogerState.zip=zip; setZip(zip,true);
   krogerState.busy="Finding Kroger stores near "+zip+"…"; krogerRefresh();
   krogerInvoke("locations",{zip:zip}).then(function(d){
-    krogerState.busy=""; krogerState.stores=d.stores||[];
-    krogerState.message=krogerState.stores.length?"":"No Kroger-family store found near "+zip+". Kroger has no Tampa-area stores — try a ZIP where Kroger, Ralphs, Fred Meyer, or Harris Teeter operates.";
+    krogerState.busy=""; krogerState.stores=d.stores||[]; krogerZipCheck={zip:zip,mode:krogerState.stores.length?(krogerState.stores.some(function(st){return /delivery|fulfillment/i.test((st.name||"")+" "+(st.chain||""))})?"delivery":"pickup"):"none"};
+    krogerState.message=krogerState.stores.length?"":"No Kroger store or Kroger Delivery found near "+zip+" — Kroger isn’t in that area. Your other stores are on the list screen.";
     krogerState.ok=false; krogerRefresh();
   }).catch(function(){ krogerState.busy=""; krogerState.configured=false; krogerRefresh(); });
 }
@@ -4931,7 +5028,7 @@ function answersFromState(){
     types:state.types.slice(),equipment:state.equipment.slice(),
     allergies:state.allergies.slice(),dislikes:state.dislikes.slice(),
     store:(user&&user.store)||"",budget:(user&&user.budget)||0,
-    productPref:cleanProductPref((user&&user.productPref)||state.productPref)};
+    productPref:cleanProductPref((user&&user.productPref)||state.productPref),zip:userZip()};
 }
 function profilePayload(){
   syncActiveWeek();
@@ -5004,7 +5101,7 @@ function cleanSavedAnswers(a){
     allergies:pick(a.allergies,q.allergies||[]),
     dislikes:pick(a.dislikes,q.dislikes||[]),
     store:typeof a.store==="string"?a.store:"",
-    productPref:cleanProductPref(a.productPref),
+    productPref:cleanProductPref(a.productPref),zip:cleanZip(a.zip),
     budget:(function(v){ v=parseFloat(v); return isNaN(v)||v<=0?0:Math.min(10000,Math.round(v)); })(a.budget)};
 }
 /* Cooked flags only ever for meals actually in that week. */
@@ -5065,15 +5162,16 @@ function hydrateProfile(authUser,row,opts){
     equipment:Array.isArray(answers.equipment)?answers.equipment.slice():state.equipment.slice(),
     allergies:Array.isArray(answers.allergies)?answers.allergies.slice():[],
     dislikes:Array.isArray(answers.dislikes)?answers.dislikes.slice():[],
-    store:answers.store||"",budget:answers.budget||0,productPref:cleanProductPref(answers.productPref),
+    store:answers.store||"",budget:answers.budget||0,productPref:cleanProductPref(answers.productPref),zip:answers.zip||"",
     favorites:validIds(row&&row.favorites)};
   if(fresh){
     user.people=fresh.people; user.dinners=fresh.dinners; user.breakfasts=fresh.breakfasts;
     user.types=fresh.types; user.equipment=fresh.equipment;
-    user.allergies=fresh.allergies; user.dislikes=fresh.dislikes;
+    user.allergies=fresh.allergies; user.dislikes=fresh.dislikes; if(fresh.zip) user.zip=fresh.zip;
   }
   state.productPref=user.productPref;
-  try{ localStorage.setItem("productPref",state.productPref); }catch(e){}
+  if(user.zip) state.zip=user.zip; else if(state.zip) user.zip=state.zip;
+  try{ localStorage.setItem("productPref",state.productPref); if(user.zip){localStorage.setItem("zip",user.zip);localStorage.setItem("krogerZip",user.zip);} }catch(e){}
   applyProfileToState();
   var needsSave=!row||!!fresh;
   /* Saved dated weeks, keyed by Monday. A profile from before weekly
@@ -5691,6 +5789,7 @@ function renderSignup(){
     'oninput="authFieldInput(\'name\',\'signupName\',\'signupNameError\',\'signup\')" onblur="authFieldBlur(\'name\',\'signupName\',\'signupNameError\',\'signup\')">'+
     '<p class="fielderror" id="signupNameError" role="alert"></p></div>'+
     emailFieldHTML("signupEmail","Email")+
+    '<div class="field"><label for="signupZip">ZIP code</label><input id="signupZip" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="e.g. 33578" required value="'+escAttr(state.zip||"")+'" aria-describedby="signupZipError"><p class="fieldhint">So we only show stores near you — pickup, delivery, or neither.</p><p class="fielderror" id="signupZipError" role="alert"></p></div>'+
     passwordFieldHTML("signupPass","Password","new-password","signup")+
     '<div class="formerror" id="signupError" role="alert"></div>'+
     '<p class="agreenote">By creating an account you agree to our <a href="#" onclick="openLegal(\'terms\');return false">Terms of Service</a> and <a href="#" onclick="openLegal(\'privacy\');return false">Privacy Policy</a>.</p>'+
@@ -5704,12 +5803,15 @@ function submitSignup(ev){
   var name=$("signupName").value.trim();
   var email=$("signupEmail").value.trim();
   var pass=$("signupPass").value;
+  var zip=cleanZip($("signupZip")?$("signupZip").value:"");
   var ok=true;
+  if(!zip){ setFieldError("signupZip","signupZipError","Enter your 5-digit ZIP code so we can show stores near you."); ok=false; }
+  else state.zip=zip;
   if(!validateAuthField("name","signupName","signupNameError","signup",true)) ok=false;
   if(!validateEmailField("signupEmail","signupEmailError",true)) ok=false;
   if(!validateAuthField("password","signupPass","signupPassError","signup",true)) ok=false;
   setFormError("signupError","");
-  if(!ok){ focusFirstInvalidField(["signupName","signupEmail","signupPass"]); return false; }
+  if(!ok){ focusFirstInvalidField(["signupName","signupEmail","signupZip","signupPass"]); return false; }
   if(!sb){
     setFormError("signupError","We couldn\u2019t reach the account service. Check your connection and try again \u2014 your answers are still here.");
     return false;
@@ -5741,7 +5843,7 @@ function submitSignup(ev){
     }
     user={id:authUser.id,name:name,email:email,people:state.people,dinners:state.dinners,breakfasts:state.breakfasts,
       types:state.types.slice(),equipment:state.equipment.slice(),
-      allergies:state.allergies.slice(),dislikes:state.dislikes.slice(),store:"",favorites:[]};
+      allergies:state.allergies.slice(),dislikes:state.dislikes.slice(),store:"",zip:zip,productPref:state.productPref,favorites:[]};
     var hadPending=!!pendingFav;
     preselect(); /* builds the plan and syncs the answers into the new profile */
     if(hadPending) applyPendingFav();
@@ -5916,8 +6018,10 @@ function renderProfile(){
       prefChips("allergies",q.allergies.opts,user.allergies,true)+'</div>'+
     '<div class="prefsec"><h3>Things you don\u2019t eat</h3><p>Kept out of your plan, no judgment \u2014 including vegetarian meals, if you tap that. No sugar and No dairy are the exceptions where a simple swap works: sugar and honey swap for a monk fruit / stevia substitute, and butter, milk, yogurt, or a little cheese swap for the non-dairy version your list buys instead. Cheese-heavy meals are still kept out.</p>'+
       prefChips("dislikes",q.dislikes.opts,user.dislikes,true)+'</div>'+
+    '<div class="prefsec"><h3>ZIP code</h3><p>Stores auto-filter to your area — Kroger pickup, Kroger Delivery, or hidden if neither serves you.</p>'+
+    '<div style="display:flex;gap:8px;max-width:420px"><input id="profileZip" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="33578" value="'+escAttr(user.zip||state.zip||"")+'" style="flex:1;min-width:0;padding:12px;border:1px solid #ccc;border-radius:10px;font-size:16px"><button class="btn ghost" onclick="saveZipFrom(\'profileZip\')">Save ZIP</button></div></div>'+
     '<div class="prefsec"><h3>Preferred store</h3><p>Marked as your usual store on the grocery list. Prices still show for all three.</p>'+
-      prefChips("store",[["aldi","Aldi"],["kroger","Kroger"],["walmart","Walmart"],["","No preference"]],user.store,false)+'</div>'+
+      prefChips("store",[["aldi","Aldi"],["kroger",krogerModeForZip(userZip())==="delivery"?"Kroger Delivery":"Kroger"],["walmart","Walmart"],["","No preference"]].filter(function(o){return !o[0]||storeAvailable(o[0],userZip())}),user.store,false)+'</div>'+
     '<div class="navrow" style="margin-top:30px"><button class="btn" onclick="useSavedAnswers()">Pick meals with my saved answers →</button>'+
     '<button class="btn ghost" onclick="go(\'q1\')">Review the questions</button></div>';
 }

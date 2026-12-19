@@ -161,7 +161,7 @@ Deno.serve(async (req) => {
         if (zip.length !== 5) return json({ error: "zip" }, 400);
         const d = await krogerGet(`/locations?filter.zipCode.near=${zip}&filter.limit=5`, await getAppToken());
         return json({ stores: (d.data ?? []).map((s: Record<string, any>) => ({
-          locationId: s.locationId, name: s.name,
+          locationId: s.locationId, name: s.name, chain: s.chain ?? "",
           address: [s.address?.addressLine1, s.address?.city].filter(Boolean).join(", "),
         })) });
       }
