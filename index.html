@@ -30,7 +30,7 @@ a{color:#000;text-decoration-thickness:1.5px;text-underline-offset:3px}
 figcaption,h2,h3,.chip,.fchip,.btn,.okbox,.warn,.daylabel,.equipnote,.modebtns button{filter:grayscale(1)}
 ::selection{background:#000;color:#fff}
 :focus-visible{outline:3px solid #000;outline-offset:2px}
-.wrap{max-width:1080px;margin:0 auto;padding:0 18px 170px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 18px calc(110px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 8px}
 /* Logo/header is always a home button: logged out it lands on the
    welcome homepage (the Pick Meals tab), logged in on the member
@@ -325,14 +325,15 @@ h2.sec{font-size:clamp(26px,4.5vw,38px);letter-spacing:-.03em;margin:18px 0 6px;
 .mealchip:active{transform:scale(.98)}
 .mealchip:focus-visible{outline:3px solid #000;outline-offset:2px}
 .mealchip .thumbcheck{width:20px;height:20px;font-size:12px;right:12px;bottom:auto;top:44px}
-.listactions{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:8px;align-items:stretch;margin-top:8px}
-.listactions #purchasedBar{display:flex;margin:0;min-width:0}
-.listactions #purchasedBar .purchasedbar{margin:0;flex:1;display:flex;align-items:stretch}
-.listactions #purchasedBar .purchasedbar .btn{flex:1;min-width:0;min-height:54px;height:100%;display:flex;align-items:center;justify-content:center}
+.listactions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch;margin-top:8px;height:54px}
+.listactions #purchasedBar{display:flex;margin:0;min-width:0;height:54px}
+.listactions #purchasedBar .purchasedbar{margin:0;flex:1;min-width:0;height:54px;display:flex;align-items:stretch;flex-wrap:nowrap}
+.listactions #purchasedBar .purchasedbar .btn{flex:1;min-width:0;min-height:54px;height:54px;padding:8px 10px;font-size:15px;display:flex;align-items:center;justify-content:center}
 .listactions #purchasedBar .purchasedbar:not(.on) span{display:none}
-.listactions #purchasedBar .purchasedbar.on{align-items:center}
-.listactions #purchasedBar .purchasedbar.on .btn{flex:none}
-.listactions .copybtn{padding:11px 10px;min-height:54px;height:100%;display:flex;align-items:center;justify-content:center}
+.listactions #purchasedBar .purchasedbar.on{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:5px 5px 5px 11px;height:54px}
+.listactions #purchasedBar .purchasedbar.on span{min-width:0;font-size:12.5px;line-height:1.15}
+.listactions #purchasedBar .purchasedbar.on .btn{flex:none;min-width:0;width:auto;height:42px;min-height:42px;padding:8px 14px;font-size:14px}
+.listactions .copybtn{padding:8px 16px;min-height:54px;height:54px;font-size:15px;display:flex;align-items:center;justify-content:center;white-space:nowrap}
 .locksnote{color:var(--mut);font-weight:600;font-size:12.5px;margin:5px 0 0}
 .backbtn{margin-top:14px;padding:11px 18px}
 /* Our weekly plans: the My Meal Plan landing — dated week cards in
@@ -378,12 +379,12 @@ button.weekcard:active{transform:translateY(1px)}
 .cookedbadge{display:inline-flex;align-items:center;gap:6px;background:#000;color:#fff;font-size:12px;font-weight:800;padding:6px 11px;border-radius:999px;align-self:flex-start}
 .swap:disabled,.addbtn:disabled{opacity:.45;cursor:not-allowed}
 /* Mark groceries purchased: locks swaps for the week. */
-.purchasedbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 2px}
-.purchasedbar .btn{padding:11px 18px;flex:1;min-width:200px}
-.purchasedbar span{color:var(--mut);font-weight:600;font-size:14px;line-height:1.45;flex:1;min-width:180px}
-.purchasedbar.on{background:#000;color:#fff;border-radius:16px;padding:14px 16px}
+.purchasedbar{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;margin:8px 0 2px;min-width:0}
+.purchasedbar .btn{padding:11px 18px;flex:1;min-width:0}
+.purchasedbar span{color:var(--mut);font-weight:600;font-size:14px;line-height:1.35;flex:1;min-width:0}
+.purchasedbar.on{background:#000;color:#fff;border-radius:16px;padding:8px 8px 8px 14px;min-height:54px}
 .purchasedbar.on span{color:#fff;font-weight:800}
-.purchasedbar.on .btn{margin-left:auto;padding:10px 16px}
+.purchasedbar.on .btn{margin-left:auto;flex:none;width:auto;padding:8px 14px;min-height:42px}
 /* Past weeks pagination: 10 per page, controls at the bottom. */
 .pagination{display:flex;align-items:center;justify-content:center;gap:12px;margin:18px 0 8px;flex-wrap:wrap}
 .pagination button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:11px 18px;font-weight:800;min-height:44px}
@@ -466,7 +467,7 @@ button.weekcard:active{transform:translateY(1px)}
 }
 
 /* bottom tab bar */
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-top:1.5px solid var(--line);padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.tabbar{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:60;transform:translateZ(0);-webkit-transform:translateZ(0);will-change:transform;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-top:1.5px solid var(--line);padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
 .tabbar .inner{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
 .tab{position:relative;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 2px 7px;min-height:64px;color:var(--mut);font-size:11px;font-weight:700;line-height:1.15;text-align:center}
 .tab svg{width:24px;height:24px;display:block}
