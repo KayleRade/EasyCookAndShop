@@ -655,6 +655,15 @@ button.weekcard:active{transform:translateY(1px)}
 footer .legallinks button{flex:none}
 .agreenote{font-size:13.5px;line-height:1.6;color:var(--mut);text-align:center;margin:0 0 14px}
 .agreenote a{font-weight:800;white-space:nowrap;padding:6px 2px}
+/* Impact/FTC disclosure: clear, above the fold, before store links */
+.affdisc{background:#fff7d6;border:1.5px solid #e8cf6a;border-radius:14px;padding:10px 12px;margin:12px 0;font-size:13.5px;line-height:1.45;color:#262626;text-align:left}
+.affdisc strong{font-weight:900}
+.hero .affdisc{max-width:640px;margin:14px auto 4px}
+.aboutlink{display:inline-block;margin:8px auto 0;background:none;border:0;padding:8px 10px;font:inherit;font-weight:900;font-size:14px;color:var(--dark);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.aboutgrid{display:grid;gap:10px;margin:16px 0}
+.aboutcard{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px 16px}
+.aboutcard h3{margin:0 0 6px!important;font-size:17px!important}
+.aboutcard p{margin:0!important;font-size:14.5px!important;line-height:1.55!important}
 </style>
 </head>
 <body>
@@ -676,6 +685,8 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
     <div class="hero">
       <h1>Dinner, decided.<br>Groceries, <em>done.</em></h1>
       <p>Answer 7 little questions — including what’s in your kitchen, from stove top to slow cooker. We’ll line up exactly the dinners and breakfasts you asked for, build one shopping list, and fill your cart at Aldi, Kroger, or Walmart — no wandering the aisles, no “what’s for dinner?”</p>
+      <div class="affdisc" role="note"><strong>Affiliate disclosure:</strong> Some store links are affiliate links — we may earn commission, price unchanged. That's how Easy Cook and Shop makes money.</div>
+      <button type="button" class="aboutlink" onclick="openLegal('about')">About / How it works →</button>
       <div class="duet">
         <figure>
           <img src="https://ldlezwvkuxycgwmtikhn.supabase.co/storage/v1/object/public/recipe-images/sheetpan.jpg" alt="Golden roasted chicken thighs with crispy potatoes and green beans on a sheet pan">
@@ -777,6 +788,7 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
 
     <h3 class="mealhead" style="margin:16px 0 2px;font-size:20px">Pick your store 👇</h3>
     <p class="mealsub" style="margin:0 0 4px;font-size:13px">Price = what’s still unchecked · specialty split out · estimates</p>
+    <div class="affdisc" role="note"><strong>Affiliate disclosure:</strong> Some store links are affiliate links — we may earn commission, price unchanged. That's how Easy Cook and Shop makes money.</div>
     <div id="zipBar"></div>
     <div id="productPref"></div>
     <div class="storebtns" id="storeButtons"></div>
@@ -856,6 +868,29 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
 
   <!-- CHECK YOUR EMAIL (after sign-up, until the verification link is clicked) -->
   <section class="screen" id="s-verify"><div id="verifyBody"></div></section>
+
+  <!-- ABOUT / HOW IT WORKS -->
+  <section class="screen" id="s-about">
+    <div class="legal">
+      <button class="btn ghost backbtn" onclick="closeLegal()">← Back</button>
+      <h2 class="sec">About / How it works</h2>
+      <p class="legalintro"><strong>Easy Cook and Shop</strong> helps people who don’t like cooking pick easy budget dinners and breakfasts, then shop for them without wandering the aisles. Even men can do it.</p>
+      <div class="affdisc" role="note"><strong>Affiliate disclosure:</strong> Some store links are affiliate links — we may earn commission, price unchanged. That's how Easy Cook and Shop makes money.</div>
+      <div class="aboutgrid">
+        <div class="aboutcard"><h3>1 · Pick your meals</h3><p>Answer 7 little questions. Choose from <strong>138 recipes</strong> — 95 dinners + 43 breakfasts — and swap until you love your week.</p></div>
+        <div class="aboutcard"><h3>2 · One grocery list</h3><p>We combine every ingredient into one list, show estimated store prices, and let you check off what you already have. Pantry staples and optional extras aren’t listed.</p></div>
+        <div class="aboutcard"><h3>3 · Pick a store</h3><p>Compare stores, pick one, and we hand your list to that retailer — a filled cart where supported, or store links to finish shopping.</p></div>
+        <div class="aboutcard"><h3>4 · You pay the retailer</h3><p>You always review your cart and check out and pay at the store yourself. We never take payment for groceries.</p></div>
+        <div class="aboutcard"><h3>How we make money</h3><p>Some store links are affiliate links — we may earn commission, price unchanged. That’s how Easy Cook and Shop makes money, together with subscriptions when paid plans are offered.</p></div>
+        <div class="aboutcard"><h3>Not affiliated with stores</h3><p>Easy Cook and Shop is not affiliated with, endorsed by, or sponsored by Walmart, Aldi, Kroger, Publix, Instacart, or any other store named here. Store names belong to their owners.</p></div>
+      </div>
+      <p>Questions? Email <a href="mailto:easycookandshop@gmail.com">easycookandshop@gmail.com</a>.</p>
+      <div class="legalnav">
+        <button class="btn ghost" onclick="closeLegal()">← Back</button>
+        <button class="btn" onclick="openLegal('terms')">Terms of Service →</button>
+      </div>
+    </div>
+  </section>
 
   <!-- TERMS OF SERVICE -->
   <section class="screen" id="s-terms">
@@ -1045,6 +1080,7 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
     <nav class="socialrow" id="socialRow" aria-label="Easy Cook and Shop on social media"></nav>
     <div class="legallinks">
       <button type="button" class="downloadbtn small" onclick="openDownloadSheet()" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>Download the app</button>
+      <button type="button" onclick="openLegal('about')">About / How it works</button>
       <button type="button" onclick="openLegal('terms')">Terms of Service</button>
       <button type="button" onclick="openLegal('privacy')">Privacy Policy</button>
     </div>
@@ -1842,7 +1878,7 @@ function recipeById(id){
 var LOGO_SVG='<path d="M46 6c-9 0-16 6-16 15 9 0 16-6 16-15Z" fill="currentColor" stroke="none"/><path d="M30 21c-.6 2.4-1.8 4-3.6 5"/><path d="M6 18h7l3.2 8"/><path d="M16 26h40l-4 17H21L16 26Z"/><path d="M28 26l1.4 17M40 26l-1 17"/><circle cx="24" cy="51" r="3.6" fill="currentColor" stroke="none"/><circle cx="46" cy="51" r="3.6" fill="currentColor" stroke="none"/>';
 $("brandMark").innerHTML='<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+LOGO_SVG+'</svg>';
 
-var TAB_OF={home:"pick",welcome:"pick",q:"pick",signup:"pick",verify:"pick",weeks:"plan",recipes:"plan",grocery:"grocery",list:"grocery",groceryrecipe:"grocery",store:"grocery",past:"past",browse:"browse",profile:"profile",auth:"profile",terms:"pick",privacy:"pick"};
+var TAB_OF={home:"pick",welcome:"pick",q:"pick",signup:"pick",verify:"pick",weeks:"plan",recipes:"plan",grocery:"grocery",list:"grocery",groceryrecipe:"grocery",store:"grocery",past:"past",browse:"browse",profile:"profile",auth:"profile",terms:"pick",privacy:"pick",about:"pick"};
 /* Terms / Privacy open over whatever screen you were on; Back returns
    to that exact screen (and scroll spot), with any half-typed account
    form restored — reading the legal text never loses your place. */
@@ -1916,7 +1952,7 @@ function groceryBadgeInfo(){
   return hasNext?nextBadge():null;
 }
 function renderTabs(){
-  var active=(currentScreen==="terms"||currentScreen==="privacy")
+  var active=(currentScreen==="terms"||currentScreen==="privacy"||currentScreen==="about")
     ? (TAB_OF[legalReturn]||TAB_OF[legalReturn.replace(/[0-9]+$/,"")]||"pick")
     : (TAB_OF[currentScreen]||TAB_OF[currentScreen.replace(/[0-9]+$/,"")]||"pick");
   var html=TABS.map(function(t){
@@ -1999,7 +2035,7 @@ function go(screen){
   /* Landing back on the first tab or My Meal Plan abandons a
      half-finished Plan it flow — the next generic plan is this week's. */
   if(screen==="welcome"||screen==="weeks"||screen==="home") pendingWeekStart=null;
-  if(pastView&&screen!=="recipes"&&screen!=="terms"&&screen!=="privacy") exitPastView();
+  if(pastView&&screen!=="recipes"&&screen!=="terms"&&screen!=="privacy"&&screen!=="about") exitPastView();
   /* A Recipes search doesn't linger after leaving the tab. */
   if(currentScreen==="browse"&&screen!=="browse"){ browseSearch=""; var bs=$("browseSearch"); if(bs) bs.value=""; }
   currentScreen = screen;
@@ -2022,7 +2058,7 @@ function go(screen){
   if(screen==="profile") renderProfile();
   if(screen==="auth") renderAuth();
   if(screen==="verify") renderVerify();
-  ["home","welcome","q","signup","verify","weeks","recipes","grocery","list","groceryrecipe","store","past","browse","profile","auth","terms","privacy"].forEach(function(s){ $("s-"+s).classList.toggle("active", s===screen || (screen.indexOf("q")===0 && s==="q")); });
+  ["home","welcome","q","signup","verify","weeks","recipes","grocery","list","groceryrecipe","store","past","browse","profile","auth","terms","privacy","about"].forEach(function(s){ $("s-"+s).classList.toggle("active", s===screen || (screen.indexOf("q")===0 && s==="q")); });
   clearHeavyScreens(screen);
   if(screen==="browse") centerSelectedFilters();
   renderTabs(); renderProfileBtn();
@@ -2032,7 +2068,7 @@ function go(screen){
 function openLegal(doc){
   /* Cross-linking between Terms and Privacy keeps the original
      return screen, so Back still lands where the reader started. */
-  if(currentScreen!=="terms"&&currentScreen!=="privacy"){
+  if(currentScreen!=="terms"&&currentScreen!=="privacy"&&currentScreen!=="about"){
     legalReturn=currentScreen;
     legalScroll=window.scrollY||0;
     legalForm={};
