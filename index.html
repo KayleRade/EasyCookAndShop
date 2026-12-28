@@ -261,7 +261,9 @@ footer .legallinks .downloadbtn{border:2px solid #000;background:#fff;color:#000
 .mealgroups{display:grid;grid-template-columns:1fr 1fr;gap:8px 28px;margin:6px 0 18px}
 .mealgroups.single{grid-template-columns:minmax(0,560px)}
 .mealgroup h4{margin:10px 0 2px;font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--green)}
-.mealrow{display:flex;align-items:center;gap:12px;padding:8px 2px;border-bottom:1px solid #ededed}
+.mealrow{display:flex;align-items:center;gap:12px;padding:8px 2px;border-bottom:1px solid #ededed;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mealrow:focus-visible{outline:3px solid #000;outline-offset:2px;border-radius:14px}
+.mealrow:active{opacity:.75}
 .mealrow:last-child{border-bottom:0}
 .mealrowphoto{position:relative;flex:none;width:56px;height:56px}
 .mealrowphoto img{width:56px;height:56px;object-fit:cover;border-radius:14px;display:block}
@@ -3517,7 +3519,7 @@ function mealCard(meal,r,idx,readonly){
 }
 /* One meal per row, little color photo next to the name. */
 function mealRowHTML(r,label,cooked){
-  return '<div class="mealrow"><span class="mealrowphoto"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">'+photoBtnHTML(r,"openRecipeDetail('"+r.id+"',event)")+favBtnHTML(r,"favheart small")+
+  return '<div class="mealrow" role="button" tabindex="0" aria-label="Open '+escAttr(r.name)+' recipe" onclick="openRecipeDetail(\''+r.id+'\',event)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openRecipeDetail(\''+r.id+'\',event)}"><span class="mealrowphoto"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">'+photoBtnHTML(r,"openRecipeDetail('"+r.id+"',event)")+favBtnHTML(r,"favheart small")+
     (cooked?'<span class="thumbcheck" aria-hidden="true">✓</span>':'')+'</span>'+
     '<span><span class="mealname">'+esc(r.name)+'</span>'+
     '<span class="mealmeta">'+esc(label)+' · ⏱ '+(r.time||(r.mins+' min'))+(cooked?' · ✓ Cooked':'')+'</span></span></div>';
