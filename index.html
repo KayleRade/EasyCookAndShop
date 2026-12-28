@@ -664,6 +664,26 @@ footer .legallinks button{flex:none}
 .aboutcard{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px 16px}
 .aboutcard h3{margin:0 0 6px!important;font-size:17px!important}
 .aboutcard p{margin:0!important;font-size:14.5px!important;line-height:1.55!important}
+/* v67: every recipe photo is tappable — opens the recipe; inside an
+   expanded recipe it opens the full-screen photo. Heart stays on top. */
+.photobtn{position:absolute;inset:0;z-index:1;border:0;background:none;padding:0;margin:0;cursor:pointer;border-radius:inherit;-webkit-tap-highlight-color:transparent}
+.photobtn:focus-visible{outline:3px solid #000;outline-offset:-3px}
+.mealphoto,.recipephoto,.mealrowphoto,.pickphoto,.weekthumb,.dnphoto,.duet figure{cursor:pointer}
+.mealchip img{cursor:pointer}
+.thumbcheck{pointer-events:none;z-index:2}
+.dntag{pointer-events:none}
+.duet figcaption{pointer-events:none;z-index:2}
+.weekthumb .photobtn{border-radius:15px}
+.mealrowphoto .photobtn{border-radius:14px}
+.pickphoto .photobtn{border-radius:13px}
+.duet .photobtn{border-radius:26px}
+@media(max-width:540px){.duet .photobtn{border-radius:20px}.weekthumb .photobtn{border-radius:12px}}
+.lightbox{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.96);display:none;align-items:center;justify-content:center;cursor:zoom-out}
+.lightbox.open{display:flex}
+.lightbox img{max-width:100vw;max-height:100dvh;width:auto;height:auto;object-fit:contain;display:block}
+.lightboxcap{position:absolute;left:0;right:0;bottom:0;padding:18px 20px calc(18px + env(safe-area-inset-bottom,0px));color:#fff;font-weight:800;font-size:17px;text-align:center;background:linear-gradient(transparent,rgba(0,0,0,.75));pointer-events:none}
+.lightboxclose{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;z-index:2;width:48px;height:48px;min-height:48px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer}
+.lightboxclose svg{width:20px;height:20px;display:block}
 </style>
 </head>
 <body>
@@ -690,10 +710,12 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
       <div class="duet">
         <figure>
           <img src="https://ldlezwvkuxycgwmtikhn.supabase.co/storage/v1/object/public/recipe-images/sheetpan.jpg" alt="Golden roasted chicken thighs with crispy potatoes and green beans on a sheet pan">
+          <button type="button" class="photobtn" onclick="openRecipeDetail('sheet-pan-chicken-potatoes',event)" aria-label="Open Sheet Pan Chicken &amp; Potatoes recipe"></button>
           <figcaption>🍽️ Dinner</figcaption>
         </figure>
         <figure>
           <img src="https://ldlezwvkuxycgwmtikhn.supabase.co/storage/v1/object/public/recipe-images/scrambled.jpg" alt="Fluffy scrambled eggs with chives, buttered toast and tomato slices, with coffee and orange juice">
+          <button type="button" class="photobtn" onclick="openRecipeDetail('scrambled-eggs-toast',event)" aria-label="Open Scrambled Eggs &amp; Toast recipe"></button>
           <figcaption>☀️ Breakfast</figcaption>
         </figure>
       </div>
@@ -805,6 +827,15 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
     <div id="groceryRecipeBody" style="margin-top:14px"></div>
     <div class="navrow">
       <button class="btn ghost" onclick="backToGroceryList()">← Back to Grocery List</button>
+    </div>
+  </section>
+
+  <!-- SINGLE RECIPE (opened by tapping any recipe photo) -->
+  <section class="screen" id="s-recipedetail">
+    <button class="btn ghost backbtn" id="recipeDetailBackTop" onclick="backFromRecipeDetail()">← Back</button>
+    <div id="recipeDetailBody" style="margin-top:14px"></div>
+    <div class="navrow">
+      <button class="btn ghost" id="recipeDetailBackBottom" onclick="backFromRecipeDetail()">← Back</button>
     </div>
   </section>
 
@@ -1093,6 +1124,11 @@ function recipeImgSrc(key){return key?RECIPE_IMG_BASE+key+".jpg":"";}
   </div>
 </div>
 
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Recipe photo, full screen" onclick="closeLightbox()">
+  <img id="lightboxImg" src="" alt="">
+  <div class="lightboxcap" id="lightboxCap"></div>
+  <button type="button" class="lightboxclose" onclick="closeLightbox(event)" aria-label="Close full-screen photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+</div>
 <div class="overlay" id="overlay" onclick="overlayClick(event)">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <button class="sheetclose" id="sheetClose" onclick="closeSheet()" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
@@ -1878,7 +1914,7 @@ function recipeById(id){
 var LOGO_SVG='<path d="M46 6c-9 0-16 6-16 15 9 0 16-6 16-15Z" fill="currentColor" stroke="none"/><path d="M30 21c-.6 2.4-1.8 4-3.6 5"/><path d="M6 18h7l3.2 8"/><path d="M16 26h40l-4 17H21L16 26Z"/><path d="M28 26l1.4 17M40 26l-1 17"/><circle cx="24" cy="51" r="3.6" fill="currentColor" stroke="none"/><circle cx="46" cy="51" r="3.6" fill="currentColor" stroke="none"/>';
 $("brandMark").innerHTML='<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+LOGO_SVG+'</svg>';
 
-var TAB_OF={home:"pick",welcome:"pick",q:"pick",signup:"pick",verify:"pick",weeks:"plan",recipes:"plan",grocery:"grocery",list:"grocery",groceryrecipe:"grocery",store:"grocery",past:"past",browse:"browse",profile:"profile",auth:"profile",terms:"pick",privacy:"pick",about:"pick"};
+var TAB_OF={home:"pick",welcome:"pick",q:"pick",signup:"pick",verify:"pick",weeks:"plan",recipes:"plan",grocery:"grocery",list:"grocery",groceryrecipe:"grocery",recipedetail:"browse",store:"grocery",past:"past",browse:"browse",profile:"profile",auth:"profile",terms:"pick",privacy:"pick",about:"pick"};
 /* Terms / Privacy open over whatever screen you were on; Back returns
    to that exact screen (and scroll spot), with any half-typed account
    form restored — reading the legal text never loses your place. */
@@ -1952,7 +1988,9 @@ function groceryBadgeInfo(){
   return hasNext?nextBadge():null;
 }
 function renderTabs(){
-  var active=(currentScreen==="terms"||currentScreen==="privacy"||currentScreen==="about")
+  var active=currentScreen==="recipedetail"
+    ? (TAB_OF[typeof recipeDetailReturn!=="undefined"?recipeDetailReturn:"browse"]||"browse")
+    : (currentScreen==="terms"||currentScreen==="privacy"||currentScreen==="about")
     ? (TAB_OF[legalReturn]||TAB_OF[legalReturn.replace(/[0-9]+$/,"")]||"pick")
     : (TAB_OF[currentScreen]||TAB_OF[currentScreen.replace(/[0-9]+$/,"")]||"pick");
   var html=TABS.map(function(t){
@@ -2006,7 +2044,7 @@ function runToastAction(){
    back to the start — the Grocery List "blinked and disappeared". */
 var lastStoreButtonsHTML="", lastHandoffHTML="";
 function clearHeavyScreens(active){
-  var heavy={home:["homeBody"],weeks:["weeksBody"],recipes:["dinnerGrid","breakfastGrid"],grocery:["groceryBody"],list:["listMeals","listBody","storeButtons"],groceryrecipe:["groceryRecipeBody"],
+  var heavy={home:["homeBody"],weeks:["weeksBody"],recipes:["dinnerGrid","breakfastGrid"],grocery:["groceryBody"],list:["listMeals","listBody","storeButtons"],groceryrecipe:["groceryRecipeBody"],recipedetail:["recipeDetailBody"],
     store:["storeListBody","handoff","specialtyBox"],past:["pastBody"],browse:["browseGrid"]};
   Object.keys(heavy).forEach(function(s){
     if(s===active) return;
@@ -2035,9 +2073,9 @@ function go(screen){
   /* Landing back on the first tab or My Meal Plan abandons a
      half-finished Plan it flow — the next generic plan is this week's. */
   if(screen==="welcome"||screen==="weeks"||screen==="home") pendingWeekStart=null;
-  if(pastView&&screen!=="recipes"&&screen!=="terms"&&screen!=="privacy"&&screen!=="about") exitPastView();
+  if(pastView&&screen!=="recipes"&&screen!=="recipedetail"&&screen!=="terms"&&screen!=="privacy"&&screen!=="about") exitPastView();
   /* A Recipes search doesn't linger after leaving the tab. */
-  if(currentScreen==="browse"&&screen!=="browse"){ browseSearch=""; var bs=$("browseSearch"); if(bs) bs.value=""; }
+  if(currentScreen==="browse"&&screen!=="browse"&&screen!=="recipedetail"){ browseSearch=""; var bs=$("browseSearch"); if(bs) bs.value=""; }
   currentScreen = screen;
   /* Render the target while it is still hidden, then show it and jump
      straight to the top: the page never flashes an empty/stale screen
@@ -2052,13 +2090,14 @@ function go(screen){
   if(screen==="grocery") renderGroceryWeeks();
   if(screen==="list") renderList();
   if(screen==="groceryrecipe") renderGroceryRecipe();
+  if(screen==="recipedetail") renderRecipeDetail();
   if(screen==="store") renderStore();
   if(screen==="past") renderPast();
   if(screen==="browse") renderBrowse();
   if(screen==="profile") renderProfile();
   if(screen==="auth") renderAuth();
   if(screen==="verify") renderVerify();
-  ["home","welcome","q","signup","verify","weeks","recipes","grocery","list","groceryrecipe","store","past","browse","profile","auth","terms","privacy","about"].forEach(function(s){ $("s-"+s).classList.toggle("active", s===screen || (screen.indexOf("q")===0 && s==="q")); });
+  ["home","welcome","q","signup","verify","weeks","recipes","grocery","list","groceryrecipe","recipedetail","store","past","browse","profile","auth","terms","privacy","about"].forEach(function(s){ $("s-"+s).classList.toggle("active", s===screen || (screen.indexOf("q")===0 && s==="q")); });
   clearHeavyScreens(screen);
   if(screen==="browse") centerSelectedFilters();
   renderTabs(); renderProfileBtn();
@@ -3312,6 +3351,120 @@ function recipeDetailInner(r,extraDiet,readonly,forceDairy){
     (r.why?'<p class="equipnote">💡 '+esc(r.why)+'</p>':'')+
     '</div>';
 }
+
+/* ---------- tappable recipe photos + full-screen lightbox (v67) ----------
+   Every recipe photo opens that recipe. On a card whose recipe is
+   already expanded (meal plan / Recipes / grocery single view), the
+   photo instead expands full-screen; tap anywhere or ✕ closes and
+   the page underneath is exactly as left (scroll + state untouched).
+   The heart is a separate button above the photo button and stops
+   propagation, so favoriting never opens anything. */
+function photoBtnHTML(r,action){
+  return '<button type="button" class="photobtn" onclick="'+action+'" aria-label="Open '+escAttr(r.name)+' recipe"></button>';
+}
+function photoCardClick(btn,id,ev){
+  if(ev){ ev.stopPropagation(); }
+  var r=recipeById(id); if(!r) return;
+  var card=btn.closest("article"), d=card?card.querySelector(".detail"):null;
+  if(d&&d.classList.contains("open")){ openLightbox(r); return; }
+  if(d){
+    d.classList.add("open");
+    var view=card.querySelector(".rbtns .view");
+    if(view) view.textContent="Hide";
+    setTimeout(function(){ d.scrollIntoView({behavior:"smooth",block:"nearest"}); },60);
+  }else openRecipeDetail(id,ev);
+}
+var lightboxReturnFocus=null, lightboxPrevOverflow="";
+function openLightbox(r){
+  if(!r) return;
+  var lb=$("lightbox");
+  $("lightboxImg").src=recipeImgSrc(r.img);
+  $("lightboxImg").alt=r.name;
+  $("lightboxCap").textContent=r.name;
+  lightboxReturnFocus=document.activeElement;
+  lightboxPrevOverflow=document.body.style.overflow;
+  lb.classList.add("open");
+  document.body.style.overflow="hidden";
+  var c=lb.querySelector(".lightboxclose"); if(c) c.focus();
+}
+function closeLightbox(ev){
+  if(ev) ev.stopPropagation();
+  var lb=$("lightbox"); if(!lb.classList.contains("open")) return;
+  lb.classList.remove("open");
+  document.body.style.overflow=lightboxPrevOverflow||"";
+  if(lightboxReturnFocus&&lightboxReturnFocus.focus) lightboxReturnFocus.focus();
+  lightboxReturnFocus=null;
+}
+document.addEventListener("keydown",function(ev){
+  if(ev.key==="Escape"&&$("lightbox").classList.contains("open")) closeLightbox();
+});
+/* Single-recipe screen for photos that aren't already on a card
+   (week thumbnails, Past Meals rows, dashboard, homepage, picker).
+   Back returns to the exact screen + scroll spot it came from;
+   from the swap picker it reopens the picker as left. */
+var recipeDetailId=null, recipeDetailReturn="welcome", recipeDetailScroll=0,
+    recipeDetailPicker=null, recipeDetailChipsScroll=null;
+var RECIPE_RETURN_LABEL={welcome:"← Back to homepage",home:"← Back to Dashboard",
+  weeks:"← Back to My Meal Plan",recipes:"← Back to My Meal Plan",
+  grocery:"← Back to Grocery List",list:"← Back to Grocery List",
+  groceryrecipe:"← Back to recipe",past:"← Back to Past Meals",
+  browse:"← Back to Recipes",profile:"← Back to Profile"};
+function openRecipeDetail(id,ev){
+  if(ev){ ev.stopPropagation(); ev.preventDefault(); }
+  var r=recipeById(id); if(!r) return;
+  if(currentScreen!=="recipedetail"){
+    recipeDetailReturn=currentScreen;
+    recipeDetailScroll=window.scrollY||0;
+    var chips=document.querySelector("#listMeals .mealchips");
+    recipeDetailChipsScroll=chips?chips.scrollLeft:null;
+    recipeDetailPicker=picker?{meal:picker.meal,idx:picker.idx,view:picker.view,
+      search:picker.search,limit:picker.limit}:null;
+  }
+  recipeDetailId=id;
+  go("recipedetail");
+}
+function renderRecipeDetail(){
+  var r=recipeById(recipeDetailId);
+  var label=RECIPE_RETURN_LABEL[recipeDetailReturn]||"← Back";
+  if(recipeDetailReturn==="browse"&&browseView==="favorites") label="← Back to Favorites";
+  $("recipeDetailBackTop").textContent=label;
+  $("recipeDetailBackBottom").textContent=label;
+  if(!r){ $("recipeDetailBody").innerHTML=emptyHTML("Recipe not found","Go back and tap a recipe photo."); return; }
+  var meal=recipeMealKind(r.id);
+  $("recipeDetailBody").innerHTML=
+    '<article class="recipe"><span class="recipephoto"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">'+
+    photoBtnHTML(r,"openLightbox(recipeById('"+r.id+"'))")+favBtnHTML(r,"favheart")+'</span>'+
+    '<div class="rbody"><div class="daylabel">'+(meal==="dinner"?"🍽️ Dinner":"☀️ Breakfast")+'</div><h3>'+esc(r.name)+'</h3>'+
+    '<div class="meta"><span>⏱ '+(r.time||(r.mins+' min'))+'</span><span><b>'+money(costPerServing(r))+'</b> / serving est.</span></div>'+
+    macroRowHTML(r)+equipBadgesHTML(r)+
+    '<div class="tags">'+r.types.map(function(t){return "<span>"+TYPE_LABEL[t]+"</span>"}).join("")+dairyFreeTagHTML(r)+dietTagsHTML(r)+'</div>'+
+    dietSwapHTML(r)+glutenFreeSwapHTML(r)+dairySwapHTML(r)+sugarSwapHTML(r)+
+    '<div class="rbtns"><button class="addbtn" onclick="openWeekPicker(\''+r.id+'\')" aria-haspopup="dialog" aria-label="Add '+escAttr(r.name)+' to my plan — pick a week">＋ Add to my plan</button></div></div>'+
+    '<div class="detail open" id="d-detail-'+r.id+'">'+recipeDetailInner(r,null,false)+'</div></article>';
+}
+function backFromRecipeDetail(){
+  var back=recipeDetailReturn||"welcome", pickerState=recipeDetailPicker;
+  recipeDetailPicker=null;
+  go(back);
+  if(recipeDetailChipsScroll!=null){
+    var chips=document.querySelector("#listMeals .mealchips");
+    if(chips) chips.scrollLeft=recipeDetailChipsScroll;
+    recipeDetailChipsScroll=null;
+  }
+  window.scrollTo({top:recipeDetailScroll||0,behavior:"instant"});
+  if(pickerState){
+    picker=pickerState;
+    var arr=picker.meal==="dinner"?state.pickedDinners:state.pickedBreakfasts;
+    var current=picker.idx>-1?recipeById(arr[picker.idx]):null;
+    $("sheetTitle").textContent=picker.idx>-1?("Swap this "+picker.meal):("Add a "+picker.meal);
+    $("sheetSub").innerHTML=current
+      ? "Now: <strong>"+esc(current.name)+"</strong>. Pick a replacement — flip between all "+picker.meal+"s and your favorites without closing this."
+      : "Pick a "+picker.meal+" for your plan — flip between all "+picker.meal+"s and your favorites without closing this.";
+    $("sheetBody").style.display="block";
+    renderPickerTop(); renderPickerList(true); renderPickerFoot();
+    openSheet();
+  }
+}
 function mealCard(meal,r,idx,readonly){
   var c=conflicts(r);
   var warn="";
@@ -3340,7 +3493,7 @@ function mealCard(meal,r,idx,readonly){
      + Recipe with no Cooked. Once groceries are in, Swap it is
      removed and the ✓ Cooked toggle takes its place beside Recipe. */
   return '<article class="recipe"><div class="mealcardmain">'+
-    '<span class="mealphoto"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">'+favBtnHTML(r,"favheart")+
+    '<span class="mealphoto"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">'+photoBtnHTML(r,"photoCardClick(this,'"+r.id+"',event)")+favBtnHTML(r,"favheart")+
     (cooked?'<span class="thumbcheck" aria-hidden="true">✓</span>':'')+'</span>'+
     '<div class="rbody"><div class="daylabel">'+(meal==="dinner"?"Dinner":"Breakfast")+' '+(idx+1)+' of '+(meal==="dinner"?state.pickedDinners.length:state.pickedBreakfasts.length)+'</div>'+
     '<h3>'+esc(r.name)+'</h3>'+
@@ -3364,7 +3517,7 @@ function mealCard(meal,r,idx,readonly){
 }
 /* One meal per row, little color photo next to the name. */
 function mealRowHTML(r,label,cooked){
-  return '<div class="mealrow"><span class="mealrowphoto"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">'+favBtnHTML(r,"favheart small")+
+  return '<div class="mealrow"><span class="mealrowphoto"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">'+photoBtnHTML(r,"openRecipeDetail('"+r.id+"',event)")+favBtnHTML(r,"favheart small")+
     (cooked?'<span class="thumbcheck" aria-hidden="true">✓</span>':'')+'</span>'+
     '<span><span class="mealname">'+esc(r.name)+'</span>'+
     '<span class="mealmeta">'+esc(label)+' · ⏱ '+(r.time||(r.mins+' min'))+(cooked?' · ✓ Cooked':'')+'</span></span></div>';
@@ -3483,6 +3636,7 @@ function weekThumbsHTML(plan,cls){
   return '<span class="'+(cls||"weekthumbs")+'">'+shown.map(function(r){
       var cooked=!!(plan.cooked&&plan.cooked[r.id]);
       return '<span class="weekthumb"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+(cooked?' — cooked':'')+'" loading="lazy" decoding="async">'+
+        '<span class="photobtn" role="button" tabindex="0" aria-label="Open '+escAttr(r.name)+' recipe" onclick="openRecipeDetail(\''+r.id+'\',event)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();event.stopPropagation();openRecipeDetail(\''+r.id+'\',event)}"></span>'+
         (cooked?'<span class="thumbcheck" aria-hidden="true">✓</span>':'')+'</span>';
     }).join("")+(extra>0?'<span class="wmore">+'+extra+'</span>':"")+'</span>';
 }
@@ -4894,7 +5048,7 @@ function renderPickerList(resetScroll){
     }else{
       var shown=items.slice(0,picker.limit);
       body.innerHTML=shown.map(function(r){
-        return '<div class="pickrow"><span class="pickphoto"><img src="'+recipeImgSrc(r.img)+'" alt="" loading="lazy" decoding="async">'+favBtnHTML(r,"favheart small")+'</span>'+
+        return '<div class="pickrow"><span class="pickphoto"><img src="'+recipeImgSrc(r.img)+'" alt="" loading="lazy" decoding="async">'+photoBtnHTML(r,"openRecipeDetail('"+r.id+"',event)")+favBtnHTML(r,"favheart small")+'</span>'+
           '<button type="button" class="pickmain" onclick="choosePick(\''+r.id+'\')">'+
           '<span style="min-width:0"><span class="pickname">'+esc(r.name)+'</span>'+
           '<span class="pickmeta">⏱ '+(r.time||(r.mins+" min"))+' · '+money(costPerServing(r))+'/serving'+(isFav(r.id)?' · ♥ Favorite':'')+
@@ -5084,7 +5238,7 @@ function browseCard(r,meal,dietFilter){
   var forceDairy=browseView!=="favorites"&&browseFilter==="dairyfree";
   var inPlan=planningWeekKeys().some(function(key){return recipeInWeek(r.id,meal,key)});
   var addLabel=inPlan?"✓ In my plan — add to another week":"＋ Add to my plan";
-  return '<article class="recipe"><span class="recipephoto"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">'+favBtnHTML(r,"favheart")+'</span>'+
+  return '<article class="recipe"><span class="recipephoto"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'" loading="lazy" decoding="async">'+photoBtnHTML(r,"photoCardClick(this,'"+r.id+"',event)")+favBtnHTML(r,"favheart")+'</span>'+
     '<div class="rbody"><div class="daylabel">'+(meal==="dinner"?"🍽️ Dinner":"☀️ Breakfast")+'</div><h3>'+esc(r.name)+'</h3>'+
     '<div class="meta"><span>⏱ '+(r.time||(r.mins+' min'))+'</span><span><b>'+money(costPerServing(r))+'</b> / serving est.</span></div>'+
     macroRowHTML(r)+
@@ -5961,7 +6115,7 @@ function renderDashboard(){
       var m=macrosFor(r);
       return '<div class="dashnext">'+
         '<span class="dnphoto"><img src="'+recipeImgSrc(r.img)+'" alt="'+esc(r.name)+'">'+
-        '<button type="button" class="dnphotobtn" onclick="openWeek(\''+curKey+'\')" aria-label="'+label+': '+escAttr(r.name)+' — view this week’s meals"></button>'+
+        '<button type="button" class="dnphotobtn" onclick="openRecipeDetail(\''+r.id+'\',event)" aria-label="'+label+': '+escAttr(r.name)+' — open recipe"></button>'+
         '<span class="dntag">'+tag+'</span>'+favBtnHTML(r,"favheart")+'</span>'+
         '<button type="button" class="dnbody" onclick="openWeek(\''+curKey+'\')"><span class="dntitle">'+esc(r.name)+'</span>'+
         '<span class="dnmeta">'+(r.time||r.mins+" min")+' · '+money(costPerServing(r))+' / serving est.'+
@@ -5983,6 +6137,7 @@ function renderDashboard(){
         (hasNext?"openWeek('"+nextKey+"')":"planWeek('"+nextKey+"')")+
         '" aria-label="'+escAttr(tag)+' — '+(hasNext?"view next week’s meals":"plan next week")+'">'+
         '<span class="dnphoto"><img src="'+recipeImgSrc(img)+'" alt="'+esc(alt)+'">'+
+        '<span class="photobtn" role="button" tabindex="0" aria-label="Open '+(nx?escAttr(nx.name):'Sheet Pan Chicken &amp; Potatoes')+' recipe" onclick="openRecipeDetail(\''+(nx?nx.id:'sheet-pan-chicken-potatoes')+'\',event)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();event.stopPropagation();openRecipeDetail(\''+(nx?nx.id:'sheet-pan-chicken-potatoes')+'\',event)}"></span>'+
         '<span class="dntag">✓ '+tag+'</span></span>'+
         '<span class="dnbody"><h3>'+title+'</h3>'+
         '<span class="dnmeta">'+esc(meta)+'</span>'+
@@ -6000,6 +6155,7 @@ function renderDashboard(){
   }else{
     nextHTML='<button type="button" class="dashnext" onclick="planWeek(\''+curKey+'\')" aria-label="Plan this week’s meals">'+
       '<span class="dnphoto"><img src="'+recipeImgSrc("sheetpan")+'" alt="Golden roasted chicken thighs with crispy potatoes and green beans on a sheet pan">'+
+      '<span class="photobtn" role="button" tabindex="0" aria-label="Open Sheet Pan Chicken &amp; Potatoes recipe" onclick="openRecipeDetail(\'sheet-pan-chicken-potatoes\',event)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();event.stopPropagation();openRecipeDetail(\'sheet-pan-chicken-potatoes\',event)}"></span>'+
       '<span class="dntag">This week · '+esc(fmtWeekRange(curKey))+'</span></span>'+
       '<span class="dnbody"><h3>What’s for dinner this week?</h3>'+
       '<span class="dnmeta">Answer 7 little questions — or reuse your saved answers — and dinners, breakfasts, and one grocery list line up for you.</span>'+
